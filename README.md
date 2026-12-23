@@ -13,9 +13,13 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
 - The same look for sign-in and the Windows setup window
 
+## Download (Windows)
+
+Get `Rustify-Monostar-0.1.8-Setup.exe` from the [latest release](https://github.com/L1onm4n/rustify-monostar/releases/latest). It is not signed, so Windows SmartScreen may show a warning. It installs to the same place as the normal Rustify and replaces it.
+
 ## Build it (Windows)
 
-This repository holds only the changes, no Rustify source and no ready-made program. You need [Git](https://git-scm.com), [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
+The repository itself holds only the changes, not the Rustify source. You need [Git](https://git-scm.com), [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
 
 ```powershell
 git clone https://github.com/L1onm4n/rustify-monostar
@@ -54,3 +58,4 @@ Not affiliated with Spotify, Rustify, Spicetify or Monostar. Rustify is an unoff
 - [Rustify](https://github.com/Davidonchik/rustify), MIT, see `LICENSE`
 - [Monostar](https://github.com/brutaltobko/monostar) by Tobko: design, colors and effect timings. The effects were rewritten in Rust for this edit.
 - [oneko.js](https://github.com/adryd325/oneko.js), MIT, see `oneko-LICENSE.txt`
+- [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless): the setup file contains Rustify's PlayPlay resources from this project, unchanged, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Do not use or share the setup file commercially.
