@@ -1,0 +1,63 @@
+/* Monostar "Clean" für Rustify
+ * Farben aus dem Spicetify-Theme Monostar von Tobko: https://github.com/brutaltobko/monostar
+ * Speichern genügt, Rustify übernimmt Änderungen sofort.
+ */
+
+:root {
+  /* Verlauf sidebar -> card, in der Mitte liegt genau main (#121212) */
+  --bg-top: #070707;
+  --bg-bottom: #1c1c1c;
+  --bg-glow: rgba(232, 232, 232, 0.04);
+  --wallpaper-opacity: 0; /* kein Albumcover im Hintergrund, wie bei Clean */
+
+  --accent: #e8e8e8;      /* button */
+  --text-color: #f2f2f2;  /* text */
+  --muted-color: #a3a3a3; /* subtext */
+  --faint-color: #8a8a8a; /* misc */
+  --ink-color: #070707;   /* Schrift auf hellen Knöpfen */
+
+  /* Glas: Seitenleiste, Player, Fenster */
+  --glass-tint: 0.75;
+  --blur: 20px;
+
+  /* Nur der Rahmen: eine feste Kartenfarbe würde den Hover-Effekt abschalten */
+  --surface-border: rgba(255, 255, 255, 0.05);
+
+  /* Ab hier nur im Monostar-Umbau, das normale Rustify ignoriert diese Zeilen */
+  --stars: 1;                            /* Stärke des Sternenhimmels, 0 = aus */
+  --panel-bg: rgba(18, 18, 18, 0.8);     /* --ms-panel */
+  --panel-radius: 20px;
+  --cover-radius: 12px;
+  --lyrics-sweep: 1;                     /* gesungene Wörter füllen sich */
+  --oneko: 1;                            /* Katze am Fortschrittsbalken */
+  --hide-play-count: 1;
+  --hide-expand-button: 1;
+}
+
+button {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Gilt auch für die Einträge in der Seitenleiste */
+button:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+button.primary {
+  background-color: #e8e8e8;
+  color: #070707;
+}
+
+.play {
+  background-color: #ffffff; /* button-active */
+  color: #070707;
+}
+
+.icon-button {
+  color: #a3a3a3;
+}
+
+.icon-button:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}

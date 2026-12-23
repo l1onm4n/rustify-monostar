@@ -1,0 +1,1670 @@
+diff --git a/assets/monostar.css b/assets/monostar.css
+new file mode 100644
+index 0000000..0d3cbba
+--- /dev/null
++++ b/assets/monostar.css
+@@ -0,0 +1,63 @@
++/* Monostar "Clean" für Rustify
++ * Farben aus dem Spicetify-Theme Monostar von Tobko: https://github.com/brutaltobko/monostar
++ * Speichern genügt, Rustify übernimmt Änderungen sofort.
++ */
++
++:root {
++  /* Verlauf sidebar -> card, in der Mitte liegt genau main (#121212) */
++  --bg-top: #070707;
++  --bg-bottom: #1c1c1c;
++  --bg-glow: rgba(232, 232, 232, 0.04);
++  --wallpaper-opacity: 0; /* kein Albumcover im Hintergrund, wie bei Clean */
++
++  --accent: #e8e8e8;      /* button */
++  --text-color: #f2f2f2;  /* text */
++  --muted-color: #a3a3a3; /* subtext */
++  --faint-color: #8a8a8a; /* misc */
++  --ink-color: #070707;   /* Schrift auf hellen Knöpfen */
++
++  /* Glas: Seitenleiste, Player, Fenster */
++  --glass-tint: 0.75;
++  --blur: 20px;
++
++  /* Nur der Rahmen: eine feste Kartenfarbe würde den Hover-Effekt abschalten */
++  --surface-border: rgba(255, 255, 255, 0.05);
++
++  /* Ab hier nur im Monostar-Umbau, das normale Rustify ignoriert diese Zeilen */
++  --stars: 1;                            /* Stärke des Sternenhimmels, 0 = aus */
++  --panel-bg: rgba(18, 18, 18, 0.8);     /* --ms-panel */
++  --panel-radius: 20px;
++  --cover-radius: 12px;
++  --lyrics-sweep: 1;                     /* gesungene Wörter füllen sich */
++  --oneko: 1;                            /* Katze am Fortschrittsbalken */
++  --hide-play-count: 1;
++  --hide-expand-button: 1;
++}
++
++button {
++  background-color: rgba(255, 255, 255, 0.14);
++  border-color: rgba(255, 255, 255, 0.05);
++}
++
++/* Gilt auch für die Einträge in der Seitenleiste */
++button:hover {
++  background-color: rgba(255, 255, 255, 0.22);
++}
++
++button.primary {
++  background-color: #e8e8e8;
++  color: #070707;
++}
++
++.play {
++  background-color: #ffffff; /* button-active */
++  color: #070707;
++}
++
++.icon-button {
++  color: #a3a3a3;
++}
++
++.icon-button:hover {
++  background-color: rgba(255, 255, 255, 0.14);
++}
+diff --git a/assets/oneko-LICENSE.txt b/assets/oneko-LICENSE.txt
+new file mode 100644
+index 0000000..fbee77d
+--- /dev/null
++++ b/assets/oneko-LICENSE.txt
+@@ -0,0 +1,7 @@
++﻿Copyright © 2022 adryd
++
++Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+diff --git a/assets/oneko.png b/assets/oneko.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2e00f8ef51b459f60e258181e59170eb96f694c
+GIT binary patch
+literal 500
+zcmV<Q0So?#P)<h;3K|Lk000e1NJLTq002M$001Be1^@s6qMd$(00001b5ch_0Itp)
+z=>Px#1ZP1_K>z@;j|==^1poj532;bRa{vGi!vFvd!vV){sAK>D0f|XOK~!i%?Uajh
+z!ypU<^Z!4cwyA~1A_>_TrcJyvOn98{B;xVoadUI?M|lS0{dpS5Hns1LH2jgxzq<a|
+z<~Pdg&w~wqA3WW^r2O;V8?b#I$|ZTa5qP_+Zkc(#>?zGRU*jMsQ)C+EYA7|v6r$!!
+z!I5SL`?c&)a}^nLYNq}pNrv<JdU;LpTrR`Xu423f^=4Jbv87vl0iHkWxg7m(6LlT)
+z3J5NFTE1>tn>WKK;Ibk%EdOcwm8lhA&AB&Pgx4T5$Y?(O+z@MD7%Zal_HwAxoXw|?
+z8<0T?WJrg`<1A<L>9M>3=5c+5Gx_wms(@?}v{;(Y=U;gH5%P@wWtah6e)0BuNaJeW
+zg&qYMg+=MJg9Rv;8s<l^akbY4Ry)?2RgAY5EdxRItcGXGui3ZO$$Y<nAH4J4K8lEd
+zLydRd+dq(R8)+g9g1mV|<!2FTf=oT{QkhzasW+&@x<}D_Fpq;etWz|m+K6~M&JPsO
+qcrMO2X@W2^x)JEbk<s1UeDejF)gDunsW<}w0000<MNUMnLSTZ!Bjb4h
+
+literal 0
+HcmV?d00001
+
+diff --git a/crates/rustify/src/artist_modal.rs b/crates/rustify/src/artist_modal.rs
+index f31f276..0a4e80e 100644
+--- a/crates/rustify/src/artist_modal.rs
++++ b/crates/rustify/src/artist_modal.rs
+@@ -134,10 +134,10 @@ impl Desk {
+                 match kind {
+                     0 | 3 => verified_badge(ui, ic.center(), 20.),
+                     1 => {
+-                        ui.painter().icon(ic.center(), 18., Icon::Music, ACCENT);
++                        ui.painter().icon(ic.center(), 18., Icon::Music, accent_color());
+                     }
+                     _ => {
+-                        ui.painter().icon(ic.center(), 18., Icon::Library, ACCENT);
++                        ui.painter().icon(ic.center(), 18., Icon::Library, accent_color());
+                     }
+                 }
+                 ui.in_rect(
+@@ -269,7 +269,7 @@ impl Desk {
+                 };
+                 let b = row(ui, 36.);
+                 let (r, h) = hit(ui, ("artist-social", &link.url), b, &label);
+-                let c = WHITE.lerp(ACCENT, h);
++                let c = WHITE.lerp(accent_color(), h);
+                 self.modal_social_glyph(ui, sub(b, 0., 5., 24., 24.), &link.name, c);
+                 text(
+                     ui,
+@@ -286,7 +286,7 @@ impl Desk {
+                         vec2(x, b.center().y + 12.),
+                         vec2(x + w, b.center().y + 12.),
+                         1.2,
+-                        ACCENT.fade(h.min(1.)),
++                        accent_color().fade(h.min(1.)),
+                     );
+                 }
+                 if r.clicked() {
+diff --git a/crates/rustify/src/chrome.rs b/crates/rustify/src/chrome.rs
+index e9d15a7..2a289a2 100644
+--- a/crates/rustify/src/chrome.rs
++++ b/crates/rustify/src/chrome.rs
+@@ -23,6 +23,10 @@ extern "system" {
+     ) -> i32;
+ }
+ 
++/// Zoom in percent, for the title strip in the native hit test.
++#[cfg(windows)]
++static ZOOM: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
++
+ // Native non-client hit tests run before press/move events can be batched
+ // by the frame limiter. No Rust pointers are retained by the window.
+ #[cfg(windows)]
+@@ -88,7 +92,8 @@ unsafe extern "system" fn test_frame(
+                     return LRESULT(code as isize);
+                 }
+             }
+-            if y < 36. && x < w - 105. {
++            let zoom = ZOOM.load(std::sync::atomic::Ordering::Relaxed) as f32 / 100.;
++            if y < 36. * zoom && x < w - 105. * zoom {
+                 return LRESULT(HTCAPTION as isize);
+             }
+         }
+@@ -98,6 +103,10 @@ unsafe extern "system" fn test_frame(
+ 
+ #[cfg(windows)]
+ pub fn controls(ctx: &mut Context, w: &Window) {
++    ZOOM.store(
++        (ctx.zoom * 100.).round() as u32,
++        std::sync::atomic::Ordering::Relaxed,
++    );
+     if w.fullscreen().is_some() {
+         return;
+     }
+diff --git a/crates/rustify/src/credits.rs b/crates/rustify/src/credits.rs
+index 37d4f8c..64245a1 100644
+--- a/crates/rustify/src/credits.rs
++++ b/crates/rustify/src/credits.rs
+@@ -173,7 +173,7 @@ impl Desk {
+                         for (gi, group) in data.groups.iter().enumerate() {
+                             ui.space(if gi == 0 { 4. } else { 10. });
+                             let gh = row(ui, 24.);
+-                            text(ui, gh, &group.name, 12.5, Weight::Bold, ACCENT);
++                            text(ui, gh, &group.name, 12.5, Weight::Bold, accent_color());
+                             for (pi, person) in group.people.iter().enumerate() {
+                                 let b = row(ui, 38.);
+                                 let key = ("credit-row", gi, pi);
+@@ -184,7 +184,7 @@ impl Desk {
+                                 let (r, h) = hit(ui, key, b, &person.name);
+                                 ui.painter().fill(b, 11., Color::white(0.075 * h));
+                                 let name_color = if clickable {
+-                                    MUTED.lerp(WHITE, h).lerp(ACCENT, h * 0.45)
++                                    MUTED.lerp(WHITE, h).lerp(accent_color(), h * 0.45)
+                                 } else {
+                                     WHITE
+                                 };
+diff --git a/crates/rustify/src/css.rs b/crates/rustify/src/css.rs
+index 5119b4d..325cfce 100644
+--- a/crates/rustify/src/css.rs
++++ b/crates/rustify/src/css.rs
+@@ -49,6 +49,16 @@ pub struct CustomTheme {
+     pub glass_tint: Option<f32>,
+     pub glass_opacity: Option<f32>,
+     pub blur: Option<f32>,
++
++    /// Strength of the night sky; the sky is off when unset.
++    pub stars: Option<f32>,
++    pub panel_bg: Option<Color>,
++    pub panel_radius: Option<f32>,
++    pub cover_radius: Option<f32>,
++    pub lyrics_sweep: bool,
++    pub oneko: bool,
++    pub hide_plays: bool,
++    pub hide_expand: bool,
+ }
+ 
+ impl CustomTheme {
+@@ -87,54 +97,8 @@ pub fn default_css_path() -> PathBuf {
+     user_data::data_dir().join("custom.css")
+ }
+ 
+-const TEMPLATE_CSS: &str = r#"/* Rustify Custom CSS — changes apply immediately (hot-reload)
+- *
+- * Examples:
+- *
+- * :root {
+- *   --bg-top: #181825;
+- *   --bg-bottom: #11111b;
+- *   --bg-glow: rgba(137, 180, 250, 0.35);
+- *   --wallpaper-opacity: 0.25;
+- *   --accent: #cba6f7;
+- *   --text-color: #cdd6f4;
+- *   --muted-color: #a6adc8;
+- *   --glass-opacity: 0.22;
+- *   --blur: 32px;
+- * }
+- *
+- * body {
+- *   background: linear-gradient(#1e1e2e, #11111b);
+- * }
+- *
+- * button {
+- *   background-color: rgba(255, 255, 255, 0.12);
+- *   color: #ffffff;
+- *   border-color: rgba(255, 255, 255, 0.18);
+- *   opacity: 1.0;
+- * }
+- *
+- * button:hover {
+- *   background-color: rgba(203, 166, 247, 0.28);
+- * }
+- *
+- * button.primary {
+- *   background-color: #cba6f7;
+- *   color: #11111b;
+- * }
+- *
+- * .surface {
+- *   background-color: rgba(255, 255, 255, 0.08);
+- *   border-color: rgba(255, 255, 255, 0.12);
+- *   opacity: 1.0;
+- * }
+- *
+- * .glass {
+- *   opacity: 0.22;
+- *   backdrop-filter: blur(28px);
+- * }
+- */
+-"#;
++/// Written on first start, so a fresh installation has the Monostar look.
++pub const TEMPLATE_CSS: &str = include_str!("../../../assets/monostar.css");
+ 
+ pub fn ensure_template(path: &Path) {
+     if !path.exists() {
+@@ -758,6 +722,41 @@ fn apply_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
+                 return true;
+             }
+         }
++        "--stars" => {
++            if let Some(v) = parse_opacity(val) {
++                t.stars = Some(v);
++                return true;
++            }
++        }
++        "--panel-bg" => {
++            if let Some(c) = parse_color(val) {
++                t.panel_bg = Some(c);
++                return true;
++            }
++        }
++        "--panel-radius" | "--cover-radius" => {
++            if let Some(v) = parse_px(val) {
++                let slot = if name == "--panel-radius" {
++                    &mut t.panel_radius
++                } else {
++                    &mut t.cover_radius
++                };
++                *slot = Some(v.max(0.));
++                return true;
++            }
++        }
++        "--lyrics-sweep" | "--oneko" | "--hide-play-count" | "--hide-expand-button" => {
++            if let Some(v) = parse_opacity(val) {
++                let slot = match name {
++                    "--lyrics-sweep" => &mut t.lyrics_sweep,
++                    "--oneko" => &mut t.oneko,
++                    "--hide-play-count" => &mut t.hide_plays,
++                    _ => &mut t.hide_expand,
++                };
++                *slot = v > 0.;
++                return true;
++            }
++        }
+         _ => {}
+     }
+     false
+@@ -1230,6 +1229,22 @@ mod tests {
+         (a - b).abs() < 0.02
+     }
+ 
++    #[test]
++    fn monostar_options_parse_and_default_to_off() {
++        let off = parse_css_with_stats(":root { --stars: 2px; --panel-radius: wide; }").0;
++        assert!(off.stars.is_none() && off.panel_radius.is_none() && !off.oneko);
++        let on = parse_css_with_stats(
++            ":root { --stars: 0.5; --panel-bg: rgba(18, 18, 18, 0.8); --panel-radius: 20px;
++             --cover-radius: 12px; --lyrics-sweep: 1; --oneko: 0; --hide-play-count: 1; }",
++        )
++        .0;
++        assert_eq!((on.stars, on.panel_radius, on.cover_radius), (Some(0.5), Some(20.), Some(12.)));
++        assert!(on.panel_bg.is_some() && on.lyrics_sweep && on.hide_plays);
++        assert!(!on.oneko && !on.hide_expand);
++        let shipped = parse_css_with_stats(TEMPLATE_CSS).0;
++        assert!(shipped.stars == Some(1.) && shipped.panel_bg.is_some() && shipped.oneko);
++    }
++
+     #[test]
+     fn parses_hex_rgb_hsl_and_named_colors() {
+         assert_eq!(parse_color("#ff0000"), Some(Color::rgb(1.0, 0.0, 0.0)));
+diff --git a/crates/rustify/src/equalizer.rs b/crates/rustify/src/equalizer.rs
+index 27c2984..231f88a 100644
+--- a/crates/rustify/src/equalizer.rs
++++ b/crates/rustify/src/equalizer.rs
+@@ -574,7 +574,7 @@ impl Desk {
+             &db(value),
+             14.,
+             Weight::Semibold,
+-            ACCENT,
++            accent_color(),
+         );
+         if !auto {
+             let r = if narrow {
+@@ -589,7 +589,7 @@ impl Desk {
+                         .width(r.width())
+                         .scale(0.76)
+                         .step(0.5)
+-                        .tint(ACCENT),
++                        .tint(accent_color()),
+                 )
+             });
+             held |= response.held;
+@@ -634,7 +634,7 @@ impl Desk {
+                 EqEffect::Reverb => tr("Cavernous reverb tail"),
+             };
+             let hint_color = if selected_fx != EqEffect::None && self.extra.eq_enabled {
+-                ACCENT
++                accent_color()
+             } else {
+                 MUTED
+             };
+@@ -689,7 +689,7 @@ impl Desk {
+             } else {
+                 tr("To see the live spectrum, select Rustify in Connect")
+             };
+-            if link_text_ex(ui, "eq-connect", footer, hint, 12.5, Weight::Medium, ACCENT).0 {
++            if link_text_ex(ui, "eq-connect", footer, hint, 12.5, Weight::Medium, accent_color()).0 {
+                 self.connect.refresh();
+                 self.v.pane = Pane::Connect;
+             }
+@@ -888,7 +888,7 @@ impl Desk {
+                     b,
+                     Corner::Capsule,
+                     tint(i as f32 / bars as f32).fade(0.23 * dim),
+-                    ACCENT.fade(0.025),
++                    accent_color().fade(0.025),
+                     vec2(0., 1.),
+                 );
+             }
+diff --git a/crates/rustify/src/i18n/de_a.json b/crates/rustify/src/i18n/de_a.json
+index 8eae408..680d528 100644
+--- a/crates/rustify/src/i18n/de_a.json
++++ b/crates/rustify/src/i18n/de_a.json
+@@ -125,6 +125,7 @@
+  "Collection": "Sammlung",
+  "Command HTTP": "Command-HTTP",
+  "Compact sidebar": "Kompakte Seitenleiste",
++ "Zoom level": "Zoomstufe",
+  "Compilation": "Compilation",
+  "Computer": "Computer",
+  "Connect": "Verbinden",
+diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
+index ef58ee4..27fcf7c 100644
+--- a/crates/rustify/src/i18n/es_a.json
++++ b/crates/rustify/src/i18n/es_a.json
+@@ -125,6 +125,7 @@
+  "Collection": "Colección",
+  "Command HTTP": "Command HTTP",
+  "Compact sidebar": "Barra lateral compacta",
++ "Zoom level": "Nivel de zoom",
+  "Compilation": "Recopilatorio",
+  "Computer": "Ordenador",
+  "Connect": "Connect",
+diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
+index 2a0d41c..c4bd5f7 100644
+--- a/crates/rustify/src/i18n/pl_a.json
++++ b/crates/rustify/src/i18n/pl_a.json
+@@ -125,6 +125,7 @@
+  "Collection": "Kolekcja",
+  "Command HTTP": "Command HTTP",
+  "Compact sidebar": "Kompaktowy pasek boczny",
++ "Zoom level": "Poziom powiększenia",
+  "Compilation": "Kompilacja",
+  "Computer": "Komputer",
+  "Connect": "Połącz",
+diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
+index c2adfce..cb9f74c 100644
+--- a/crates/rustify/src/i18n/ru_a.json
++++ b/crates/rustify/src/i18n/ru_a.json
+@@ -125,6 +125,7 @@
+  "Collection": "Коллекция",
+  "Command HTTP": "Команда HTTP",
+  "Compact sidebar": "Компактная боковая панель",
++ "Zoom level": "Масштаб",
+  "Compilation": "Сборник",
+  "Computer": "Компьютер",
+  "Connect": "Connect",
+diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
+index 1a6d32c..70557bc 100644
+--- a/crates/rustify/src/library.rs
++++ b/crates/rustify/src/library.rs
+@@ -157,7 +157,7 @@ impl Desk {
+             );
+             if item.pinned {
+                 ui.painter()
+-                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, ACCENT)
++                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, accent_color())
+             }
+             let u = match item.kind {
+                 LikedSongs => LIKED,
+@@ -260,7 +260,7 @@ impl Desk {
+                 .iter()
+                 .take(30)
+                 .any(|t| t.album.as_ref().is_some_and(|al| !al.name.is_empty()));
+-        let has_plays = ts.iter().any(|t| t.playcount.is_some());
++        let has_plays = !css::active().hide_plays && ts.iter().any(|t| t.playcount.is_some());
+         let plays = has_plays && if album { w >= 900. } else { w >= 700. };
+         let liked_page = u == LIKED || u == LIKED_SONGS_URI;
+         let added = liked_page && w > 820.;
+@@ -365,7 +365,7 @@ impl Desk {
+             ui.painter().fill(
+                 b,
+                 13.,
+-                Color::white(0.075 * hover).lerp(ACCENT.fade(0.115), active),
++                Color::white(0.075 * hover).lerp(accent_color().fade(0.115), active),
+             );
+             let index = sub(b, 0., 0., 39., 58.);
+             let vis = hover.max(active).clamp(0., 1.);
+@@ -378,7 +378,7 @@ impl Desk {
+                     } else {
+                         Icon::Play
+                     },
+-                    ACCENT.fade(vis),
++                    accent_color().fade(vis),
+                 );
+             }
+             if vis < 0.99 {
+@@ -398,7 +398,7 @@ impl Desk {
+                 item_title(&t.uri, &t.title),
+                 15.5,
+                 Weight::Semibold,
+-                WHITE.lerp(ACCENT, active),
++                WHITE.lerp(accent_color(), active),
+             );
+             let artist_x = if t.explicit {
+                 102. + explicit_badge(ui, sub(b, 102., 29., 17., 22.))
+@@ -866,6 +866,20 @@ impl Desk {
+         if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
+             self.extra.compact ^= true
+         }
++        let b = self.setting(ui, tr("Zoom level"));
++        let mut step = (self.extra.zoom - ZOOM_STEPS.start()).max(0) as usize;
++        let labels: Vec<String> = ZOOM_STEPS.map(|s| format!("{} %", 100 + s * 10)).collect();
++        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
++        let picked = ui.in_rect("zoom", b, |ui| {
++            ComboBox::new(&mut step, &labels)
++                .width(b.width())
++                .max_height(220.)
++                .show(ui)
++        });
++        if picked {
++            self.set_zoom(ZOOM_STEPS.start() + step as i32);
++            ui.ctx.request_repaint();
++        }
+         if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
+             self.extra.custom_css ^= true;
+             self.save();
+@@ -1081,6 +1095,7 @@ fn shortcuts(ui: &mut Ui) {
+         (tr("Space"), tr("Play / pause")),
+         ("Ctrl + ← / →", tr("Previous / next")),
+         (tr("Ctrl + F"), tr("Search")),
++        ("Ctrl + − / + / 0", tr("Zoom level")),
+         ("L", tr("Lyrics")),
+         ("Q", tr("Queue")),
+         (tr("F11"), tr("Full screen")),
+diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
+index fcd2d86..9b8655e 100644
+--- a/crates/rustify/src/main.rs
++++ b/crates/rustify/src/main.rs
+@@ -10,6 +10,7 @@ mod i18n;
+ mod instance;
+ mod media;
+ mod model;
++mod monostar;
+ mod stage;
+ mod verse;
+ use rust_glass::winit::window::{Fullscreen, Window};
+@@ -73,6 +74,7 @@ struct Rustify {
+     desk: Option<Desk>,
+     glow: Option<ImageId>,
+     login_since: Option<f64>,
++    sky: monostar::Sky,
+     css: css::CssWatcher,
+ }
+ fn signed_out() -> PathBuf {
+@@ -405,7 +407,7 @@ impl App for Rustify {
+             }
+         }
+         self.css
+-            .set_enabled(self.desk.as_ref().is_some_and(|d| d.extra.custom_css));
++            .set_enabled(self.desk.as_ref().is_none_or(|d| d.extra.custom_css));
+         self.css.poll();
+         css::apply_to_context(ctx, ACCENT);
+         if let Some(d) = self.desk.as_mut() {
+@@ -425,6 +427,8 @@ impl App for Rustify {
+             }
+         } else {
+             background(ctx, self.glow.unwrap(), 0x8056fa);
++            let still = ctx.theme.reduce_motion;
++            self.sky.show(ctx, self.glow.unwrap(), None, still, true);
+             self.login_screen(ctx)
+         }
+         if let Some(w) = &self.window {
+@@ -481,6 +485,7 @@ fn run_app() -> Result<(), String> {
+         .build()
+         .map_err(|e| e.to_string())?;
+     let _enter = rt.enter();
++    css::ensure_template(&css::default_css_path());
+     let app = Rustify {
+         window: None,
+         auth: Auth::Start(tr("Sign in to listen on this device.")),
+@@ -489,6 +494,7 @@ fn run_app() -> Result<(), String> {
+         desk: None,
+         glow: None,
+         login_since: None,
++        sky: Default::default(),
+         css: css::CssWatcher::new(css::default_css_path()),
+     };
+     let result = run(
+diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
+index ad2b6f4..85c6b74 100644
+--- a/crates/rustify/src/model.rs
++++ b/crates/rustify/src/model.rs
+@@ -314,6 +314,8 @@ pub struct Extras {
+     pub canvas: bool,
+     pub reduce: bool,
+     pub compact: bool,
++    /// Steps of 10 % above or below 100 %, see [`ZOOM_STEPS`].
++    pub zoom: i32,
+     pub eco: bool,
+     pub fps_limit: FpsLimit,
+     pub close_behavior: CloseBehavior,
+@@ -362,6 +364,14 @@ pub struct Extras {
+     #[serde(default)]
+     pub playlist_sort: HashMap<String, PlaylistSortSetting>,
+ }
++pub const ZOOM_STEPS: std::ops::RangeInclusive<i32> = -3..=3;
++/// Zoom factor for a window of `size` points at 100 %. Enlarging stops where
++/// the layout would get less room than in the smallest window.
++pub fn zoom_factor(steps: i32, size: Vec2) -> f32 {
++    let room = ((size.x / 760.).min(size.y / 540.) * 10. + 0.01).floor() as i32 - 10;
++    let steps = steps.clamp(*ZOOM_STEPS.start(), *ZOOM_STEPS.end());
++    (10 + steps.min(room.max(0))) as f32 / 10.
++}
+ fn normal_size() -> usize {
+     1
+ }
+@@ -426,6 +436,7 @@ impl Extras {
+ pub type Pages = HashMap<Route, Arc<Page>>;
+ #[derive(Default)]
+ pub struct View {
++    pub sky: monostar::Sky,
+     pub eq: equalizer::Editor,
+     pub plan: String,
+     pub market: String,
+@@ -898,6 +909,17 @@ mod tests {
+         );
+     }
+     #[test]
++    fn zoom_stays_in_range_and_leaves_room() {
++        let extras: Extras = serde_json::from_str("{}").unwrap();
++        let big = vec2(1340., 844.);
++        assert_eq!(zoom_factor(extras.zoom, big), 1.);
++        assert_eq!((zoom_factor(-3, big), zoom_factor(3, big)), (0.7, 1.3));
++        assert_eq!((zoom_factor(-99, big), zoom_factor(99, big)), (0.7, 1.3));
++        let smallest = vec2(760., 540.);
++        assert_eq!((zoom_factor(3, smallest), zoom_factor(-2, smallest)), (1., 0.8));
++        assert_eq!(zoom_factor(3, vec2(920., 660.)), 1.2);
++    }
++    #[test]
+     fn frame_rate_limit_defaults_to_adaptive() {
+         let extras: Extras = serde_json::from_str("{}").unwrap();
+         assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
+diff --git a/crates/rustify/src/monostar.rs b/crates/rustify/src/monostar.rs
+new file mode 100644
+index 0000000..7725438
+--- /dev/null
++++ b/crates/rustify/src/monostar.rs
+@@ -0,0 +1,360 @@
++//! Night sky, sung-word sweep and progress-bar cat, ported from the Spicetify
++//! theme Monostar by Tobko (scheme "Clean") and the Marketplace snippet Oneko.
++//! Everything here stays off until custom.css asks for it.
++use super::*;
++use rustify_player::{EqShared, Spectrum};
++use std::f32::consts::{FRAC_PI_4, PI};
++
++struct Rng(u32);
++impl Rng {
++    /// Uniform in 0..1 (xorshift32). Looks only, never security.
++    fn next(&mut self) -> f32 {
++        self.0 ^= self.0 << 13;
++        self.0 ^= self.0 >> 17;
++        self.0 ^= self.0 << 5;
++        (self.0 >> 8) as f32 / (1 << 24) as f32
++    }
++    fn range(&mut self, a: f32, b: f32) -> f32 {
++        a + (b - a) * self.next()
++    }
++}
++
++struct Star {
++    at: Vec2,
++    radius: f32,
++    alpha: f32,
++    tone: u8,
++}
++struct Twinkle {
++    at: Vec2,
++    size: f32,
++    period: f32,
++    phase: f32,
++    alt: bool,
++}
++
++/// Bass onsets and slow loudness of the audio Rustify itself is playing.
++#[derive(Default)]
++struct Beat {
++    spectrum: Option<Spectrum>,
++    levels: [f32; 2],
++    average: f32,
++    energy: Option<f32>,
++    pulse: f32,
++    since: f32,
++}
++impl Beat {
++    fn feed(&mut self, bass: f32, loud: f32, dt: f32) {
++        let energy = self.energy.unwrap_or(0.5);
++        self.pulse = (self.pulse - dt / (0.26 + energy * 0.16)).max(0.);
++        self.since += dt;
++        if bass > self.average + 0.045 && bass > 0.35 && self.since > 0.24 {
++            self.pulse = 1.;
++            self.since = 0.;
++        }
++        self.average += (bass - self.average) * (dt * 5.).min(1.);
++        let target = ((loud - 0.45) / 0.4).clamp(0., 1.);
++        self.energy = Some(energy + (target - energy) * (dt * 0.7).min(1.));
++    }
++    fn rest(&mut self, dt: f32) {
++        self.pulse = (self.pulse - dt / 0.34).max(0.);
++        self.average = 0.;
++        let energy = self.energy.unwrap_or(0.5);
++        self.energy = Some(energy + (0.25 - energy) * (dt * 0.7).min(1.));
++    }
++}
++
++pub struct Sky {
++    size: Vec2,
++    stars: Vec<Star>,
++    twinkles: Vec<Twinkle>,
++    /// Start of the streak, its angle and its progress through the cycle.
++    streak: (Vec2, f32, f32),
++    beat: Beat,
++    last: f64,
++    rng: Rng,
++    cat: Option<ImageId>,
++}
++impl Default for Sky {
++    fn default() -> Self {
++        Self {
++            size: vec2(0., 0.),
++            stars: Vec::new(),
++            twinkles: Vec::new(),
++            streak: (vec2(0., 0.), 0., 0.),
++            beat: Beat::default(),
++            last: 0.,
++            rng: Rng(0x9e37_79b9),
++            cat: None,
++        }
++    }
++}
++impl Sky {
++    fn scatter(&mut self, size: Vec2) {
++        self.size = size;
++        let r = &mut self.rng;
++        // Keep the window buttons readable.
++        let free = |p: &Vec2| !(p.x > size.x - 300. && p.y < 110.);
++        let count = (size.x * size.y / 3000.).min(2400.) as usize;
++        self.stars = (0..count)
++            .map(|_| Star {
++                at: vec2(r.range(0., size.x), r.range(0., size.y)),
++                alpha: r.range(0.35, 0.95),
++                tone: (r.next() * 4.) as u8,
++                radius: r.range(0.4, 1.4),
++            })
++            .filter(|s| free(&s.at))
++            .collect();
++        self.twinkles = (0..18)
++            .map(|_| Twinkle {
++                at: vec2(r.range(0., size.x), r.range(0., size.y)),
++                size: r.range(8., 18.),
++                period: r.range(2.5, 6.),
++                phase: r.next(),
++                alt: r.next() < 0.3,
++            })
++            .filter(|s| free(&s.at))
++            .collect();
++        self.aim();
++    }
++    fn aim(&mut self) {
++        let r = &mut self.rng;
++        let left = r.next() < 0.6;
++        let angle = r.range(18., 38.).to_radians();
++        let x = if left {
++            r.range(0.05, 0.5)
++        } else {
++            r.range(0.35, 0.75)
++        };
++        let from = vec2(x * self.size.x, r.range(0.05, 0.45) * self.size.y);
++        self.streak = (from, if left { angle } else { PI - angle }, 0.);
++    }
++    /// `eq` is set while Rustify itself is audible; `still` freezes the sky.
++    pub fn show(
++        &mut self,
++        ctx: &mut Context,
++        glow: ImageId,
++        eq: Option<&EqShared>,
++        still: bool,
++        eco: bool,
++    ) {
++        let Some(strength) = css::active().stars.filter(|v| *v > 0.) else {
++            return;
++        };
++        let s = ctx.screen;
++        if self.size != s.size() {
++            self.scatter(s.size());
++        }
++        let dt = ((ctx.time - self.last) as f32).clamp(0., 0.1);
++        self.last = ctx.time;
++        if !still {
++            if let Some(eq) = eq {
++                let b = &mut self.beat;
++                b.spectrum.get_or_insert_with(Default::default).read(
++                    eq,
++                    &[40., 150., 8000.],
++                    &mut b.levels,
++                );
++                let [bass, rest] = b.levels;
++                b.feed(bass, bass.max(rest), dt);
++            } else {
++                self.beat.rest(dt);
++            }
++            ctx.request_repaint_after(Duration::from_millis(if eco { 66 } else { 33 }));
++        }
++        let energy = self.beat.energy.unwrap_or(0.5);
++        let base = 0.5 + energy * 0.5;
++        let pulse = if still { 0. } else { self.beat.pulse };
++        let shine = strength * (base + (1.15 - base) * pulse).min(1.);
++        let (light, misc) = (accent_color(), faint_color());
++        let tones = [Color::WHITE, Color::WHITE, text_color(), misc];
++
++        let mut p = ctx.background();
++        let (w, h) = (s.width(), s.height());
++        // Center and radii relative to the window, like the CSS gradients.
++        let aura = energy * 0.9;
++        for (x, y, rx, ry, color, alpha) in [
++            (0.15, 1.08, 0.75, 0.50, light, 0.12),
++            (0.92, 1.02, 0.60, 0.45, misc, 0.07),
++            (0.55, 0.00, 0.45, 0.35, light, 0.04),
++            (0.30, 0.35, 0.40, 0.30, misc, 0.02),
++            (0.20, 1.05, 0.70, 0.45, light, 0.35 * aura),
++            (0.90, 1.00, 0.55, 0.40, misc, 0.30 * aura),
++        ] {
++            p.image(
++                Rect::from_center_size(vec2(x * w, y * h), vec2(rx * w, ry * h) * 1.4),
++                0.,
++                glow,
++                UV,
++                color.fade(alpha * strength),
++            );
++        }
++        for star in &self.stars {
++            p.fill(
++                Rect::from_center_size(star.at, Vec2::splat(star.radius * 2.)),
++                Corner::Capsule,
++                tones[star.tone as usize & 3].fade(star.alpha * shine),
++            );
++        }
++        let pace = 1.2 - energy * 0.4;
++        for t in &mut self.twinkles {
++            if !still {
++                t.phase = (t.phase + dt / (t.period * pace)).fract();
++            }
++            let v = if still { 0.8 } else { (t.phase * PI).sin().powi(2) };
++            if v < 0.02 {
++                continue;
++            }
++            let arm = t.size * 0.5 * (0.4 + 0.6 * v);
++            let color = if t.alt { misc } else { Color::WHITE }.fade(v * shine);
++            for k in 0..2 {
++                let (sin, cos) = (v * FRAC_PI_4 + k as f32 * PI * 0.5).sin_cos();
++                let d = vec2(cos, sin) * arm;
++                p.line(t.at - d, t.at + d, 0.8, color.fade(0.35));
++                p.line(t.at - d * 0.55, t.at + d * 0.55, 1., color.fade(0.8));
++            }
++            p.fill(
++                Rect::from_center_size(t.at, Vec2::splat(t.size * 0.24)),
++                Corner::Capsule,
++                Color::WHITE.fade(v * shine),
++            );
++        }
++        if still {
++            return;
++        }
++        self.streak.2 += dt / (13. - energy * 7.);
++        let (from, angle, t) = self.streak;
++        // The streak crosses in the first tenth of its cycle, then rests.
++        let x = t / 0.1;
++        if x < 1. {
++            let (sin, cos) = angle.sin_cos();
++            let dir = vec2(cos, sin);
++            let head = from + dir * (420. * x * x);
++            let alpha = (x / 0.2).min(1.) * ((1. - x) / 0.8).min(1.) * strength;
++            const PARTS: usize = 12;
++            for i in 0..PARTS {
++                let at = |i: usize| head - dir * (160. * (1. - i as f32 / PARTS as f32));
++                let k = (i + 1) as f32 / PARTS as f32;
++                p.line(at(i), at(i + 1), 1.8, Color::WHITE.fade(alpha * k * k));
++            }
++            p.image(
++                Rect::from_center_size(head, Vec2::splat(16.)),
++                0.,
++                glow,
++                UV,
++                light.fade(alpha * 0.6),
++            );
++        }
++        if t >= 1. {
++            self.aim();
++        }
++    }
++    /// The cat washes itself with its feet on the line at `foot`.
++    pub fn cat(&mut self, ui: &mut Ui, foot: Vec2) {
++        let id = match self.cat {
++            Some(id) => id,
++            None => {
++                let Ok(img) = image::load_from_memory(include_bytes!("../../../assets/oneko.png"))
++                else {
++                    return;
++                };
++                // Enlarged without smoothing so the pixels stay square.
++                let img = img.resize_exact(256, 128, image::imageops::FilterType::Nearest);
++                *self
++                    .cat
++                    .insert(ui.ctx.add_image(256, 128, img.to_rgba8().into_raw()))
++            }
++        };
++        let still = ui.ctx.theme.reduce_motion;
++        let frame = if still { 0. } else { (ui.ctx.time * 2.).floor() as f32 % 2. };
++        if !still {
++            ui.ctx.request_repaint_after(Duration::from_millis(500));
++        }
++        ui.painter().image(
++            rect(foot.x - 16., foot.y - 32., 32., 32.),
++            0.,
++            id,
++            rect(frame * 0.5, 0., 0.5, 1.),
++            Color::WHITE,
++        );
++    }
++}
++
++/// Fill of each letter while a line is sung, from the first to the last.
++/// Lines without word timing advance at an estimated 80 ms per letter.
++pub fn word_sweep(
++    line: &lyrics::LyricLine,
++    now: u64,
++    next: Option<u64>,
++) -> impl Fn(usize) -> (f32, f32) {
++    const SOFT: f32 = 2.;
++    let len = line.words.len() as f32;
++    let cues = &line.syllables;
++    let edge = if cues.len() > 1 {
++        let n = cues.partition_point(|c| c.start_ms <= now);
++        if n == 0 {
++            0.
++        } else {
++            let cue = &cues[n - 1];
++            let (to, limit) = cues
++                .get(n)
++                .map_or((len + SOFT, next.unwrap_or(cue.start_ms + 700)), |c| {
++                    (c.start as f32, c.start_ms)
++                });
++            let until = cue
++                .end_ms
++                .unwrap_or(limit)
++                .min(limit)
++                .min(cue.start_ms + 700);
++            let part = (now - cue.start_ms) as f32
++                / until.saturating_sub(cue.start_ms).max(120) as f32;
++            cue.start as f32 + (to - cue.start as f32) * part.min(1.)
++        }
++    } else {
++        let natural = line.words.chars().count() as u64 * 80;
++        let room = next.map_or(natural, |n| n.saturating_sub(line.start_ms + 200));
++        let span = natural.min(room).max(400) as f32;
++        (len + SOFT) * (now.saturating_sub(line.start_ms) as f32 / span).min(1.)
++    };
++    move |byte| (((edge - byte as f32) / SOFT).clamp(0., 1.), 0.)
++}
++
++#[test]
++fn beat_flashes_on_bass_onsets_only() {
++    let mut b = Beat::default();
++    for _ in 0..30 {
++        b.feed(0.5, 0.6, 0.033);
++    }
++    assert_eq!(b.pulse, 0., "steady bass must not flash");
++    b.feed(0.8, 0.8, 0.033);
++    assert_eq!(b.pulse, 1.);
++    b.feed(0.9, 0.9, 0.033);
++    assert!(b.pulse < 1., "one onset must not flash twice");
++    for _ in 0..30 {
++        b.rest(0.033);
++    }
++    assert_eq!(b.pulse, 0.);
++}
++
++#[test]
++fn sweep_runs_left_to_right_and_finishes() {
++    let mut line = lyrics::LyricLine {
++        start_ms: 1000,
++        words: "über den Sternen".into(),
++        ..Default::default()
++    };
++    let at = |line: &lyrics::LyricLine, ms, byte| word_sweep(line, ms, Some(9000))(byte).0;
++    assert_eq!(at(&line, 1000, 0), 0.);
++    assert_eq!(at(&line, 500, 0), 0.);
++    assert!(at(&line, 1600, 0) == 1. && at(&line, 1600, 15) == 0.);
++    assert_eq!(at(&line, 9000, line.words.len() - 1), 1.);
++    line.syllables = [(0, 1000), (6, 3000), (10, 4000)]
++        .map(|(start, start_ms)| lyrics::Syllable {
++            start,
++            start_ms,
++            end_ms: None,
++        })
++        .into();
++    assert!(at(&line, 2900, 0) == 1. && at(&line, 2900, 6) == 0.);
++    assert_eq!(at(&line, 9000, line.words.len() - 1), 1.);
++}
+diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
+index 1e64890..6ae99a6 100644
+--- a/crates/rustify/src/pages.rs
++++ b/crates/rustify/src/pages.rs
+@@ -734,7 +734,7 @@ impl Desk {
+                 tr("PROFILE"),
+                 12.,
+                 Weight::Bold,
+-                ACCENT,
++                accent_color(),
+             );
+             let name = if p.display_name.is_empty() {
+                 p.username.as_str()
+@@ -951,7 +951,7 @@ impl Desk {
+             &kind.to_uppercase(),
+             12.,
+             Weight::Bold,
+-            ACCENT,
++            accent_color(),
+         );
+         let fs = (b.width() / 13.)
+             .clamp(26., 50.)
+diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
+index 90428e6..7cbc383 100644
+--- a/crates/rustify/src/playback.rs
++++ b/crates/rustify/src/playback.rs
+@@ -470,7 +470,7 @@ impl Desk {
+                     &t.title,
+                     16.,
+                     Weight::Semibold,
+-                    WHITE.lerp(ACCENT, h),
++                    WHITE.lerp(accent_color(), h),
+                 );
+                 if r.clicked() {
+                     self.expand_player(ui.ctx.time)
+@@ -612,6 +612,12 @@ impl Desk {
+             }
+         }
+         self.progress(ui, rect(edge, a.top() + 55., width, 32.));
++        // A narrow player has no room between the repeat button and the end.
++        if css::active().oneko && width > 440. {
++            self.v
++                .sky
++                .cat(ui, vec2(edge + width - 72., a.top() + 70.));
++        }
+         let right = a.right() - 14.;
+         let start = x + width * 0.5 + 5.;
+         let step = if small { 32. } else { 37. };
+@@ -647,6 +653,10 @@ impl Desk {
+             if i == Icon::TrackDetails && small {
+                 continue;
+             }
++            // The cover still opens and closes this view.
++            if matches!(i, Icon::ArrowsIn | Icon::ArrowsOut) && css::active().hide_expand {
++                continue;
++            }
+             let b = rect(xx, a.center().y - step * 0.5, step, step);
+             if icon(ui, s, b, i, s, on) {
+                 match i {
+@@ -686,7 +696,7 @@ impl Desk {
+                 label,
+                 13.5,
+                 Weight::Semibold,
+-                ACCENT,
++                accent_color(),
+             );
+             if clear
+                 && self.remote_target().is_none()
+@@ -800,8 +810,9 @@ impl Desk {
+             .presence(pane_t)
+             .order(Order::Window)
+             .padding(17.)
+-            .corner(28.)
++            .corner(panel_radius(28.))
+             .show(ctx, |ui| {
++                panel_fill(ui, a, 28.);
+                 ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
+                 let b = row(ui, 40.);
+                 if pane == Pane::Queue {
+@@ -880,7 +891,7 @@ impl Desk {
+                             tr("NOW PLAYING"),
+                             10.5,
+                             Weight::Bold,
+-                            ACCENT,
++                            accent_color(),
+                         );
+                         text(
+                             ui,
+diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
+index 42ec3c9..6b47d40 100644
+--- a/crates/rustify/src/session.rs
++++ b/crates/rustify/src/session.rs
+@@ -168,6 +168,7 @@ impl Desk {
+             .and_then(|x| serde_json::from_slice(&x).ok())
+             .unwrap_or_else(|| Extras {
+                 lyric_size: 1,
++                custom_css: true,
+                 ..Default::default()
+             });
+         let language_first = extra.language.is_none();
+diff --git a/crates/rustify/src/setup.rs b/crates/rustify/src/setup.rs
+index 5ae063c..b1e792a 100644
+--- a/crates/rustify/src/setup.rs
++++ b/crates/rustify/src/setup.rs
+@@ -93,6 +93,7 @@ struct Setup {
+     remove: bool,
+     window: Option<Arc<Window>>,
+     glow: Option<ImageId>,
++    sky: monostar::Sky,
+     since: Option<f64>,
+     task: Option<mpsc::Receiver<Result<(), String>>>,
+     finishing: bool,
+@@ -325,9 +326,12 @@ impl App for Setup {
+         ctx.theme.dark = true;
+         ctx.theme.body_size = 15.;
+         ctx.theme.control_height = 40.;
+-        ctx.theme.accent = Color::hex(0x518fff);
+         ctx.theme.focus_ring = true;
+         ctx.quality = Quality::Reduced;
++        css::set_active(css::parse_css_with_stats(css::TEMPLATE_CSS).0);
++        css::apply_to_context(ctx, ACCENT);
++        // The white check mark needs a darker accent than the theme has.
++        ctx.theme.accent = Color::hex(0x6a6a6a);
+         self.glow = Some(glow(ctx));
+         if !self.remove {
+             self.drives.setup(ctx);
+@@ -340,6 +344,8 @@ impl App for Setup {
+             ctx.host_commands.push(HostCommand::Close);
+         }
+         background(ctx, self.glow.unwrap(), 0x8056fa);
++        let still = ctx.theme.reduce_motion;
++        self.sky.show(ctx, self.glow.unwrap(), None, still, true);
+         let now = ctx.time;
+         let t = if ctx.theme.reduce_motion {
+             1.
+diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
+index 384c3de..1872c2e 100644
+--- a/crates/rustify/src/shell.rs
++++ b/crates/rustify/src/shell.rs
+@@ -78,6 +78,17 @@ impl Desk {
+                 self.go(Route::Search(String::new()))
+             }
+         }
++        // "=" is the unshifted plus key on US keyboards.
++        let zoom = if command(ctx, Key::Char('+')) || command(ctx, Key::Char('=')) {
++            self.extra.zoom + 1
++        } else if command(ctx, Key::Char('-')) {
++            self.extra.zoom - 1
++        } else if command(ctx, Key::Char('0')) {
++            0
++        } else {
++            self.extra.zoom
++        };
++        self.set_zoom(zoom);
+         if self.v.editing {
+             return;
+         }
+@@ -118,7 +129,21 @@ impl Desk {
+             self.mute()
+         }
+     }
++    pub fn set_zoom(&mut self, steps: i32) {
++        let steps = steps.clamp(*ZOOM_STEPS.start(), *ZOOM_STEPS.end());
++        if steps != self.extra.zoom {
++            self.extra.zoom = steps;
++            self.save();
++        }
++    }
+     pub fn shell(&mut self, ctx: &mut Context, g: ImageId) {
++        let zoom = zoom_factor(self.extra.zoom, ctx.screen.size() * ctx.zoom);
++        if zoom != ctx.zoom {
++            // A resting mouse sends no new position after the layout changed.
++            ctx.input.pointer = ctx.input.pointer.map(|p| p * (ctx.zoom / zoom));
++            ctx.zoom = zoom;
++            ctx.request_repaint();
++        }
+         self.v.right_targets.clear();
+         let show_news = self.news.as_ref().is_some_and(|news| {
+             news.visible()
+@@ -173,6 +198,14 @@ impl Desk {
+             g,
+             hint.or(color).unwrap_or(0x9a60ac),
+         );
++        let audible = self.remote_target().is_none() && self.audio.is_playing();
++        self.v.sky.show(
++            ctx,
++            g,
++            audible.then(|| self.player.equalizer()),
++            self.extra.reduce || ctx.theme.reduce_motion,
++            self.extra.eco,
++        );
+         let top = if self.v.fullscreen { 12. } else { 42. };
+         let compact_target = w < 1010. || self.extra.compact;
+         let fold = ctx
+@@ -315,9 +348,22 @@ impl Desk {
+         };
+         let lang_alpha = lang_ease.unwrap_or(1.);
+         let lang_slide = lang_ease.map_or(0., |e| 8. * (1. - e));
++        // Themes with `--panel-bg` get a page card like the Spotify window.
++        let card = css::active().panel_bg.map(|color| {
++            let x = side.right() + 10.;
++            let y = main.top() - 5.;
++            (rect(x, y, w - 16. - x, side.bottom() - y), color)
++        });
+         if chrome > 0.001 {
++            if let Some((r, color)) = card {
++                let radius = panel_radius(30.);
++                let mut p = ctx.background();
++                p.fill(r, radius, color.fade(chrome));
++                p.stroke(r, radius, 1., Color::white(0.05 * chrome));
++            }
+             region(ctx, "content", body, |ui| {
+                 let clip = body.expand(42.);
++                let clip = card.map_or(clip, |(r, _)| clip.intersect(r));
+                 ui.clip = clip;
+                 if let Some((_, _, inn, _)) = slide {
+                     if old_a > 0.001 {
+@@ -382,8 +428,9 @@ impl Desk {
+             Panel::new("sidebar", side)
+                 .presence(chrome)
+                 .padding(11.)
+-                .corner(30.)
++                .corner(panel_radius(30.))
+                 .show(ctx, |ui| {
++                    panel_fill(ui, side, 30.);
+                     let opacity = ui.opacity;
+                     ui.opacity = opacity * lang_alpha;
+                     self.side(ui, narrow);
+@@ -403,8 +450,9 @@ impl Desk {
+         self.search_history(ctx, bar.top());
+         Panel::new("player", bar)
+             .padding(0.)
+-            .corner(33.)
++            .corner(panel_radius(33.))
+             .show(ctx, |ui| {
++                panel_fill(ui, bar, 33.);
+                 let opacity = ui.opacity;
+                 ui.opacity = opacity * lang_alpha;
+                 self.bar(ui, bar);
+diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
+index 1e2bf12..728f628 100644
+--- a/crates/rustify/src/smoke.rs
++++ b/crates/rustify/src/smoke.rs
+@@ -22,6 +22,7 @@ fn login_screens() {
+         desk: None,
+         glow: Some(glow(&mut host.ctx)),
+         login_since: None,
++        sky: Default::default(),
+         css: css::CssWatcher::new(css::default_css_path()),
+     };
+     let save = |h: &Headless, name: &str| {
+@@ -687,3 +688,129 @@ async fn live_search_scroll() {
+     assert!(cards(&app).starts_with(&all));
+     assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
+ }
++
++/// Renders the themed window with invented songs. Needs SPOTIFY_ACCESS_TOKEN
++/// set to a dummy, LOCALAPPDATA pointing at an empty folder, the theme in
++/// RUSTIFY_THEME and the output folder in RUSTIFY_SETUP_SHOTS.
++#[tokio::test(flavor = "multi_thread")]
++#[ignore = "renders the custom.css theme with a dummy token on a GPU"]
++async fn monostar_scene() {
++    struct Scene(Desk, ImageId);
++    impl App for Scene {
++        fn update(&mut self, ctx: &mut Context, _: &FrameInfo) {
++            css::apply_to_context(ctx, ACCENT);
++            self.0.shell(ctx, self.1);
++        }
++    }
++    let (w, h) = (1340, 844);
++    let css = std::fs::read_to_string(std::env::var("RUSTIFY_THEME").unwrap()).unwrap();
++    css::set_active(css::parse_css_with_stats(&css).0);
++    let mut host = Headless::new(w, h, 1.).unwrap();
++    host.ctx.theme.dark = true;
++    host.ctx.theme.focus_ring = false;
++    let tracks: Vec<Track> = (1..=12)
++        .map(|i| Track {
++            uri: format!("spotify:track:demo{i}"),
++            title: format!("Demo Song {i}"),
++            artist_names: "Demo Artist".into(),
++            duration_ms: 200_000,
++            playable: true,
++            playcount: Some(1_234_567),
++            color: Some(0x7a5cff),
++            ..Default::default()
++        })
++        .collect();
++    let song = tracks[2].clone();
++    let mut desk = Desk::new(AuthSession::from_default().await.ok().expect("dummy token"));
++    desk.v.restore = None;
++    let list = Route::item("spotify:playlist:demo");
++    desk.pages.insert(
++        list.clone(),
++        Arc::new(Page::List(PlaylistPage {
++            uri: "spotify:playlist:demo".into(),
++            title: "Demo Playlist".into(),
++            owner: "Demo".into(),
++            total_tracks: 12,
++            tracks,
++            ..Default::default()
++        })),
++    );
++    let lines = ["First quiet line", "Another line before", "Stars are falling over me", "The next one waits", "And one far away"];
++    desk.pages.insert(
++        Route::Lyrics(song.uri.clone()),
++        Arc::new(Page::Lyrics(lyrics::Lyrics {
++            sync_type: "LINE_SYNCED".into(),
++            lines: lines
++                .iter()
++                .enumerate()
++                .map(|(i, words)| lyrics::LyricLine {
++                    start_ms: 10_000 * i as u64,
++                    words: words.to_string(),
++                    ..Default::default()
++                })
++                .collect(),
++            ..Default::default()
++        })),
++    );
++    desk.go(list);
++    let state = Arc::new(PlayerState {
++        duration_ms: song.duration_ms,
++        now_playing: Some(song),
++        playing: true,
++        position_ms: 21_000,
++        ..Default::default()
++    });
++    desk.audio = state.clone();
++    desk.local = state;
++    let mut app = Scene(desk, glow(&mut host.ctx));
++    let save = |host: &Headless, name: &str| {
++        let dir = PathBuf::from(std::env::var_os("RUSTIFY_SETUP_SHOTS").unwrap());
++        let frame = image::RgbaImage::from_raw(w, h, host.pixels()).unwrap();
++        frame.save(dir.join(name)).unwrap();
++    };
++    host.step(&mut app, 0.02, &[E::Focus(true)]);
++    host.settle(&mut app, 1.2);
++    save(&host, "list.png");
++    app.0.v.pane = Pane::Lyrics;
++    host.settle(&mut app, 1.);
++    save(&host, "lyrics.png");
++    app.0.v.expanded = true;
++    host.settle(&mut app, 1.2);
++    save(&host, "expanded.png");
++    app.0.v.expanded = false;
++    app.0.v.pane = Pane::None;
++    let ctrl = rust_glass::input::Modifiers { ctrl: true, command: true, ..Default::default() };
++    let press = |host: &mut Headless, app: &mut Scene, c: char, times: usize| {
++        for _ in 0..times {
++            host.step(app, 0.02, &[E::Modifiers(ctrl), E::Key(Key::Char(c))]);
++        }
++        host.step(app, 0.02, &[E::Modifiers(Default::default())]);
++        host.settle(app, 1.2);
++    };
++    // Height of "Recents" in points; the sidebar tightens when there is less room.
++    for (key, times, zoom, y) in [
++        ('-', 2, 0.8, 314.),
++        ('-', 5, 0.7, 314.),
++        ('+', 9, 1.3, 288.),
++        ('0', 1, 1., 314.),
++    ] {
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(400., 300.))]);
++        press(&mut host, &mut app, key, times);
++        assert_eq!(host.ctx.zoom, zoom);
++        let rest = host.ctx.input.pointer.unwrap() * zoom - vec2(400., 300.);
++        assert!(rest.x.abs() < 0.1 && rest.y.abs() < 0.1, "resting mouse drifted");
++        save(&host, &format!("zoom-{}.png", (zoom * 100.) as u32));
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(100., y) * zoom)]);
++        host.step(&mut app, 0.02, &[E::PointerDown]);
++        host.step(&mut app, 0.02, &[E::PointerUp]);
++        assert!(matches!(app.0.route, Route::Recents(_)), "click missed at {zoom}");
++        app.0.go(Route::item("spotify:playlist:demo"));
++    }
++    app.0.go(Route::Settings);
++    host.settle(&mut app, 1.);
++    for _ in 0..5 {
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
++    }
++    host.settle(&mut app, 1.);
++    save(&host, "settings.png");
++}
+diff --git a/crates/rustify/src/stage.rs b/crates/rustify/src/stage.rs
+index 01a0099..9ca627b 100644
+--- a/crates/rustify/src/stage.rs
++++ b/crates/rustify/src/stage.rs
+@@ -45,7 +45,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
+         vec2(card.left() + 34., card.center().y + dy),
+         34.,
+         device_icon(dev.kind),
+-        ACCENT,
++        accent_color(),
+     );
+     let tx = card.left() + 68.;
+     let tw = (card.right() - tx - 16.).max(60.);
+@@ -55,7 +55,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
+         &ellipsize(&dev.name, 30),
+         18.,
+         Weight::Bold,
+-        ACCENT,
++        accent_color(),
+     );
+     text(
+         ui,
+@@ -63,7 +63,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
+         &ellipsize(&dev.subtitle(), 42),
+         13.,
+         Weight::Medium,
+-        ACCENT.lerp(MUTED, 0.45),
++        accent_color().lerp(MUTED, 0.45),
+     );
+     ui.opacity = old;
+ }
+@@ -651,7 +651,7 @@ impl Desk {
+                 if !preview.is_empty() {
+                     ui.styled_text(&preview, TextStyle::new(14.).wrap(w), MUTED);
+                     let rb = row(ui, 20.);
+-                    text(ui, rb, tr("Read more"), 13.5, Weight::Semibold, ACCENT);
++                    text(ui, rb, tr("Read more"), 13.5, Weight::Semibold, accent_color());
+                 }
+             } else {
+                 open_uri = artist
+@@ -943,7 +943,7 @@ impl Desk {
+             vec2(a.left() + 25., a.center().y),
+             23.,
+             Icon::Devices,
+-            ACCENT,
++            accent_color(),
+         );
+         text(
+             ui,
+@@ -995,14 +995,14 @@ impl Desk {
+                         name,
+                         14.,
+                         Weight::Semibold,
+-                        if on { ACCENT } else { WHITE },
++                        if on { accent_color() } else { WHITE },
+                     );
+                     if on {
+                         ui.painter().icon(
+                             vec2(b.right() - 21., b.center().y),
+                             20.,
+                             Icon::Check,
+-                            ACCENT,
++                            accent_color(),
+                         )
+                     }
+                     if r.hovered {
+@@ -1030,7 +1030,7 @@ impl Desk {
+                 vec2(a.center().x, a.top() + 38.),
+                 34.,
+                 Icon::Devices,
+-                ACCENT,
++                accent_color(),
+             );
+             center(
+                 ui,
+@@ -1163,8 +1163,8 @@ impl Desk {
+                     if let Some(dev) = &active {
+                         let card = row(ui, 78.);
+                         surface(ui, card, 20., 0.18);
+-                        ui.painter().fill(card, 20., ACCENT.fade(0.10));
+-                        ui.painter().stroke(card, 20., 1., ACCENT.fade(0.36));
++                        ui.painter().fill(card, 20., accent_color().fade(0.10));
++                        ui.painter().stroke(card, 20., 1., accent_color().fade(0.36));
+                         if let Some(prev) = &prev_active {
+                             if swap < 1. {
+                                 draw_connect_active(ui, card, prev, 1. - swap, -4. * swap);
+@@ -1212,14 +1212,14 @@ impl Desk {
+                             ui.painter().fill(
+                                 b,
+                                 15.,
+-                                Color::white(0.075 * hv).lerp(ACCENT.fade(0.19), sel),
++                                Color::white(0.075 * hv).lerp(accent_color().fade(0.19), sel),
+                             );
+                             if hv > 0.1 || sel > 0.01 {
+                                 ui.painter().stroke(
+                                     b,
+                                     15.,
+                                     1.,
+-                                    Color::white(0.08 * hv).lerp(ACCENT.fade(0.42), sel),
++                                    Color::white(0.08 * hv).lerp(accent_color().fade(0.42), sel),
+                                 );
+                             }
+                             let base_icon = if dev.is_offline {
+@@ -1231,7 +1231,7 @@ impl Desk {
+                                 vec2(b.left() + 33., b.center().y),
+                                 28.,
+                                 device_icon(dev.kind),
+-                                base_icon.lerp(ACCENT, sel),
++                                base_icon.lerp(accent_color(), sel),
+                             );
+                             text(
+                                 ui,
+@@ -1239,7 +1239,7 @@ impl Desk {
+                                 &dev.name,
+                                 15.5,
+                                 Weight::Semibold,
+-                                (if dev.is_offline { MUTED } else { WHITE }).lerp(ACCENT, sel),
++                                (if dev.is_offline { MUTED } else { WHITE }).lerp(accent_color(), sel),
+                             );
+                             text(
+                                 ui,
+@@ -1247,7 +1247,7 @@ impl Desk {
+                                 &dev.subtitle(),
+                                 12.5,
+                                 Weight::Regular,
+-                                MUTED.lerp(ACCENT, sel * 0.75),
++                                MUTED.lerp(accent_color(), sel * 0.75),
+                             );
+                             if spin > 0.01 {
+                                 spinner(ui, vec2(b.right() - 28., b.center().y), 0.9 * spin);
+diff --git a/crates/rustify/src/ui_kit.rs b/crates/rustify/src/ui_kit.rs
+index 50488e9..a7ebb26 100644
+--- a/crates/rustify/src/ui_kit.rs
++++ b/crates/rustify/src/ui_kit.rs
+@@ -22,6 +22,18 @@ pub fn faint_color() -> Color {
+ pub fn ink_color() -> Color {
+     css::active().ink.unwrap_or(INK)
+ }
++fn cover_corner(width: f32) -> Corner {
++    Corner::Radius((width * 0.17).min(css::active().cover_radius.unwrap_or(42.)))
++}
++pub fn panel_radius(default: f32) -> f32 {
++    css::active().panel_radius.unwrap_or(default)
++}
++/// Flat tint over a glass panel, for themes that set `--panel-bg`.
++pub fn panel_fill(ui: &mut Ui, a: Rect, radius: f32) {
++    if let Some(c) = css::active().panel_bg {
++        ui.painter().fill(a, panel_radius(radius), c)
++    }
++}
+ pub fn glow(ctx: &mut Context) -> ImageId {
+     let mut pixels = Vec::with_capacity(256 * 256 * 4);
+     for i in 0..65536 {
+@@ -222,7 +234,7 @@ pub fn link_text_ex(
+     }
+     let b = rect(a.left(), a.top(), w, a.height());
+     let (r, h) = hit(ui, key, b, label);
+-    let c = base.lerp(ACCENT, h);
++    let c = base.lerp(accent_color(), h);
+     draw_text(ui, b, label, size, weight, c, false);
+     if h > 0.01 {
+         let y = a.center().y + size * 0.52 + 1.;
+@@ -1060,7 +1072,7 @@ impl Desk {
+         let corner = if round {
+             Corner::Capsule
+         } else {
+-            Corner::Radius((a.width() * 0.17).min(42.))
++            cover_corner(a.width())
+         };
+         let big = a.width() > 90.;
+         let url = art.pick(if a.width() > 230. {
+@@ -1169,7 +1181,7 @@ impl Desk {
+         let corner = if round {
+             Corner::Capsule
+         } else {
+-            Corner::Radius((a.width() * 0.17).min(42.))
++            cover_corner(a.width())
+         };
+         let target_url = art.pick(if a.width() > 230. {
+             520
+diff --git a/crates/rustify/src/verse.rs b/crates/rustify/src/verse.rs
+index 7cdd666..b3ff67a 100644
+--- a/crates/rustify/src/verse.rs
++++ b/crates/rustify/src/verse.rs
+@@ -222,8 +222,20 @@ impl Desk {
+                             1. + lit * if big { 0.12 } else { 0.065 }
+                         };
+                         let sweep = on && !self.extra.no_sweep && !self.extra.reduce;
++                        let themed = css::active().lyrics_sweep && l.sync_type != "UNSYNCED";
++                        let away = i.abs_diff(n);
+                         let shade = if l.sync_type == "UNSYNCED" {
+                             WHITE
++                        } else if themed {
++                            let dim = match away {
++                                0 => 0.4,
++                                1 => 0.5,
++                                2 => 0.25,
++                                _ if big => 0.12,
++                                _ => 0.,
++                            };
++                            let dim = ui.ctx.animate(id.with(("dim", i)), dim, Tuning::SMOOTH);
++                            text_color().fade(dim.max(h * 0.6))
+                         } else {
+                             let dim = (0.43 - distance * 0.78).clamp(0.16, 0.43);
+                             let tint = song
+@@ -233,7 +245,28 @@ impl Desk {
+                                 .lerp(WHITE, 0.80);
+                             tint.fade(dim).lerp(WHITE, h * 0.24)
+                         };
+-                        if sweep {
++                        if themed && on {
++                            // A blurred copy underneath makes the sung line glow.
++                            ui.painter()
++                                .text_scaled(at, &layout, WHITE.fade(0.45 * lit), scale, origin);
++                            ui.painter().blur(r, 0., size * 0.4);
++                        }
++                        if sweep && themed {
++                            let next = l.lines.get(i + 1).map(|x| x.start_ms);
++                            ui.painter().text_scaled_fill(
++                                at,
++                                &layout,
++                                [shade, text_color()],
++                                scale,
++                                origin,
++                                monostar::word_sweep(line, now, next),
++                            );
++                            if !old && self.audio.is_playing() {
++                                ui.ctx.request_repaint_after(Duration::from_millis(
++                                    if self.extra.eco { 33 } else { 16 },
++                                ))
++                            }
++                        } else if sweep {
+                             let length = interval(l, i, song.duration_ms);
+                             ui.painter().text_scaled_fill(
+                                 at,
+@@ -254,6 +287,9 @@ impl Desk {
+                         } else {
+                             let color = shade.lerp(WHITE, lit.max(h * 0.50));
+                             ui.painter().text_scaled(at, &layout, color, scale, origin);
++                            if themed && !on && away <= 2 && h < 0.1 && !self.extra.reduce {
++                                ui.painter().blur(r, 0., 1.2 * away as f32);
++                            }
+                         }
+                     }
+                     ui.space(tail);
+diff --git a/vendor/rust-glass/src/app.rs b/vendor/rust-glass/src/app.rs
+index 2b75ace..ac7334c 100644
+--- a/vendor/rust-glass/src/app.rs
++++ b/vendor/rust-glass/src/app.rs
+@@ -217,7 +217,17 @@ pub(crate) fn run_ui(
+     time: f64,
+     events: &[Event],
+ ) {
+-    ctx.begin_frame(size, ppp, time, events);
++    // Hosts report positions in points of the display scale alone.
++    let zoom = ctx.zoom;
++    let (size, ppp) = (size / zoom, ppp * zoom);
++    let events: Vec<Event> = events
++        .iter()
++        .map(|e| match e {
++            Event::PointerMoved(p) => Event::PointerMoved(*p / zoom),
++            e => e.clone(),
++        })
++        .collect();
++    ctx.begin_frame(size, ppp, time, &events);
+     app.update(ctx, info);
+     ctx.end_frame();
+     let mut tries = 0;
+@@ -478,8 +488,11 @@ impl<A: App> Host<A> {
+                         live.window.set_ime_allowed(true);
+                     }
+                     live.window.set_ime_cursor_area(
+-                        LogicalPosition::new(r.min.x, r.min.y),
+-                        LogicalSize::new(r.width().max(1.0), r.height().max(1.0)),
++                        LogicalPosition::new(r.min.x * self.ctx.zoom, r.min.y * self.ctx.zoom),
++                        LogicalSize::new(
++                            (r.width() * self.ctx.zoom).max(1.0),
++                            (r.height() * self.ctx.zoom).max(1.0),
++                        ),
+                     );
+                 }
+                 None => live.window.set_ime_allowed(false),
+diff --git a/vendor/rust-glass/src/context.rs b/vendor/rust-glass/src/context.rs
+index 4d1e9d3..2b7af63 100644
+--- a/vendor/rust-glass/src/context.rs
++++ b/vendor/rust-glass/src/context.rs
+@@ -274,6 +274,8 @@ pub struct Context {
+     pub screen: Rect,
+     /// Physical pixels per point, from the display scale.
+     pub pixels_per_point: f32,
++    /// Enlarges everything on top of the display scale, from the next frame on.
++    pub zoom: f32,
+     /// Color behind everything.
+     pub clear_color: Color,
+     /// How far glass may be simplified to keep up with the display. Windows
+@@ -368,6 +370,7 @@ impl Context {
+             frame: 0,
+             screen: Rect::default(),
+             pixels_per_point: 1.0,
++            zoom: 1.0,
+             clear_color: Color::gray(0.85),
+             quality: crate::Quality::Auto,
+             cursor: Cursor::Default,
