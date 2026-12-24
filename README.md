@@ -11,7 +11,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Six color themes: Midnight, Forest, Sunset, Lavender, Cherry and Ocean
 - Weather in the sky: snow, rain, fog or northern lights, with a slider for the strength. At first it snows in December only.
 - Songs can fade into each other over 2 to 12 seconds. It is off at first. When the next song is not loaded yet, the change is a normal one.
-- A part of a song can repeat: press `A` for the start, `A` for the end and `A` to stop, or right-click the progress bar
+- A part of a song can repeat: press `A` for the start, `A` for the end and `A` to stop, or right-click the progress bar. You can choose another key in Settings → Hotkeys.
 - Quiet and loud songs play equally loud. Settings → Same loudness for all songs turns it off.
 - Mark several songs with `Ctrl` + click or `Shift` + click, `Ctrl` `A` takes the whole list. A bar then adds them to a playlist, the queue or your Liked Songs. In your own playlists it also moves and removes them.
 - Stars and a short note for every song, in its right-click menu. They stay on your computer.
@@ -51,7 +51,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 
 ## Hotkeys and overlay (Windows)
 
-**Settings → Hotkeys:** click the button next to an action and press a key or a combination. `Esc` cancels, the X removes it. There are hotkeys for play/pause, next, previous, volume up and down, mute, like and overlay on/off. Nothing is set at first. A key you choose does nothing else in other programs while Rustify runs. Mouse buttons cannot be used.
+**Settings → Hotkeys:** click the button next to an action and press a key or a combination. `Esc` cancels, the X removes it. There are hotkeys for play/pause, next, previous, volume up and down, mute, like, overlay on/off and the loop. Nothing is set at first. A key you choose does nothing else in other programs while Rustify runs. Mouse buttons cannot be used.
 
 **Settings → Overlay:** off, short (when the song changes and after a hotkey) or always. It shows a single line, the song with cover, or the song with lyrics, in a corner of your choice or where you drag it, from 75 to 200 % in size. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.
 

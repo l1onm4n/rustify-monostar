@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..8c40b9b 100644
+index 1278600..07ecd74 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..8c40b9b 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.12"
++version = "0.1.8-monostar.13"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..8c40b9b 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.12"
++version = "0.1.8-monostar.13"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..8c40b9b 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.12"
++version = "0.1.8-monostar.13"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..8c40b9b 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.12"
++version = "0.1.8-monostar.13"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..8c40b9b 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.12"
++version = "0.1.8-monostar.13"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..8c40b9b 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.12"
++version = "0.1.8-monostar.13"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..7f70e46 100644
+index e6efcda..d0608e2 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..7f70e46 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.12"
++version = "0.1.8-monostar.13"
  edition = "2021"
  license = "MIT"
  
@@ -94,21 +94,19 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..9ac2b46 100644
+index b8ca7d7..7e57c7d 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,10 @@
+@@ -1,10 +1,8 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.12
++# Rustify 0.1.8-monostar.13
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Rustify stays smooth while you use it next to a full-screen game. Game mode now only rests the effects while you are in the game.
-+- Rain and snow fall more smoothly.
-+- Linux: game mode, on Plasma 6 with Wayland.
++- Choose your own key for the loop: **Settings → Hotkeys → Loop**. `A` still works inside Rustify.
  
  ## Updating from 0.1.7
  
@@ -1172,7 +1170,7 @@ index f31f276..e5340b7 100644
          let closing = m.closing_at.is_some();
          let t = if reduce {
 diff --git a/crates/rustify/src/changes.rs b/crates/rustify/src/changes.rs
-index 3fc84e5..d697add 100644
+index 3fc84e5..6527542 100644
 --- a/crates/rustify/src/changes.rs
 +++ b/crates/rustify/src/changes.rs
 @@ -3,7 +3,7 @@ use super::*;
@@ -1370,7 +1368,7 @@ index 3fc84e5..d697add 100644
                  {
                      self.likes = l.tracks.iter().map(|t| t.uri.clone()).collect()
                  }
-+                self.overlay.note(overlay::Note::Text(msg));
++                self.overlay.note(overlay::Note::Text(msg.into()));
                  ctx.toast(Some(Icon::Warning), msg)
              }
              Ok(new) => {
@@ -1949,10 +1947,10 @@ index 0000000..059fdd2
 +}
 diff --git a/crates/rustify/src/hotkeys.rs b/crates/rustify/src/hotkeys.rs
 new file mode 100644
-index 0000000..08be4a4
+index 0000000..e8ce3a5
 --- /dev/null
 +++ b/crates/rustify/src/hotkeys.rs
-@@ -0,0 +1,631 @@
+@@ -0,0 +1,634 @@
 +//! System-wide playback hotkeys. No keyboard hook watches what is typed
 +//! elsewhere: on Windows `RegisterHotKey` posts to the main window, on Linux
 +//! the desktop owns the keys and reports them through its portal.
@@ -1972,9 +1970,10 @@ index 0000000..08be4a4
 +    Mute,
 +    Like,
 +    Overlay,
++    Loop,
 +}
 +impl Action {
-+    pub const ALL: [Self; 8] = [
++    pub const ALL: [Self; 9] = [
 +        Self::Toggle,
 +        Self::Next,
 +        Self::Previous,
@@ -1983,6 +1982,7 @@ index 0000000..08be4a4
 +        Self::Mute,
 +        Self::Like,
 +        Self::Overlay,
++        Self::Loop,
 +    ];
 +    pub fn label(self) -> &'static str {
 +        match self {
@@ -1994,6 +1994,7 @@ index 0000000..08be4a4
 +            Self::Mute => tr("Mute"),
 +            Self::Like => tr("Like song"),
 +            Self::Overlay => tr("Overlay on / off"),
++            Self::Loop => tr("Loop: start, end, off"),
 +        }
 +    }
 +}
@@ -4463,7 +4464,7 @@ index 0000000..62b65b0
 +    assert!(m.is_empty());
 +}
 diff --git a/crates/rustify/src/menus.rs b/crates/rustify/src/menus.rs
-index c9281a6..6e6588f 100644
+index c9281a6..b0c7f63 100644
 --- a/crates/rustify/src/menus.rs
 +++ b/crates/rustify/src/menus.rs
 @@ -28,6 +28,12 @@ pub enum Menu {
@@ -4869,9 +4870,9 @@ index c9281a6..6e6588f 100644
                          }
                      }
                  }
-+                Do::LoopStart(ms) => self.loop_start(ctx, ms),
-+                Do::LoopEnd(ms) => self.loop_end(ctx, ms),
-+                Do::LoopOff => self.loop_clear(ctx),
++                Do::LoopStart(ms) => drop(self.loop_start(ctx, ms)),
++                Do::LoopEnd(ms) => drop(self.loop_end(ctx, ms)),
++                Do::LoopOff => drop(self.loop_clear(ctx)),
                  Do::Sleep(choice) => match choice {
                      SleepChoice::Minutes(minutes) => self.set_sleep_minutes(ctx, minutes),
                      SleepChoice::EndOfTrack => self.set_sleep_end_of_track(ctx),
@@ -6072,10 +6073,10 @@ index 0000000..9471673
 +}
 diff --git a/crates/rustify/src/overlay.rs b/crates/rustify/src/overlay.rs
 new file mode 100644
-index 0000000..19c44c5
+index 0000000..7b308da
 --- /dev/null
 +++ b/crates/rustify/src/overlay.rs
-@@ -0,0 +1,1370 @@
+@@ -0,0 +1,1377 @@
 +//! Small always-on-top display of the current song. It never takes focus and
 +//! lets every click through, except while it is being moved. Windows, and
 +//! Wayland desktops with the layer shell protocol, such as KDE.
@@ -6129,7 +6130,7 @@ index 0000000..19c44c5
 +
 +pub enum Note {
 +    Volume,
-+    Text(&'static str),
++    Text(String),
 +}
 +
 +/// Everything a frame depends on. Nothing is drawn while it stays the same.
@@ -6369,7 +6370,7 @@ index 0000000..19c44c5
 +        hotkeys::apply(&self.extra.hotkeys);
 +        self.save()
 +    }
-+    fn hotkey(&mut self, ctx: &mut Context, action: hotkeys::Action) {
++    pub fn hotkey(&mut self, ctx: &mut Context, action: hotkeys::Action) {
 +        use hotkeys::Action;
 +        match action {
 +            Action::Toggle => self.toggle(),
@@ -6391,15 +6392,22 @@ index 0000000..19c44c5
 +                };
 +                let before = self.saved(&t.uri);
 +                self.like(ctx, &t);
-+                self.overlay.note(Note::Text(match self.saved(&t.uri) {
-+                    now if now == before => tr("Not possible right now"),
-+                    true => tr("Added to Liked Songs"),
-+                    false => tr("Removed from Liked Songs"),
-+                }))
++                self.overlay.note(Note::Text(
++                    match self.saved(&t.uri) {
++                        now if now == before => tr("Not possible right now"),
++                        true => tr("Added to Liked Songs"),
++                        false => tr("Removed from Liked Songs"),
++                    }
++                    .into(),
++                ))
 +            }
 +            Action::Overlay => {
 +                self.extra.overlay.on ^= true;
 +                self.save()
++            }
++            Action::Loop => {
++                let text = self.loop_step(ctx);
++                self.overlay.note(Note::Text(text))
 +            }
 +        }
 +        self.overlay.poke()
@@ -6536,8 +6544,8 @@ index 0000000..19c44c5
 +            note: if moving {
 +                Some(tr("Drag me with the mouse").into())
 +            } else {
-+                o.note.as_ref().map(|n| match n.0 {
-+                Note::Text(s) => s.to_owned(),
++                o.note.as_ref().map(|n| match &n.0 {
++                Note::Text(s) => s.clone(),
 +                Note::Volume if volume == 0. => tr("Muted").into(),
 +                Note::Volume => tf(
 +                    "Volume {percent} %",
@@ -8298,7 +8306,7 @@ index 90428e6..970feee 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..858a4fb 100644
+index 42ec3c9..2c6f3a9 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -8375,7 +8383,7 @@ index 42ec3c9..858a4fb 100644
          self.v.query = if let Route::Search(q) = &r {
              q.clone()
          } else {
-@@ -788,6 +810,41 @@ impl Desk {
+@@ -788,6 +810,60 @@ impl Desk {
              self.player.send(PlayerCommand::SetPaused(true));
          }
      }
@@ -8388,18 +8396,35 @@ index 42ec3c9..858a4fb 100644
 +        let from = self.v.loop_from.as_ref().filter(|l| Some(&l.0) == uri);
 +        (from.map(|l| l.1), None)
 +    }
-+    pub fn loop_start(&mut self, ctx: &mut Context, ms: u64) {
-+        let Some(t) = &self.audio.now_playing else { return };
++    /// Sets the start, then the end, then ends the loop. Returns what happened.
++    pub fn loop_step(&mut self, ctx: &mut Context) -> String {
++        if self.remote_target().is_some() {
++            return tr("Not possible right now").into();
++        }
++        let now = self.audio.position_ms;
++        match self.loop_marks() {
++            (None, _) => self.loop_start(ctx, now),
++            (_, None) => self.loop_end(ctx, now),
++            _ => self.loop_clear(ctx),
++        }
++    }
++    pub fn loop_start(&mut self, ctx: &mut Context, ms: u64) -> String {
++        let Some(t) = &self.audio.now_playing else {
++            return tr("Not possible right now").into();
++        };
 +        self.v.loop_from = Some((t.uri.clone(), ms));
 +        let to = self.audio.loop_ms.map(|l| l.1).filter(|to| *to >= ms + 1000);
 +        self.player.send(PlayerCommand::SetLoop(to.map(|to| (ms, to))));
 +        let text = tf("Loop starts at {time}", &[("time", &format_ms(ms))]);
-+        ctx.toast(Some(Icon::Repeat), &text)
++        ctx.toast(Some(Icon::Repeat), &text);
++        text
 +    }
-+    pub fn loop_end(&mut self, ctx: &mut Context, ms: u64) {
++    pub fn loop_end(&mut self, ctx: &mut Context, ms: u64) -> String {
 +        let from = self.loop_marks().0.unwrap_or(0);
 +        if ms < from + 1000 {
-+            return ctx.toast(Some(Icon::Info), tr("The end must be after the start"));
++            let text = tr("The end must be after the start");
++            ctx.toast(Some(Icon::Info), text);
++            return text.into();
 +        }
 +        self.v.loop_from = None;
 +        self.player.send(PlayerCommand::SetLoop(Some((from, ms))));
@@ -8407,17 +8432,19 @@ index 42ec3c9..858a4fb 100644
 +            "Loop from {from} to {to}",
 +            &[("from", &format_ms(from)), ("to", &format_ms(ms))],
 +        );
-+        ctx.toast(Some(Icon::Repeat), &text)
++        ctx.toast(Some(Icon::Repeat), &text);
++        text
 +    }
-+    pub fn loop_clear(&mut self, ctx: &mut Context) {
++    pub fn loop_clear(&mut self, ctx: &mut Context) -> String {
 +        self.v.loop_from = None;
 +        self.player.send(PlayerCommand::SetLoop(None));
-+        ctx.toast(Some(Icon::Repeat), tr("Loop off"))
++        ctx.toast(Some(Icon::Repeat), tr("Loop off"));
++        tr("Loop off").into()
 +    }
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1314,12 +1371,89 @@ impl Desk {
+@@ -1314,12 +1390,89 @@ impl Desk {
              )
          }
      }
@@ -8507,7 +8534,7 @@ index 42ec3c9..858a4fb 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1470,23 @@ impl Desk {
+@@ -1336,14 +1489,23 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -8538,7 +8565,7 @@ index 42ec3c9..858a4fb 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1654,7 @@ impl Desk {
+@@ -1511,6 +1673,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -8546,7 +8573,7 @@ index 42ec3c9..858a4fb 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1545,6 +1689,19 @@ impl Desk {
+@@ -1545,6 +1708,19 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
@@ -8566,7 +8593,7 @@ index 42ec3c9..858a4fb 100644
                  Event::Scanned(ok) => {
                      self.v.scanning = false;
                      if std::mem::take(&mut self.v.rescan) {
-@@ -1601,6 +1758,14 @@ impl Desk {
+@@ -1601,6 +1777,14 @@ impl Desk {
                          }
                      }
                  }
@@ -8581,7 +8608,7 @@ index 42ec3c9..858a4fb 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1791,9 @@ impl Desk {
+@@ -1626,50 +1810,9 @@ impl Desk {
                  }
              }
          }
@@ -8633,7 +8660,7 @@ index 42ec3c9..858a4fb 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1803,13 @@ impl Desk {
+@@ -1679,12 +1822,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -8649,7 +8676,7 @@ index 42ec3c9..858a4fb 100644
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1692,7 +1817,7 @@ impl Desk {
+@@ -1692,7 +1836,7 @@ impl Desk {
          // depend on the first request completing. Failures are retried instead of cached as
          // "unavailable", which used to last until the next track change.
          if can_canvas
@@ -8658,7 +8685,7 @@ index 42ec3c9..858a4fb 100644
              && self.movie.available.is_none()
              && self.movie.meta_task.is_none()
              && self.movie.meta_due(ctx.time)
-@@ -1701,9 +1826,9 @@ impl Desk {
+@@ -1701,9 +1845,9 @@ impl Desk {
              self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
          }
          let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
@@ -8670,7 +8697,7 @@ index 42ec3c9..858a4fb 100644
                  self.movie.release_video(ctx);
              }
              return;
-@@ -1732,6 +1857,10 @@ impl Desk {
+@@ -1732,6 +1876,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -8717,7 +8744,7 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..2a5ed12 100644
+index 384c3de..f018d2c 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -50,6 +50,8 @@ impl Desk {
@@ -8756,7 +8783,7 @@ index 384c3de..2a5ed12 100644
          if ctx.input.take_key(Key::Char('l')) {
              if self.v.expanded {
                  self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 }, ctx.time)
-@@ -109,16 +125,38 @@ impl Desk {
+@@ -109,16 +125,33 @@ impl Desk {
              self.skip(1)
          }
          if command(ctx, Key::Up) {
@@ -8767,13 +8794,8 @@ index 384c3de..2a5ed12 100644
 -            self.set_volume_active((self.audio.volume - 0.05).max(0.))
 +            self.set_volume_active(step_volume(self.audio.volume, -0.05))
 +        }
-+        if ctx.input.take_key(Key::Char('a')) && self.remote_target().is_none() {
-+            let now = self.audio.position_ms;
-+            match self.loop_marks() {
-+                (None, _) => self.loop_start(ctx, now),
-+                (_, None) => self.loop_end(ctx, now),
-+                _ => self.loop_clear(ctx),
-+            }
++        if ctx.input.take_key(Key::Char('a')) {
++            self.loop_step(ctx);
          }
          if ctx.input.take_key(Key::Char('m')) {
              self.mute()
@@ -8797,7 +8819,7 @@ index 384c3de..2a5ed12 100644
          self.v.right_targets.clear();
          let show_news = self.news.as_ref().is_some_and(|news| {
              news.visible()
-@@ -141,12 +179,26 @@ impl Desk {
+@@ -141,12 +174,26 @@ impl Desk {
          let a = ctx.screen;
          let w = a.width();
          let h = a.height();
@@ -8824,7 +8846,7 @@ index 384c3de..2a5ed12 100644
          let hint = p.as_deref().and_then(Page::color);
          let wall = self
              .audio
-@@ -167,26 +219,47 @@ impl Desk {
+@@ -167,26 +214,47 @@ impl Desk {
                  Some(Page::User(p)) if !p.image.sources.is_empty() => Some(&p.image),
                  _ => None,
              });
@@ -8878,7 +8900,7 @@ index 384c3de..2a5ed12 100644
          let side = rect(16., top, sw, bar.top() - top - 14.);
          let left = side.right() + 24.;
          let main = rect(left, top + 59., w - left - 26., h - top - 59.);
-@@ -304,7 +377,7 @@ impl Desk {
+@@ -304,7 +372,7 @@ impl Desk {
              )
              .clamp(0., 1.);
          let chrome = (1. - expand * 2.15).max(0.);
@@ -8887,7 +8909,7 @@ index 384c3de..2a5ed12 100644
              let v = ((ctx.time - self.v.lang_at) / 0.34).clamp(0., 1.) as f32;
              if v < 1. {
                  ctx.request_repaint();
-@@ -315,9 +388,22 @@ impl Desk {
+@@ -315,9 +383,22 @@ impl Desk {
          };
          let lang_alpha = lang_ease.unwrap_or(1.);
          let lang_slide = lang_ease.map_or(0., |e| 8. * (1. - e));
@@ -8910,7 +8932,7 @@ index 384c3de..2a5ed12 100644
                  ui.clip = clip;
                  if let Some((_, _, inn, _)) = slide {
                      if old_a > 0.001 {
-@@ -382,8 +468,9 @@ impl Desk {
+@@ -382,8 +463,9 @@ impl Desk {
              Panel::new("sidebar", side)
                  .presence(chrome)
                  .padding(11.)
@@ -8921,7 +8943,7 @@ index 384c3de..2a5ed12 100644
                      let opacity = ui.opacity;
                      ui.opacity = opacity * lang_alpha;
                      self.side(ui, narrow);
-@@ -403,13 +490,19 @@ impl Desk {
+@@ -403,13 +485,19 @@ impl Desk {
          self.search_history(ctx, bar.top());
          Panel::new("player", bar)
              .padding(0.)
@@ -8942,7 +8964,7 @@ index 384c3de..2a5ed12 100644
          self.dj_panel(ctx);
          self.menu(ctx);
          self.credits_modal(ctx);
-@@ -420,10 +513,54 @@ impl Desk {
+@@ -420,10 +508,54 @@ impl Desk {
                  ctx.request_repaint();
              }
          } else {
@@ -8998,7 +9020,7 @@ index 384c3de..2a5ed12 100644
      fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
          let mut allowed = self.v.search_history_open
              && !self.v.expanded
-@@ -877,14 +1014,37 @@ impl Desk {
+@@ -877,14 +1009,37 @@ impl Desk {
          ui.painter()
              .fill(rect(x + 7., y, w - 14., 1.), 0., Color::white(0.1));
          if !narrow {
@@ -9039,7 +9061,7 @@ index 384c3de..2a5ed12 100644
          }
          if icon(
              ui,
-@@ -896,12 +1056,22 @@ impl Desk {
+@@ -896,12 +1051,22 @@ impl Desk {
          ) {
              self.popup(ui.ctx, Menu::Create)
          }
@@ -9064,7 +9086,7 @@ index 384c3de..2a5ed12 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
-@@ -1018,3 +1188,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+@@ -1018,3 +1183,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
      }
      r.clicked()
  }
@@ -9130,7 +9152,7 @@ index 384c3de..2a5ed12 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..1739d0e 100644
+index 1e2bf12..21dc822 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -9267,7 +9289,7 @@ index 1e2bf12..1739d0e 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +807,481 @@ async fn live_search_scroll() {
+@@ -687,3 +807,489 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -9629,6 +9651,14 @@ index 1e2bf12..1739d0e 100644
 +    host.settle(&mut app, 0.2);
 +    save(&host, "loop.png");
 +    Arc::make_mut(&mut app.0.audio).loop_ms = None;
++    // The hotkey sets the start and refuses an end right behind it.
++    let now = app.0.audio.position_ms;
++    for _ in 0..2 {
++        app.0.hotkey(&mut host.ctx, hotkeys::Action::Loop);
++        assert_eq!(app.0.loop_marks(), (Some(now), None));
++    }
++    app.0.loop_clear(&mut host.ctx);
++    assert_eq!(app.0.loop_marks(), (None, None));
 +    app.0.go(Route::Recents(0));
 +    app.0.extra.weather = Weather::Clear;
 +    app.0.extra.cover_strength = None;
