@@ -770,10 +770,19 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..91db199 100644
+index 69ab775..3e87eca 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
-@@ -341,5 +341,34 @@
+@@ -155,6 +155,8 @@
+   "Rustify.app": "Rustify.app",
+   "Rustify.lnk": "Rustify.lnk",
+   "SAVED": "GESPEICHERT",
++  "Show saved items": "Gespeichertes anzeigen",
++  "Hide saved items": "Gespeichertes ausblenden",
+   "SHA256SUMS.txt": "SHA256SUMS.txt",
+   "Save": "Speichern",
+   "Save as preset": "Als Preset speichern",
+@@ -341,5 +343,34 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -822,10 +831,19 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..7442712 100644
+index 56dacb0..92eae1a 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
-@@ -341,5 +341,34 @@
+@@ -155,6 +155,8 @@
+   "Rustify.app": "Rustify.app",
+   "Rustify.lnk": "Rustify.lnk",
+   "SAVED": "GUARDADOS",
++  "Show saved items": "Mostrar guardados",
++  "Hide saved items": "Ocultar guardados",
+   "SHA256SUMS.txt": "SHA256SUMS.txt",
+   "Save": "Guardar",
+   "Save as preset": "Guardar como preajuste",
+@@ -341,5 +343,34 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -874,10 +892,19 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..e59b8f5 100644
+index f396a4d..2a1592b 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
-@@ -341,5 +341,34 @@
+@@ -155,6 +155,8 @@
+   "Rustify.app": "Rustify.app",
+   "Rustify.lnk": "Rustify.lnk",
+   "SAVED": "ZAPISANE",
++  "Show saved items": "Pokaż zapisane",
++  "Hide saved items": "Ukryj zapisane",
+   "SHA256SUMS.txt": "SHA256SUMS.txt",
+   "Save": "Zapisz",
+   "Save as preset": "Zapisz jako preset",
+@@ -341,5 +343,34 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -926,10 +953,19 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..db6b351 100644
+index 4d51c12..e265e9d 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
-@@ -341,5 +341,34 @@
+@@ -155,6 +155,8 @@
+  "Rustify.app": "Rustify.app",
+  "Rustify.lnk": "Rustify.lnk",
+  "SAVED": "СОХРАНЁННОЕ",
++ "Show saved items": "Показать сохранённое",
++ "Hide saved items": "Скрыть сохранённое",
+  "SHA256SUMS.txt": "SHA256SUMS.txt",
+  "Save": "Сохранить",
+  "Save as preset": "Сохранить как пресет",
+@@ -341,5 +343,34 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -966,19 +1002,250 @@ index 4d51c12..db6b351 100644
 +  "Bottom right": "Справа внизу"
  }
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..3fa46e4 100644
+index 1a6d32c..69e1d90 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
-@@ -157,7 +157,7 @@ impl Desk {
-             );
-             if item.pinned {
-                 ui.painter()
--                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, ACCENT)
-+                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, accent_color())
+@@ -1,6 +1,15 @@
+ use super::*;
+ use menus::Menu;
+ use rust_glass::animation::Spring;
++/// Where the `n`th tile of the library goes, relative to the first.
++fn library_slot(n: usize, columns: usize, stride: Vec2) -> Vec2 {
++    vec2((n % columns) as f32 * stride.x, (n / columns) as f32 * stride.y)
++}
++#[test]
++fn library_tiles_fill_rows_from_the_left() {
++    let at = |n| library_slot(n, 3, vec2(10., 20.));
++    assert_eq!([at(0), at(2), at(3), at(7)], [vec2(0., 0.), vec2(20., 0.), vec2(0., 20.), vec2(10., 40.)]);
++}
+ impl Desk {
+     pub fn library_page(&mut self, ui: &mut Ui, l: &LibraryV3) {
+         let route = self.route.clone();
+@@ -45,13 +54,15 @@ impl Desk {
+             .fit()
+             .width(650.),
+         );
+-        ui.space(4.);
++        ui.space(14.);
+         let filter = self.v.filter;
+         let w = ui.available_width();
+-        let stride = 73.;
++        let (columns, gap, size) = card_columns(w);
++        let tile = size + 59.;
++        let stride = vec2(size + gap, tile + gap);
+         let mut next_slot = 0usize;
+         let mut max_h = 0f32;
+-        let mut rows: Vec<(usize, f32, f32, bool)> = Vec::new();
++        let mut tiles: Vec<(usize, Vec2, f32, bool)> = Vec::new();
+         for (i, item) in l.items.iter().enumerate() {
+             use LibraryKind::*;
+             let k = match item.kind {
+@@ -68,35 +79,36 @@ impl Desk {
+             if !visible && prev.is_none() {
+                 continue;
              }
-             let u = match item.kind {
-                 LikedSongs => LIKED,
-@@ -260,7 +260,7 @@ impl Desk {
+-            let target_y = if visible {
+-                let y = next_slot as f32 * stride;
++            let target = if visible {
++                let at = library_slot(next_slot, columns, stride);
+                 next_slot += 1;
+-                self.v.lib_pos.insert(item.uri.clone(), y);
+-                y
++                self.v.lib_pos.insert(item.uri.clone(), at);
++                at
+             } else {
+-                prev.unwrap_or(0.)
++                prev.unwrap_or(Vec2::ZERO)
+             };
+-            let id = ui.make_id(("librow", &item.uri));
++            let id = ui.make_id(("libtile", &item.uri));
+             if visible && prev.is_none() {
+                 ui.ctx.set(id.with("vis"), Spring::new(0.0));
+             }
+-            let y = ui
+-                .ctx
+-                .animate(id.with("y"), target_y, Tuning::new(0.36, 0.9));
++            let at = vec2(
++                ui.ctx
++                    .animate(id.with("x"), target.x, Tuning::new(0.36, 0.9)),
++                ui.ctx
++                    .animate(id.with("y"), target.y, Tuning::new(0.36, 0.9)),
++            );
+             let vis = ui
+                 .ctx
+                 .animate_bool(id.with("vis"), visible, Tuning::new(0.24, 1.0));
+             if visible || vis > 0.01 {
+-                max_h = max_h.max(y.max(target_y) + 69.);
+-            }
+-            if vis > 0.01 || visible {
+-                rows.push((i, y, vis, visible));
++                max_h = max_h.max(at.y.max(target.y) + tile);
++                tiles.push((i, at, vis, visible));
+             }
+         }
+         ui.spacing = 0.;
+-        let area = ui.allocate(vec2(w, max_h.max(if next_slot > 0 { 69. } else { 0. })));
++        let area = ui.allocate(vec2(w, max_h));
+         let base_alpha = ui.opacity;
+-        for &(i, y, vis, visible) in &rows {
++        for &(i, at, vis, visible) in &tiles {
+             let item = &l.items[i];
+             use LibraryKind::*;
+             let (label, ic) = match item.kind {
+@@ -110,102 +122,89 @@ impl Desk {
+                 YourEpisodes => (tr("Episodes"), Icon::Mic),
+                 _ => (tr("Saved"), Icon::Star),
+             };
+-            let b = rect(area.left(), area.top() + y, w, 69.);
+-            if !b.intersects(&ui.clip) || vis <= 0.01 {
++            let b = sub(area, at.x, at.y, size, tile);
++            // Covers cast a shadow past their tile.
++            if !b.expand(30.).intersects(&ui.clip) || vis <= 0.01 {
+                 continue;
+             }
+             ui.opacity = base_alpha * vis.clamp(0., 1.);
+-            let interactive = visible && vis > 0.04;
+-            let (clicked, secondary, h) = if interactive {
+-                let (r, h) = hit(ui, ("lib", &item.uri), b, item_title(&item.uri, &item.name));
+-                (r.clicked(), r.secondary_clicked, h)
+-            } else {
+-                (false, false, 0.)
++            let u = match item.kind {
++                LikedSongs => LIKED,
++                YourEpisodes => "spotify:playlist:37i9dQZF1FgnTBfUlzkeKt",
++                _ => &item.uri,
+             };
+-            if interactive {
+-                let menu = Menu::library_item(item);
+-                self.v.right_targets.push((b, menu));
+-            }
+-            ui.painter().fill(b, 14., Color::white(0.035 + h * 0.075));
++            let title = item_title(&item.uri, &item.name);
++            // Tiles that fade out after a filter change no longer react.
++            let hit = (visible && vis > 0.04).then(|| {
++                self.v.right_targets.push((b, Menu::library_item(item)));
++                let (r, _) = hit(ui, ("lib", &item.uri), b, title);
++                let h = pages::card_hover(ui, &r);
++                let d = press(ui, &r);
++                (r, h, d)
++            });
++            let (h, d) = hit.as_ref().map_or((0., 0.), |(_, h, d)| (*h, *d));
+             self.cover(
+                 ui,
+-                sub(b, 9., 8., 53., 53.),
++                sub(b, 0., -4. * h, size, size).shrink(d * 2.),
+                 &item.art,
+                 item.kind == Artist,
+                 ic,
+             );
+             text(
+                 ui,
+-                sub(b, 78., 8., w - 232., 27.),
+-                item_title(&item.uri, &item.name),
+-                16.,
++                sub(b, 1., size + 9., size - 3. - 30. * h, 23.),
++                title,
++                15.5,
+                 Weight::Semibold,
+                 WHITE,
+             );
+-            let subtitle = if item.subtitle.is_empty() {
+-                label.into()
+-            } else {
+-                format!("{label}   ·   {}", i18n::label(&item.subtitle))
++            // Spotify names the kind again for artists.
++            let subtitle = match i18n::label(&item.subtitle) {
++                s if s.is_empty() || s == label => label.into(),
++                s => format!("{label} · {s}"),
+             };
++            let pin = if item.pinned { 20. } else { 0. };
++            if item.pinned {
++                ui.painter()
++                    .icon(vec2(b.left() + 8., b.top() + size + 42.), 15., Icon::Pin, accent_color())
++            }
+             text(
+                 ui,
+-                sub(b, 78., 35., w - 232., 24.),
++                sub(b, 1. + pin, size + 32., size - 3. - pin, 20.),
+                 &subtitle,
+-                14.,
+-                Weight::Regular,
++                13.5,
++                Weight::Medium,
+                 MUTED,
+             );
+-            if item.pinned {
+-                ui.painter()
+-                    .icon(vec2(b.right() - 134., b.center().y), 18., Icon::Pin, ACCENT)
+-            }
+-            let u = match item.kind {
+-                LikedSongs => LIKED,
+-                YourEpisodes => "spotify:playlist:37i9dQZF1FgnTBfUlzkeKt",
+-                _ => &item.uri,
+-            };
+-            if item.kind != Folder {
+-                let pb = sub(b, w - 100., 16., 37., 37.);
+-                if interactive {
+-                    if play(ui, ("libplay", &item.uri), pb, self.playing(u), false) {
+-                        self.play_route(ui.ctx, Route::item(u))
+-                    }
+-                } else {
+-                    ui.painter().fill(pb, Corner::Capsule, Color::white(0.13));
+-                    ui.painter().icon(pb.center(), 18., Icon::Play, INK);
+-                }
+-            }
+-            if interactive {
+-                if secondary
+-                    || icon(
+-                        ui,
+-                        ("libmore", &item.uri),
+-                        sub(b, w - 53., 14., 41., 41.),
+-                        Icon::Ellipsis,
+-                        tr("Options"),
+-                        false,
+-                    )
++            if let Some((r, h, _)) = hit {
++                if item.kind != Folder
++                    && self.card_play(ui, r.id, sub(b, size - 55., size - 57., 42., 42.), u, h)
+                 {
++                    self.play_route(ui.ctx, Route::item(u))
++                }
++                ui.opacity *= h;
++                let more = icon(
++                    ui,
++                    ("libmore", &item.uri),
++                    sub(b, size - 30., size + 6., 30., 30.),
++                    Icon::Ellipsis,
++                    tr("Options"),
++                    false,
++                );
++                if more || r.secondary_clicked {
+                     self.popup(ui.ctx, Menu::library_item(item))
+                 }
+-                if clicked {
++                if r.clicked() {
+                     if item.kind == Folder {
+                         self.go(Route::Library(u.into()))
+                     } else {
+                         self.open(ui.ctx, u)
+                     }
+                 }
+-            } else {
+-                ui.painter().icon(
+-                    sub(b, w - 53., 14., 41., 41.).center(),
+-                    20.,
+-                    Icon::Ellipsis,
+-                    MUTED,
+-                );
+             }
+             ui.opacity = base_alpha;
+         }
+-        let any_visible = next_slot > 0 || rows.iter().any(|(_, _, vis, _)| *vis > 0.01);
++        let any_visible = next_slot > 0 || tiles.iter().any(|(_, _, vis, _)| *vis > 0.01);
+         if !any_visible {
+             empty(
+                 ui,
+@@ -260,7 +259,7 @@ impl Desk {
                  .iter()
                  .take(30)
                  .any(|t| t.album.as_ref().is_some_and(|al| !al.name.is_empty()));
@@ -987,7 +1254,7 @@ index 1a6d32c..3fa46e4 100644
          let plays = has_plays && if album { w >= 900. } else { w >= 700. };
          let liked_page = u == LIKED || u == LIKED_SONGS_URI;
          let added = liked_page && w > 820.;
-@@ -365,7 +365,7 @@ impl Desk {
+@@ -365,7 +364,7 @@ impl Desk {
              ui.painter().fill(
                  b,
                  13.,
@@ -996,7 +1263,7 @@ index 1a6d32c..3fa46e4 100644
              );
              let index = sub(b, 0., 0., 39., 58.);
              let vis = hover.max(active).clamp(0., 1.);
-@@ -378,7 +378,7 @@ impl Desk {
+@@ -378,7 +377,7 @@ impl Desk {
                      } else {
                          Icon::Play
                      },
@@ -1005,7 +1272,7 @@ index 1a6d32c..3fa46e4 100644
                  );
              }
              if vis < 0.99 {
-@@ -398,7 +398,7 @@ impl Desk {
+@@ -398,7 +397,7 @@ impl Desk {
                  item_title(&t.uri, &t.title),
                  15.5,
                  Weight::Semibold,
@@ -1014,7 +1281,7 @@ index 1a6d32c..3fa46e4 100644
              );
              let artist_x = if t.explicit {
                  102. + explicit_badge(ui, sub(b, 102., 29., 17., 22.))
-@@ -814,6 +814,8 @@ impl Desk {
+@@ -814,6 +813,8 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
@@ -1023,7 +1290,7 @@ index 1a6d32c..3fa46e4 100644
          heading(ui, tr("Appearance"));
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
              self.extra.plain ^= true
-@@ -866,6 +868,20 @@ impl Desk {
+@@ -866,6 +867,20 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -1044,7 +1311,7 @@ index 1a6d32c..3fa46e4 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1046,6 +1062,112 @@ impl Desk {
+@@ -1046,6 +1061,112 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -1157,7 +1424,7 @@ index 1a6d32c..3fa46e4 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,6 +1203,7 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,6 +1202,7 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -1289,19 +1556,21 @@ index fcd2d86..b5e124a 100644
      v: View,
  }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..26b6317 100644
+index ad2b6f4..ba9a96b 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
-@@ -314,6 +314,8 @@ pub struct Extras {
+@@ -314,6 +314,10 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
++    /// The list of saved items in the sidebar is folded away.
++    pub saved_closed: bool,
 +    /// Steps of 10 % above or below 100 %, see [`ZOOM_STEPS`].
 +    pub zoom: i32,
      pub eco: bool,
      pub fps_limit: FpsLimit,
      pub close_behavior: CloseBehavior,
-@@ -323,6 +325,8 @@ pub struct Extras {
+@@ -323,6 +327,8 @@ pub struct Extras {
      #[serde(default)]
      pub language: Option<Language>,
      pub no_keys: bool,
@@ -1310,7 +1579,7 @@ index ad2b6f4..26b6317 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +366,14 @@ pub struct Extras {
+@@ -362,6 +368,14 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -1325,7 +1594,7 @@ index ad2b6f4..26b6317 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +438,7 @@ impl Extras {
+@@ -426,6 +440,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -1333,7 +1602,7 @@ index ad2b6f4..26b6317 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -457,6 +470,8 @@ pub struct View {
+@@ -457,6 +472,8 @@ pub struct View {
      pub right_targets: Vec<(Rect, menus::Menu)>,
      pub create_add_track: Option<Track>,
      pub sleep: Option<SleepTimer>,
@@ -1342,7 +1611,16 @@ index ad2b6f4..26b6317 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -898,6 +913,17 @@ mod tests {
+@@ -508,7 +525,7 @@ pub struct View {
+     pub side_index: usize,
+     pub prev_route: Option<Route>,
+     pub prev_page: Option<Arc<Page>>,
+-    pub lib_pos: HashMap<String, f32>,
++    pub lib_pos: HashMap<String, Vec2>,
+     pub home_prev: Option<HomeData>,
+     pub home_dir: f32,
+     pub home_at: f64,
+@@ -898,6 +915,17 @@ mod tests {
          );
      }
      #[test]
@@ -2454,7 +2732,7 @@ index 0000000..1b8d5ae
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..6ae99a6 100644
+index 1e64890..9cadd37 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
 @@ -734,7 +734,7 @@ impl Desk {
@@ -2475,6 +2753,49 @@ index 1e64890..6ae99a6 100644
          );
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
+@@ -1609,13 +1609,9 @@ impl Desk {
+         }
+         f
+     }
+-    fn card_play(&self, ui: &mut Ui, id: Id, b: Rect, c: &Card, h: f32) -> bool {
++    pub(crate) fn card_play(&self, ui: &mut Ui, id: Id, b: Rect, uri: &str, h: f32) -> bool {
+         // Register the same target on every frame, even when the overlay is transparent.
+-        let u = if c.uri == LIKED_SONGS_URI {
+-            LIKED
+-        } else {
+-            &c.uri
+-        };
++        let u = if uri == LIKED_SONGS_URI { LIKED } else { uri };
+         let on = self.playing(u);
+         let busy = self.v.pending_play.as_ref().is_some_and(|r| r.uri() == u);
+         let old = ui.opacity;
+@@ -1683,7 +1679,7 @@ impl Desk {
+             ui,
+             r.id,
+             sub(a, a.width() - 53., a.height() * 0.5 - 17., 34., 34.),
+-            c,
++            &c.uri,
+             h.max(0.82),
+         ) {
+             self.choose(ui.ctx, c, true)
+@@ -1885,7 +1881,7 @@ impl Desk {
+             Weight::Medium,
+             MUTED,
+         );
+-        if self.card_play(ui, r.id, sub(b, w - 55., w - 57., 42., 42.), c, h) {
++        if self.card_play(ui, r.id, sub(b, w - 55., w - 57., 42., 42.), &c.uri, h) {
+             self.choose(ui.ctx, c, true)
+         }
+         ui.opacity = opacity;
+@@ -1897,7 +1893,7 @@ impl Desk {
+         }
+     }
+ }
+-fn card_hover(ui: &mut Ui, r: &Response) -> f32 {
++pub(crate) fn card_hover(ui: &mut Ui, r: &Response) -> f32 {
+     let inside = ui
+         .ctx
+         .input
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
 index 90428e6..7cd1ec1 100644
 --- a/crates/rustify/src/playback.rs
@@ -2827,7 +3148,7 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..1872c2e 100644
+index 384c3de..ce95eb6 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -78,6 +78,17 @@ impl Desk {
@@ -2930,8 +3251,74 @@ index 384c3de..1872c2e 100644
                  let opacity = ui.opacity;
                  ui.opacity = opacity * lang_alpha;
                  self.bar(ui, bar);
+@@ -877,14 +925,37 @@ impl Desk {
+         ui.painter()
+             .fill(rect(x + 7., y, w - 14., 1.), 0., Color::white(0.1));
+         if !narrow {
++            let title = rect(x, y + 10., w - 78., 36.);
++            let (r, h) = hit(ui, "saved", title, tr("SAVED"));
++            ui.painter().fill(title, 13., Color::white(h * 0.08));
+             text(
+                 ui,
+-                rect(x + 12., y + 12., w - 54., 32.),
++                rect(x + 12., y + 12., w - 94., 32.),
+                 tr("SAVED"),
+                 11.5,
+                 Weight::Bold,
+-                faint_color(),
+-            )
++                faint_color().lerp(text_color(), h),
++            );
++            if r.clicked() {
++                self.navigate_side(Route::library(), 2)
++            }
++            let closed = self.extra.saved_closed;
++            let (glyph, label) = if closed {
++                (Icon::ChevronRight, tr("Show saved items"))
++            } else {
++                (Icon::ChevronDown, tr("Hide saved items"))
++            };
++            if icon(
++                ui,
++                "fold-saved",
++                rect(a.right() - 74., y + 12., 32., 32.),
++                glyph,
++                label,
++                false,
++            ) {
++                self.extra.saved_closed = !closed;
++                self.save()
++            }
+         }
+         if icon(
+             ui,
+@@ -896,12 +967,22 @@ impl Desk {
+         ) {
+             self.popup(ui.ctx, Menu::Create)
+         }
+-        if b.top() - y < 88. {
++        // The narrow sidebar has no room for the fold button.
++        let open = ui
++            .ctx
++            .animate_bool(
++                ui.make_id("saved-open"),
++                narrow || !self.extra.saved_closed,
++                Tuning::SMOOTH,
++            )
++            .clamp(0., 1.);
++        let list = (b.top() - y - 54.) * open;
++        if list < 34. {
+             return;
+         }
+         if let Some(p) = self.pages.get(&Route::library()).cloned() {
+             if let Page::Library(lib) = p.as_ref() {
+-                ui.in_rect("playlists", rect(x, y + 50., w, b.top() - y - 54.), |ui| {
++                ui.in_rect("playlists", rect(x, y + 50., w, list), |ui| {
+                     ScrollArea::new().fade(7., 20.).show(ui, |ui| {
+                         ui.spacing = 2.;
+                         for item in lib
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..728f628 100644
+index 1e2bf12..aeda25e 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -2942,7 +3329,7 @@ index 1e2bf12..728f628 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let save = |h: &Headless, name: &str| {
-@@ -687,3 +688,129 @@ async fn live_search_scroll() {
+@@ -687,3 +688,178 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -3071,6 +3458,55 @@ index 1e2bf12..728f628 100644
 +    }
 +    host.settle(&mut app, 1.);
 +    save(&host, "settings.png");
++
++    // Saved items: a folder in the sidebar and tiles on the page.
++    let item = |kind, uri: String, name: String, pinned| LibraryItem {
++        kind,
++        uri,
++        name,
++        subtitle: "Demo".into(),
++        pinned,
++        ..Default::default()
++    };
++    let library = |items: Vec<LibraryItem>| {
++        Arc::new(Page::Library(LibraryV3 { total_count: items.len() as u64, items }))
++    };
++    let folder = Route::Library("spotify:user:demo:folder:1".into());
++    let mut items = vec![
++        item(LibraryKind::LikedSongs, LIKED_SONGS_URI.into(), "Liked Songs".into(), true),
++        item(LibraryKind::Folder, folder.uri().into(), "Demo Folder".into(), false),
++    ];
++    for i in 1..=30 {
++        let (kind, name) = [
++            (LibraryKind::Playlist, "Playlist"),
++            (LibraryKind::Album, "Album"),
++            (LibraryKind::Artist, "Artist"),
++        ][i % 3];
++        items.push(item(kind, format!("spotify:{}:demo{i}", name.to_lowercase()), format!("Demo {name} {i}"), false));
++    }
++    app.0.pages.insert(folder.clone(), library(items[4..7].to_vec()));
++    app.0.pages.insert(Route::library(), library(items));
++    let click = |host: &mut Headless, app: &mut Scene, x: f32, y: f32| {
++        host.step(app, 0.02, &[E::PointerMoved(vec2(x, y))]);
++        host.step(app, 0.02, &[E::PointerDown]);
++        host.step(app, 0.02, &[E::PointerUp]);
++        host.settle(app, 1.2);
++    };
++    click(&mut host, &mut app, 60., 423.);
++    save(&host, "saved.png");
++    assert!(app.0.route == Route::library());
++    click(&mut host, &mut app, 194., 423.);
++    save(&host, "saved-folded.png");
++    assert!(app.0.extra.saved_closed);
++    click(&mut host, &mut app, 194., 423.);
++    assert!(!app.0.extra.saved_closed);
++    // The second tile is the folder.
++    click(&mut host, &mut app, 520., 340.);
++    save(&host, "saved-folder.png");
++    assert!(app.0.route == folder);
++    // The sidebar still opens items directly.
++    click(&mut host, &mut app, 100., 517.);
++    assert!(app.0.route == Route::item("spotify:album:demo1"));
 +}
 diff --git a/crates/rustify/src/stage.rs b/crates/rustify/src/stage.rs
 index 01a0099..9ca627b 100644
@@ -3546,3 +3982,76 @@ index 43be52d..d0a54c0 100644
  fn bgra(c: [f32; 4]) -> [u8; 4] {
      [
          (255. * c[2]) as u8,
+diff --git a/vendor/rust-glass/src/text.rs b/vendor/rust-glass/src/text.rs
+index 674c710..8aca11a 100644
+--- a/vendor/rust-glass/src/text.rs
++++ b/vendor/rust-glass/src/text.rs
+@@ -22,12 +22,12 @@ pub(crate) const SPRITE_ATLAS_SIZE: u32 = 1024;
+ /// Font weight.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+ pub enum Weight {
+-    /// 400.
++    /// 480.
+     #[default]
+     Regular,
+-    /// 500.
++    /// 570.
+     Medium,
+-    /// 600.
++    /// 650.
+     Semibold,
+     /// 700.
+     Bold,
+@@ -36,9 +36,9 @@ pub enum Weight {
+ impl Weight {
+     fn value(self) -> u16 {
+         match self {
+-            Weight::Regular => 400,
+-            Weight::Medium => 500,
+-            Weight::Semibold => 600,
++            Weight::Regular => 480,
++            Weight::Medium => 570,
++            Weight::Semibold => 650,
+             Weight::Bold => 700,
+         }
+     }
+@@ -218,6 +218,12 @@ enum Key {
+     Icon(Icon, u32),
+ }
+ 
++/// Raises the coverage of glyph edges. Blending is not gamma correct, which
++/// thins out light text on a dark background.
++fn strengthen(coverage: u8) -> u8 {
++    ((coverage as f32 / 255.0).powf(0.7) * 255.0).round() as u8
++}
++
+ /// Lays out text and keeps the fonts. Reach it through
+ /// [`Context::text`](crate::Context::text).
+ pub struct TextEngine {
+@@ -470,8 +476,11 @@ impl TextEngine {
+             }
+             let color = matches!(img.content, SwashContent::Color);
+             let data = match img.content {
+-                SwashContent::SubpixelMask => img.data.as_chunks::<4>().0.iter().map(|c| c[1]).collect(),
+-                _ => img.data,
++                SwashContent::SubpixelMask => {
++                    img.data.as_chunks::<4>().0.iter().map(|c| strengthen(c[1])).collect()
++                }
++                SwashContent::Mask => img.data.into_iter().map(strengthen).collect(),
++                SwashContent::Color => img.data,
+             };
+             self.insert(color, p.width, p.height, &data, vec2(p.left as f32, -p.top as f32))
+         });
+@@ -551,6 +560,12 @@ impl TextEngine {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn stronger_edges_keep_empty_and_full_pixels() {
++        assert_eq!([strengthen(0), strengthen(255)], [0, 255]);
++        assert!((1..255).all(|c| strengthen(c) >= c));
++    }
++
+     #[test]
+     #[ignore = "requires a graphics adapter"]
+     fn icon_edges_survive_atlas_reuse() {

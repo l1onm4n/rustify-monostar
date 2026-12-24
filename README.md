@@ -9,11 +9,15 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Night sky with stars, twinkles and shooting stars that react to the music
 - Lyrics that fill while they are sung, with a glow on the current line
 - Flat dark cards, light grey accents and smaller corner radii
+- Stronger text that stays readable on the dark background
+- Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
 - The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar
 - Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
 - Hotkeys that work everywhere in Windows (see below)
 - An overlay with the current song on top of other windows (see below)
 - The same look for sign-in and the Windows setup window
+
+![Saved items with invented names](preview-library.png)
 
 ## Hotkeys and overlay (Windows)
 
