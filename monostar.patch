@@ -1042,6 +1042,18 @@ index 4d51c12..8cde256 100644
 +  "Larger": "Больше",
 +  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Или перетащите края панелей. Нажмите на размер или дважды щёлкните край, чтобы вернуть значение по умолчанию."
  }
+diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
+index f4ed753..902fa14 100644
+--- a/crates/rustify/src/instance.rs
++++ b/crates/rustify/src/instance.rs
+@@ -140,6 +140,7 @@ mod imp {
+     }
+ 
+     fn bring_to_front(hwnd: HWND) -> bool {
++        crate::tray::request_show(hwnd.0 as isize);
+         unsafe {
+             if IsIconic(hwnd).as_bool() {
+                 let _ = ShowWindow(hwnd, SW_RESTORE);
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
 index 1a6d32c..dd1097a 100644
 --- a/crates/rustify/src/library.rs
@@ -4263,6 +4275,37 @@ index 01a0099..9ca627b 100644
                              );
                              if spin > 0.01 {
                                  spinner(ui, vec2(b.right() - 28., b.center().y), 0.9 * spin);
+diff --git a/crates/rustify/src/tray.rs b/crates/rustify/src/tray.rs
+index 0e50790..adcb500 100644
+--- a/crates/rustify/src/tray.rs
++++ b/crates/rustify/src/tray.rs
+@@ -31,6 +31,10 @@ pub fn exiting() -> bool {
+     imp::exiting()
+ }
+ 
++#[cfg(windows)]
++pub fn request_show(hwnd: isize) {
++    imp::request_show(hwnd)
++}
+ #[cfg(windows)]
+ pub fn request_quit(hwnd: isize) {
+     imp::request_quit(hwnd)
+@@ -994,6 +998,15 @@ mod imp {
+         EXITING.load(Ordering::Relaxed)
+     }
+ 
++    /// Asks the process that owns the window to show it, like a click on its
++    /// tray icon. winit must know that the window is visible again: otherwise
++    /// it ignores the close button and hides the window when maximizing it.
++    pub fn request_show(raw: isize) {
++        let click = LPARAM(WM_LBUTTONUP as isize);
++        let _ =
++            unsafe { PostMessageW(Some(hwnd(raw)), CALLBACK, WPARAM(TRAY_ID as usize), click) };
++    }
++
+     pub fn request_quit(raw: isize) {
+         if raw != 0 {
+             let _ = unsafe { PostMessageW(Some(hwnd(raw)), QUIT, WPARAM(0), LPARAM(0)) };
 diff --git a/crates/rustify/src/ui_kit.rs b/crates/rustify/src/ui_kit.rs
 index 50488e9..3c0449b 100644
 --- a/crates/rustify/src/ui_kit.rs
