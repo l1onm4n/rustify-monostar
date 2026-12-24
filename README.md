@@ -1,6 +1,6 @@
 # Rustify Monostar
 
-An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 that brings the look of the Spicetify theme [Monostar](https://github.com/brutaltobko/monostar) (scheme "Clean") to it, plus a zoom level, system-wide hotkeys and a song overlay.
+An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 that brings the look of the Spicetify theme [Monostar](https://github.com/brutaltobko/monostar) (scheme "Clean") to it, plus a zoom level, resizable panels, system-wide hotkeys and a song overlay.
 
 ![Playlist and lyrics with invented songs](preview.png)
 
@@ -13,11 +13,15 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
 - The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar
 - Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
+- Resizable panels: drag the edge of the library, the side panel or the player. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
+- The window opens in the size it had when you closed Rustify
 - Hotkeys that work everywhere in Windows (see below)
 - An overlay with the current song on top of other windows (see below)
 - The same look for sign-in and the Windows setup window
 
 ![Saved items with invented names](preview-library.png)
+
+![Enlarged player while its edge is dragged](preview-sizes.png)
 
 ## Hotkeys and overlay (Windows)
 
@@ -47,7 +51,7 @@ An update from inside the app replaces this edit with the normal Rustify.
 
 ## Colors only
 
-Without building anything, `custom.css` gives the normal Rustify 0.1.8 the colors. Save it as `%LOCALAPPDATA%\rustify\custom.css` and turn on Custom CSS in the settings. Stars, lyrics effect, cat, zoom, hotkeys and overlay need the edit.
+Without building anything, `custom.css` gives the normal Rustify 0.1.8 the colors. Save it as `%LOCALAPPDATA%\rustify\custom.css` and turn on Custom CSS in the settings. Stars, lyrics effect, cat, zoom, resizable panels, hotkeys and overlay need the edit.
 
 ## Options
 

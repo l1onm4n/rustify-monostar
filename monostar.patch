@@ -360,6 +360,23 @@ index 5119b4d..325cfce 100644
      #[test]
      fn parses_hex_rgb_hsl_and_named_colors() {
          assert_eq!(parse_color("#ff0000"), Some(Color::rgb(1.0, 0.0, 0.0)));
+diff --git a/crates/rustify/src/dj.rs b/crates/rustify/src/dj.rs
+index f675f29..a9818a9 100644
+--- a/crates/rustify/src/dj.rs
++++ b/crates/rustify/src/dj.rs
+@@ -494,9 +494,10 @@ impl Desk {
+         let home = self.dj.anchor;
+         let layer = ctx.layer(id, Order::Popover);
+         let w = 452.;
+-        let h = (ctx.screen.height() - 171.).clamp(340., 404.);
++        let bar = bar_height(self.extra.bar_height, ctx.screen.size());
++        let h = (ctx.screen.height() - bar - 77.).clamp(340., 404.);
+         let x = (home.center().x - w * 0.5).clamp(14., (ctx.screen.right() - w - 14.).max(14.));
+-        let target = rect(x, home.center().y - 62. - h, w, h);
++        let target = rect(x, home.center().y - bar * 0.5 - 15. - h, w, h);
+         let spread = smoothstep(0.14, 1., t);
+         let seed = home.width() * 0.5;
+         let size = Vec2::splat(seed).lerp(vec2(w, h), spread);
 diff --git a/crates/rustify/src/equalizer.rs b/crates/rustify/src/equalizer.rs
 index 27c2984..231f88a 100644
 --- a/crates/rustify/src/equalizer.rs
@@ -770,7 +787,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..3e87eca 100644
+index 69ab775..4fe16fc 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -782,7 +799,7 @@ index 69ab775..3e87eca 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,34 @@
+@@ -341,5 +343,40 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -816,7 +833,13 @@ index 69ab775..3e87eca 100644
 +  "Top left": "Oben links",
 +  "Top right": "Oben rechts",
 +  "Bottom left": "Unten links",
-+  "Bottom right": "Unten rechts"
++  "Bottom right": "Unten rechts",
++  "Library width": "Breite der Bibliothek",
++  "Side panel width": "Breite des Seitenpanels",
++  "Player height": "Höhe des Players",
++  "Smaller": "Kleiner",
++  "Larger": "Größer",
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Oder ziehe an den Rändern der Bereiche. Ein Klick auf die Größe oder ein Doppelklick auf den Rand stellt den Standard wieder her."
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -831,7 +854,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..92eae1a 100644
+index 56dacb0..170d2ef 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -843,7 +866,7 @@ index 56dacb0..92eae1a 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,34 @@
+@@ -341,5 +343,40 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -877,7 +900,13 @@ index 56dacb0..92eae1a 100644
 +  "Top left": "Arriba a la izquierda",
 +  "Top right": "Arriba a la derecha",
 +  "Bottom left": "Abajo a la izquierda",
-+  "Bottom right": "Abajo a la derecha"
++  "Bottom right": "Abajo a la derecha",
++  "Library width": "Ancho de la biblioteca",
++  "Side panel width": "Ancho del panel lateral",
++  "Player height": "Altura del reproductor",
++  "Smaller": "Más pequeño",
++  "Larger": "Más grande",
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "O arrastra los bordes de los paneles. Haz clic en un tamaño o doble clic en un borde para volver al valor predeterminado."
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -892,7 +921,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..2a1592b 100644
+index f396a4d..2aa3d0e 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -904,7 +933,7 @@ index f396a4d..2a1592b 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,34 @@
+@@ -341,5 +343,40 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -938,7 +967,13 @@ index f396a4d..2a1592b 100644
 +  "Top left": "Lewy górny",
 +  "Top right": "Prawy górny",
 +  "Bottom left": "Lewy dolny",
-+  "Bottom right": "Prawy dolny"
++  "Bottom right": "Prawy dolny",
++  "Library width": "Szerokość biblioteki",
++  "Side panel width": "Szerokość panelu bocznego",
++  "Player height": "Wysokość odtwarzacza",
++  "Smaller": "Mniejszy",
++  "Larger": "Większy",
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Możesz też przeciągać krawędzie paneli. Kliknij rozmiar lub kliknij dwukrotnie krawędź, aby przywrócić domyślny."
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -953,7 +988,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..e265e9d 100644
+index 4d51c12..8cde256 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -965,7 +1000,7 @@ index 4d51c12..e265e9d 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,34 @@
+@@ -341,5 +343,40 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -999,10 +1034,16 @@ index 4d51c12..e265e9d 100644
 +  "Top left": "Слева вверху",
 +  "Top right": "Справа вверху",
 +  "Bottom left": "Слева внизу",
-+  "Bottom right": "Справа внизу"
++  "Bottom right": "Справа внизу",
++  "Library width": "Ширина медиатеки",
++  "Side panel width": "Ширина боковой панели",
++  "Player height": "Высота плеера",
++  "Smaller": "Меньше",
++  "Larger": "Больше",
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Или перетащите края панелей. Нажмите на размер или дважды щёлкните край, чтобы вернуть значение по умолчанию."
  }
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..69e1d90 100644
+index 1a6d32c..dd1097a 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -1290,7 +1331,7 @@ index 1a6d32c..69e1d90 100644
          heading(ui, tr("Appearance"));
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
              self.extra.plain ^= true
-@@ -866,6 +867,20 @@ impl Desk {
+@@ -866,6 +867,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -1308,10 +1349,61 @@ index 1a6d32c..69e1d90 100644
 +            self.set_zoom(ZOOM_STEPS.start() + step as i32);
 +            ui.ctx.request_repaint();
 +        }
++        let screen = ui.ctx.screen.size();
++        for (key, label, get, set) in [
++            (
++                "side-size",
++                tr("Library width"),
++                side_width(self.extra.side_width, screen.x),
++                (|e, v| e.side_width = v) as fn(&mut Extras, Option<f32>),
++            ),
++            (
++                "pane-size",
++                tr("Side panel width"),
++                pane_width(self.extra.pane_width, screen.x),
++                |e, v| e.pane_width = v,
++            ),
++            (
++                "bar-size",
++                tr("Player height"),
++                bar_height(self.extra.bar_height, screen),
++                |e, v| e.bar_height = v,
++            ),
++        ] {
++            let b = self.setting(ui, label);
++            let step = if key == "bar-size" { 4. } else { 10. };
++            let mut picked = None;
++            let less = sub(b, 0., 0., 34., 34.);
++            if icon(ui, (key, "less"), less, Icon::Minus, tr("Smaller"), false) {
++                picked = Some(Some(get - step))
++            }
++            let more = sub(b, b.width() - 34., 0., 34., 34.);
++            if icon(ui, (key, "more"), more, Icon::Plus, tr("Larger"), false) {
++                picked = Some(Some(get + step))
++            }
++            let size = format!("{get:.0} px");
++            if pill(ui, key, b.shrink2(vec2(42., 0.)), &size, None, false) {
++                picked = Some(None)
++            }
++            if let Some(size) = picked {
++                set(&mut self.extra, size);
++                // Store what is shown, so the next step starts there.
++                let e = &mut self.extra;
++                e.side_width = e.side_width.map(|v| side_width(Some(v), screen.x));
++                e.pane_width = e.pane_width.map(|v| pane_width(Some(v), screen.x));
++                e.bar_height = e.bar_height.map(|v| bar_height(Some(v), screen));
++                self.save();
++                ui.ctx.request_repaint();
++            }
++        }
++        para(
++            ui,
++            tr("Or drag the edges of the panels. Click a size or double-click an edge for the default."),
++        );
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1046,6 +1061,112 @@ impl Desk {
+@@ -1046,6 +1112,112 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -1424,7 +1516,7 @@ index 1a6d32c..69e1d90 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,6 +1202,7 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,6 +1253,7 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -1433,7 +1525,7 @@ index 1a6d32c..69e1d90 100644
          ("Q", tr("Queue")),
          (tr("F11"), tr("Full screen")),
 diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
-index fcd2d86..b5e124a 100644
+index fcd2d86..8090a56 100644
 --- a/crates/rustify/src/main.rs
 +++ b/crates/rustify/src/main.rs
 @@ -6,10 +6,12 @@ mod credits;
@@ -1540,7 +1632,7 @@ index fcd2d86..b5e124a 100644
      let app = Rustify {
          window: None,
          auth: Auth::Start(tr("Sign in to listen on this device.")),
-@@ -489,6 +502,7 @@ fn run_app() -> Result<(), String> {
+@@ -489,13 +502,14 @@ fn run_app() -> Result<(), String> {
          desk: None,
          glow: None,
          login_since: None,
@@ -1548,6 +1640,14 @@ index fcd2d86..b5e124a 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let result = run(
+         Options {
+             title: tr("Rustify").into(),
+             icon: Some(chrome::app_icon()),
+-            size: (1340., 844.),
++            size: session::window_size().unwrap_or((1340., 844.)),
+             min_size: (760., 540.),
+             ..Default::default()
+         },
 @@ -569,5 +583,6 @@ struct Desk {
      movie: playback::Movie,
      updater: updater::Updater,
@@ -1556,10 +1656,10 @@ index fcd2d86..b5e124a 100644
      v: View,
  }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..ba9a96b 100644
+index ad2b6f4..6dcd8c1 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
-@@ -314,6 +314,10 @@ pub struct Extras {
+@@ -314,6 +314,16 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
@@ -1567,10 +1667,16 @@ index ad2b6f4..ba9a96b 100644
 +    pub saved_closed: bool,
 +    /// Steps of 10 % above or below 100 %, see [`ZOOM_STEPS`].
 +    pub zoom: i32,
++    /// Sizes the user dragged. `None` follows the window.
++    pub side_width: Option<f32>,
++    pub pane_width: Option<f32>,
++    pub bar_height: Option<f32>,
++    /// Window size to open with, in points at 100 %.
++    pub window: Option<(f32, f32)>,
      pub eco: bool,
      pub fps_limit: FpsLimit,
      pub close_behavior: CloseBehavior,
-@@ -323,6 +327,8 @@ pub struct Extras {
+@@ -323,6 +333,8 @@ pub struct Extras {
      #[serde(default)]
      pub language: Option<Language>,
      pub no_keys: bool,
@@ -1579,7 +1685,7 @@ index ad2b6f4..ba9a96b 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +368,14 @@ pub struct Extras {
+@@ -362,6 +374,33 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -1591,10 +1697,29 @@ index ad2b6f4..ba9a96b 100644
 +    let steps = steps.clamp(*ZOOM_STEPS.start(), *ZOOM_STEPS.end());
 +    (10 + steps.min(room.max(0))) as f32 / 10.
 +}
++/// Width of the library sidebar in a window `w` wide. The page next to it
++/// keeps at least the room it has in the smallest window.
++pub fn side_width(want: Option<f32>, w: f32) -> f32 {
++    want.unwrap_or((w * 0.184).clamp(216., 284.))
++        .clamp(190., (w - 692.).clamp(284., 520.))
++}
++/// Width of the queue, lyrics and device panel.
++pub fn pane_width(want: Option<f32>, w: f32) -> f32 {
++    want.unwrap_or((w * 0.28).clamp(314., 460.))
++        .clamp(280., (w * 0.6).clamp(314., 720.))
++}
++pub const BAR_HEIGHT: f32 = 94.;
++/// Height of the player bar. Enlarging stops where the bar or the view above
++/// it would get less room than in the smallest window.
++pub fn bar_height(want: Option<f32>, size: Vec2) -> f32 {
++    let room = ((size.x - 32.) / 728. * BAR_HEIGHT).min(size.y - 446.);
++    want.unwrap_or(BAR_HEIGHT)
++        .clamp(72., room.clamp(BAR_HEIGHT, 140.))
++}
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +440,7 @@ impl Extras {
+@@ -426,6 +465,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -1602,7 +1727,7 @@ index ad2b6f4..ba9a96b 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -457,6 +472,8 @@ pub struct View {
+@@ -457,6 +497,8 @@ pub struct View {
      pub right_targets: Vec<(Rect, menus::Menu)>,
      pub create_add_track: Option<Track>,
      pub sleep: Option<SleepTimer>,
@@ -1611,7 +1736,7 @@ index ad2b6f4..ba9a96b 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -508,7 +525,7 @@ pub struct View {
+@@ -508,7 +550,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -1620,7 +1745,7 @@ index ad2b6f4..ba9a96b 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -898,6 +915,17 @@ mod tests {
+@@ -898,6 +940,33 @@ mod tests {
          );
      }
      #[test]
@@ -1633,6 +1758,22 @@ index ad2b6f4..ba9a96b 100644
 +        let smallest = vec2(760., 540.);
 +        assert_eq!((zoom_factor(3, smallest), zoom_factor(-2, smallest)), (1., 0.8));
 +        assert_eq!(zoom_factor(3, vec2(920., 660.)), 1.2);
++    }
++    #[test]
++    fn dragged_sizes_stay_in_range() {
++        let extras: Extras = serde_json::from_str("{}").unwrap();
++        let (big, smallest) = (vec2(1340., 844.), vec2(760., 540.));
++        assert_eq!(bar_height(extras.bar_height, big), BAR_HEIGHT);
++        assert_eq!((bar_height(Some(1.), big), bar_height(Some(999.), big)), (72., 140.));
++        assert_eq!(bar_height(Some(140.), smallest), BAR_HEIGHT);
++        for w in [500., 760., 1010., 1340., 3840.] {
++            let auto = side_width(None, w);
++            assert!((216. ..=284.).contains(&auto));
++            assert!(side_width(Some(1.), w) <= auto && side_width(Some(9e9), w) >= auto);
++            let auto = pane_width(None, w);
++            assert!((314. ..=460.).contains(&auto));
++            assert!(pane_width(Some(1.), w) <= auto && pane_width(Some(9e9), w) >= auto);
++        }
 +    }
 +    #[test]
      fn frame_rate_limit_defaults_to_adaptive() {
@@ -2732,10 +2873,33 @@ index 0000000..1b8d5ae
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..9cadd37 100644
+index 1e64890..b46bb9f 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
-@@ -734,7 +734,7 @@ impl Desk {
+@@ -86,11 +86,12 @@ impl Desk {
+                 self.v.search_list = None;
+             }
+             let view_top = ui.next_pos().y;
++            let bar = bar_height(self.extra.bar_height, ui.ctx.screen.size());
+             ScrollArea::new()
+                 .id("page")
+                 .height(ui.available_height())
+                 .fade(14., 36.)
+-                .insets(top, 128.)
++                .insets(top, bar + 34.)
+                 .show(ui, |ui| {
+                     ui.spacing = 10.;
+                     self.page(ui, route, p)
+@@ -623,7 +624,7 @@ impl Desk {
+                     });
+                     if self.current(&e.uri) {
+                         let b = row(ui, 36.);
+-                        self.progress(ui, b)
++                        self.progress(ui, sub(b, 0., 0., b.width(), 32.))
+                     }
+                     if !e.playable {
+                         para(
+@@ -734,7 +735,7 @@ impl Desk {
                  tr("PROFILE"),
                  12.,
                  Weight::Bold,
@@ -2744,7 +2908,7 @@ index 1e64890..9cadd37 100644
              );
              let name = if p.display_name.is_empty() {
                  p.username.as_str()
-@@ -951,7 +951,7 @@ impl Desk {
+@@ -951,7 +952,7 @@ impl Desk {
              &kind.to_uppercase(),
              12.,
              Weight::Bold,
@@ -2753,7 +2917,7 @@ index 1e64890..9cadd37 100644
          );
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
-@@ -1609,13 +1609,9 @@ impl Desk {
+@@ -1609,13 +1610,9 @@ impl Desk {
          }
          f
      }
@@ -2769,7 +2933,7 @@ index 1e64890..9cadd37 100644
          let on = self.playing(u);
          let busy = self.v.pending_play.as_ref().is_some_and(|r| r.uri() == u);
          let old = ui.opacity;
-@@ -1683,7 +1679,7 @@ impl Desk {
+@@ -1683,7 +1680,7 @@ impl Desk {
              ui,
              r.id,
              sub(a, a.width() - 53., a.height() * 0.5 - 17., 34., 34.),
@@ -2778,7 +2942,7 @@ index 1e64890..9cadd37 100644
              h.max(0.82),
          ) {
              self.choose(ui.ctx, c, true)
-@@ -1885,7 +1881,7 @@ impl Desk {
+@@ -1885,7 +1882,7 @@ impl Desk {
              Weight::Medium,
              MUTED,
          );
@@ -2787,7 +2951,7 @@ index 1e64890..9cadd37 100644
              self.choose(ui.ctx, c, true)
          }
          ui.opacity = opacity;
-@@ -1897,7 +1893,7 @@ impl Desk {
+@@ -1897,7 +1894,7 @@ impl Desk {
          }
      }
  }
@@ -2797,10 +2961,51 @@ index 1e64890..9cadd37 100644
          .ctx
          .input
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..7cd1ec1 100644
+index 90428e6..9de346c 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
-@@ -251,18 +251,8 @@ impl Desk {
+@@ -195,13 +195,15 @@ impl Desk {
+     pub fn progress(&mut self, ui: &mut Ui, a: Rect) {
+         let duration = self.audio.duration_ms.max(1);
+         let mut pos = displayed_progress(self.audio.position_ms, duration, self.v.seek);
+-        let pad = if duration >= 3600000 { 62. } else { 46. };
+-        let b = sub(a, pad, 0., a.width() - 2. * pad, 32.);
++        let k = a.height() / 32.;
++        let pad = k * if duration >= 3600000 { 62. } else { 46. };
++        // The slider keeps its height of 32 at every size.
++        let b = sub(a, pad, 16. * k - 16., a.width() - 2. * pad, 32.);
+         let r = ui.in_rect("seek", b, |ui| {
+             ui.add(
+                 Slider::new(&mut pos, 0.0..=1.0)
+                     .tracking()
+-                    .scale(0.52)
++                    .scale(0.52 * k)
+                     .width(b.width())
+                     .tint(WHITE)
+                     .track_color(Color::white(0.18)),
+@@ -218,17 +220,17 @@ impl Desk {
+         }
+         center(
+             ui,
+-            sub(a, 0., 0., pad, 32.),
++            sub(a, 0., 0., pad, 32. * k),
+             &format_ms((duration as f32 * pos) as u64),
+-            12.,
++            12. * k,
+             Weight::Medium,
+             MUTED,
+         );
+         center(
+             ui,
+-            sub(a, a.width() - pad, 0., pad, 32.),
++            sub(a, a.width() - pad, 0., pad, 32. * k),
+             &format_ms(duration),
+-            12.,
++            12. * k,
+             Weight::Medium,
+             MUTED,
+         )
+@@ -251,18 +253,9 @@ impl Desk {
          self.set_volume_active(volume);
      }
      pub fn volume(&mut self, ui: &mut Ui, a: Rect) {
@@ -2817,10 +3022,37 @@ index 90428e6..7cd1ec1 100644
 -            })
 -            .unwrap_or(self.audio.volume);
 +        let mut v = self.shown_volume();
++        let k = a.height() / 34.;
          let (speaker, label) = if v == 0.0 {
              (Icon::VolumeX, tr("Unmute  ·  M"))
          } else if v < 0.5 {
-@@ -305,23 +295,41 @@ impl Desk {
+@@ -271,21 +264,21 @@ impl Desk {
+             (Icon::Volume, tr("Mute  ·  M"))
+         };
+         let mute = ui.add_enabled(!locked, |ui| {
+-            icon(ui, "mute", sub(a, 0., 0., 34., 34.), speaker, label, false)
++            icon(ui, "mute", sub(a, 0., 0., 34. * k, 34. * k), speaker, label, false)
+         });
+         if mute {
+             self.mute()
+         }
+-        if a.width() <= 81. {
++        if a.width() <= 81. * k {
+             return;
+         }
+-        let b = sub(a, 36., 1., a.width() - 36., 32.);
++        let b = sub(a, 36. * k, 17. * k - 16., a.width() - 36. * k, 32.);
+         let changed = ui.in_rect("volume", b, |ui| {
+             let mut changed = ui
+                 .add_enabled(!locked, |ui| {
+                     ui.add(
+                         Slider::new(&mut v, 0.0..=1.0)
+-                            .scale(0.59)
++                            .scale(0.59 * k)
+                             .width(b.width())
+                             .tint(WHITE)
+                             .track_color(Color::white(0.18)),
+@@ -305,23 +298,41 @@ impl Desk {
              changed
          });
          if changed {
@@ -2877,29 +3109,194 @@ index 90428e6..7cd1ec1 100644
          }
      }
      fn expand_player(&mut self, now: f64) {
-@@ -470,7 +478,7 @@ impl Desk {
+@@ -339,12 +350,14 @@ impl Desk {
+     }
+     pub fn bar(&mut self, ui: &mut Ui, a: Rect) {
+         let audio = self.audio.clone();
+-        let w = a.width();
++        // Everything grows with the height the user picked.
++        let k = a.height() / BAR_HEIGHT;
++        let w = a.width() / k;
+         let small = w < 930.;
+-        let x = a.center().x - if small { 13. } else { 0. };
+-        let width = (w * 0.37).clamp(267., 600.);
++        let x = a.center().x - if small { 13. * k } else { 0. };
++        let width = (w * 0.37).clamp(267., 600.) * k;
+         let edge = x - width * 0.5;
+-        let cover = sub(a, 15., 15., 64., 64.);
++        let cover = sub(a, 15. * k, 15. * k, 64. * k, 64. * k);
+         if let Some(t) = &audio.now_playing {
+             let old = self.v.bar_old.clone();
+             let sign = self.v.bar_sign;
+@@ -407,9 +420,9 @@ impl Desk {
+             if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
+                 self.expand_player(ui.ctx.time)
+             }
+-            let tw = edge - a.left() - if small { 95. } else { 141. };
+-            let title = sub(a, 92., 17., tw, 28.);
+-            let ar = sub(a, 92., 45., tw, 26.);
++            let tw = edge - a.left() - k * if small { 95. } else { 141. };
++            let title = sub(a, 92. * k, 17. * k, tw, 28. * k);
++            let ar = sub(a, 92. * k, 45. * k, tw, 26. * k);
+             let mut secondary = false;
+             if sliding {
+                 let clip = ui.clip;
+@@ -425,7 +438,7 @@ impl Desk {
+                         ui,
+                         title.translate(vec2(dx_old, 0.)),
+                         &old.title,
+-                        16.,
++                        16. * k,
+                         Weight::Semibold,
+                         WHITE,
+                     );
+@@ -435,7 +448,7 @@ impl Desk {
+                     ui,
+                     title.translate(vec2(dx_new, 0.)),
                      &t.title,
-                     16.,
+-                    16.,
++                    16. * k,
+                     Weight::Semibold,
+                     WHITE,
+                 );
+@@ -446,7 +459,7 @@ impl Desk {
+                         ui,
+                         ar.translate(vec2(dx_old, 0.)),
+                         &old.artist_names,
+-                        14.,
++                        14. * k,
+                         Weight::Regular,
+                         MUTED,
+                     );
+@@ -456,7 +469,7 @@ impl Desk {
+                     ui,
+                     ar.translate(vec2(dx_new, 0.)),
+                     &t.artist_names,
+-                    14.,
++                    14. * k,
+                     Weight::Regular,
+                     MUTED,
+                 );
+@@ -468,9 +481,9 @@ impl Desk {
+                     ui,
+                     title,
+                     &t.title,
+-                    16.,
++                    16. * k,
                      Weight::Semibold,
 -                    WHITE.lerp(ACCENT, h),
 +                    WHITE.lerp(accent_color(), h),
                  );
                  if r.clicked() {
                      self.expand_player(ui.ctx.time)
-@@ -612,6 +620,12 @@ impl Desk {
+@@ -491,7 +504,7 @@ impl Desk {
+                     bar_artists,
+                     &t.artists,
+                     &t.artist_names,
+-                    14.,
++                    14. * k,
+                     Weight::Regular,
+                     MUTED,
+                     &mut artist_targets,
+@@ -522,7 +535,7 @@ impl Desk {
+                 && icon(
+                     ui,
+                     "fav",
+-                    rect(edge - 44., a.top() + 28., 38., 38.),
++                    rect(edge - 44. * k, a.top() + 28. * k, 38. * k, 38. * k),
+                     Icon::Heart,
+                     tr("Like"),
+                     self.saved(&t.uri),
+@@ -535,20 +548,20 @@ impl Desk {
+             }
+         } else {
+             self.cover(ui, cover, &ImageSet::default(), false, Icon::Heart);
+-            let tw = edge - a.left() - 94.;
++            let tw = edge - a.left() - 94. * k;
+             text(
+                 ui,
+-                sub(a, 92., 17., tw, 28.),
++                sub(a, 92. * k, 17. * k, tw, 28. * k),
+                 tr("Liked Songs"),
+-                16.,
++                16. * k,
+                 Weight::Semibold,
+                 WHITE,
+             );
+             text(
+                 ui,
+-                sub(a, 92., 45., tw, 26.),
++                sub(a, 92. * k, 45. * k, tw, 26. * k),
+                 tr("Ready to play"),
+-                14.,
++                14. * k,
+                 Weight::Regular,
+                 MUTED,
+             );
+@@ -556,11 +569,11 @@ impl Desk {
+                 self.go(Route::item(LIKED))
              }
          }
-         self.progress(ui, rect(edge, a.top() + 55., width, 32.));
+-        let y = a.top() + 11.;
++        let y = a.top() + 11. * k;
+         if play(
+             ui,
+             "play",
+-            rect(x - 22., y, 44., 44.),
++            rect(x - 22. * k, y, 44. * k, 44. * k),
+             audio.is_playing(),
+             audio.audio_loading || self.v.pending_play.is_some(),
+         ) {
+@@ -592,7 +605,7 @@ impl Desk {
+                     && icon(
+                         ui,
+                         "skip-dj",
+-                        rect(x + dx - 19., y + 3., 38., 38.),
++                        rect(x + (dx - 19.) * k, y + 3. * k, 38. * k, 38. * k),
+                         Icon::Music,
+                         tr("Skip speech"),
+                         false,
+@@ -602,7 +615,7 @@ impl Desk {
+                 }
+                 continue;
+             }
+-            if icon(ui, s, rect(x + dx - 19., y + 3., 38., 38.), i, s, on) {
++            if icon(ui, s, rect(x + (dx - 19.) * k, y + 3. * k, 38. * k, 38. * k), i, s, on) {
+                 match i {
+                     Icon::Shuffle => self.toggle_shuffle_active(),
+                     Icon::Backward => self.skip(-1),
+@@ -611,16 +624,22 @@ impl Desk {
+                 }
+             }
+         }
+-        self.progress(ui, rect(edge, a.top() + 55., width, 32.));
+-        let right = a.right() - 14.;
+-        let start = x + width * 0.5 + 5.;
+-        let step = if small { 32. } else { 37. };
++        self.progress(ui, rect(edge, a.top() + 55. * k, width, 32. * k));
 +        // A narrow player has no room between the repeat button and the end.
-+        if css::active().oneko && width > 440. {
++        if css::active().oneko && width > 440. * k {
 +            self.v
 +                .sky
-+                .cat(ui, vec2(edge + width - 72., a.top() + 70.));
++                .cat(ui, vec2(edge + width - 72. * k, a.top() + 70. * k));
 +        }
-         let right = a.right() - 14.;
-         let start = x + width * 0.5 + 5.;
-         let step = if small { 32. } else { 37. };
-@@ -647,6 +661,10 @@ impl Desk {
++        let right = a.right() - 14. * k;
++        let start = x + width * 0.5 + 5. * k;
++        let step = k * if small { 32. } else { 37. };
+         let n = if small { 4. } else { 5. };
+         let mut xx = right - step * n;
+-        let vol = (xx - start - 50.).clamp(34., 193.);
+-        let start = xx - 6. - vol;
+-        self.dj_button(rect(start - 43., a.center().y - 19., 38., 38.));
+-        self.volume(ui, rect(start, a.top() + 30., vol, 34.));
++        let vol = (xx - start - 50. * k).clamp(34. * k, 193. * k);
++        let start = xx - 6. * k - vol;
++        self.dj_button(rect(start - 43. * k, a.center().y - 19. * k, 38. * k, 38. * k));
++        self.volume(ui, rect(start, a.top() + 30. * k, vol, 34. * k));
+         for (i, s, on) in [
+             (
+                 Icon::TrackDetails,
+@@ -647,6 +666,10 @@ impl Desk {
              if i == Icon::TrackDetails && small {
                  continue;
              }
@@ -2910,7 +3307,7 @@ index 90428e6..7cd1ec1 100644
              let b = rect(xx, a.center().y - step * 0.5, step, step);
              if icon(ui, s, b, i, s, on) {
                  match i {
-@@ -686,7 +704,7 @@ impl Desk {
+@@ -686,7 +709,7 @@ impl Desk {
                  label,
                  13.5,
                  Weight::Semibold,
@@ -2919,7 +3316,7 @@ index 90428e6..7cd1ec1 100644
              );
              if clear
                  && self.remote_target().is_none()
-@@ -800,8 +818,9 @@ impl Desk {
+@@ -800,8 +823,9 @@ impl Desk {
              .presence(pane_t)
              .order(Order::Window)
              .padding(17.)
@@ -2930,7 +3327,7 @@ index 90428e6..7cd1ec1 100644
                  ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                  let b = row(ui, 40.);
                  if pane == Pane::Queue {
-@@ -880,7 +899,7 @@ impl Desk {
+@@ -880,7 +904,7 @@ impl Desk {
                              tr("NOW PLAYING"),
                              10.5,
                              Weight::Bold,
@@ -2940,10 +3337,24 @@ index 90428e6..7cd1ec1 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..0189053 100644
+index 42ec3c9..96afb77 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
-@@ -168,6 +168,7 @@ impl Desk {
+@@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
+     user_data::data_dir().join("interface.json")
+ }
+ 
++/// The size the window had when the app closed.
++pub fn window_size() -> Option<(f32, f32)> {
++    let saved = std::fs::read(extras_path()).ok()?;
++    let (w, h) = serde_json::from_slice::<Extras>(&saved).ok()?.window?;
++    Some((w.max(760.), h.max(540.)))
++}
++
+ fn restore_for_account(saved: &str, current: &str) -> bool {
+     saved.is_empty() || current.is_empty() || saved.eq_ignore_ascii_case(current)
+ }
+@@ -168,6 +175,7 @@ impl Desk {
              .and_then(|x| serde_json::from_slice(&x).ok())
              .unwrap_or_else(|| Extras {
                  lyric_size: 1,
@@ -2951,7 +3362,7 @@ index 42ec3c9..0189053 100644
                  ..Default::default()
              });
          let language_first = extra.language.is_none();
-@@ -252,9 +253,12 @@ impl Desk {
+@@ -252,9 +260,12 @@ impl Desk {
              movie: Default::default(),
              updater: Default::default(),
              news: updater::News::startup(),
@@ -2964,7 +3375,7 @@ index 42ec3c9..0189053 100644
          if language_first || discord_migrated || new_id || search_history_migrated {
              d.save();
          }
-@@ -443,6 +447,8 @@ impl Desk {
+@@ -443,6 +454,8 @@ impl Desk {
          if let Some(p) = self.presence.take() {
              p.clear()
          }
@@ -2973,7 +3384,7 @@ index 42ec3c9..0189053 100644
          self.movie.clear(ctx);
          self.art.clear(ctx);
          self.extra.history.clear();
-@@ -1320,6 +1326,63 @@ impl Desk {
+@@ -1320,6 +1333,63 @@ impl Desk {
          if self.v.loading_since.is_none() && self.loading.contains_key(&self.route) {
              self.v.loading_since = Some(ctx.time);
          }
@@ -3037,7 +3448,7 @@ index 42ec3c9..0189053 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1399,9 @@ impl Desk {
+@@ -1336,14 +1406,9 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -3055,7 +3466,7 @@ index 42ec3c9..0189053 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1569,7 @@ impl Desk {
+@@ -1511,6 +1576,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -3063,7 +3474,7 @@ index 42ec3c9..0189053 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1626,48 +1685,6 @@ impl Desk {
+@@ -1626,48 +1692,6 @@ impl Desk {
                  }
              }
          }
@@ -3112,6 +3523,17 @@ index 42ec3c9..0189053 100644
      }
      fn sync_canvas(&mut self, ctx: &mut Context) {
          let uri = self
+@@ -1732,6 +1756,10 @@ impl Desk {
+         if let Some(m) = &mut self.media {
+             self.v.media_error = m.sync(&self.audio).is_err()
+         }
++        if w.fullscreen().is_none() && !w.is_maximized() && w.is_minimized() != Some(true) {
++            let size = w.inner_size().to_logical(w.scale_factor());
++            self.extra.window = Some((size.width, size.height))
++        }
+         if self.v.fullscreen != w.fullscreen().is_some() {
+             chrome::native_frame(w, !self.v.fullscreen);
+             w.set_fullscreen(self.v.fullscreen.then_some(Fullscreen::Borderless(None)))
 diff --git a/crates/rustify/src/setup.rs b/crates/rustify/src/setup.rs
 index 5ae063c..b1e792a 100644
 --- a/crates/rustify/src/setup.rs
@@ -3148,7 +3570,7 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..ce95eb6 100644
+index 384c3de..36da9ef 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -78,6 +78,17 @@ impl Desk {
@@ -3191,7 +3613,7 @@ index 384c3de..ce95eb6 100644
          self.v.right_targets.clear();
          let show_news = self.news.as_ref().is_some_and(|news| {
              news.visible()
-@@ -173,6 +198,14 @@ impl Desk {
+@@ -173,20 +198,29 @@ impl Desk {
              g,
              hint.or(color).unwrap_or(0x9a60ac),
          );
@@ -3206,7 +3628,25 @@ index 384c3de..ce95eb6 100644
          let top = if self.v.fullscreen { 12. } else { 42. };
          let compact_target = w < 1010. || self.extra.compact;
          let fold = ctx
-@@ -315,9 +348,22 @@ impl Desk {
+             .animate_bool(Id::new("side-fold"), compact_target, Tuning::new(0.22, 1.0))
+             .clamp(0., 1.);
+-        let wide_sw = (w * 0.184).clamp(216., 284.);
++        let wide_sw = side_width(self.extra.side_width, w);
+         let sw = wide_sw + (68. - wide_sw) * fold;
+         let narrow = fold > 0.5;
+         let bw = (w - 32.).min(1610.);
+-        let bar = rect((w - bw) * 0.5, h - 108., bw, 94.);
++        let bh = bar_height(self.extra.bar_height, a.size());
++        let bar = rect((w - bw) * 0.5, h - bh - 14., bw, bh);
+         let pane = ctx
+             .animate_bool(Id::new("drawer"), self.v.pane != Pane::None, Tuning::SMOOTH)
+             .clamp(0., 1.);
+-        let pw = (w * 0.28).clamp(314., 460.);
++        let pw = pane_width(self.extra.pane_width, w);
+         let side = rect(16., top, sw, bar.top() - top - 14.);
+         let left = side.right() + 24.;
+         let main = rect(left, top + 59., w - left - 26., h - top - 59.);
+@@ -315,9 +349,22 @@ impl Desk {
          };
          let lang_alpha = lang_ease.unwrap_or(1.);
          let lang_slide = lang_ease.map_or(0., |e| 8. * (1. - e));
@@ -3229,7 +3669,7 @@ index 384c3de..ce95eb6 100644
                  ui.clip = clip;
                  if let Some((_, _, inn, _)) = slide {
                      if old_a > 0.001 {
-@@ -382,8 +428,9 @@ impl Desk {
+@@ -382,8 +429,9 @@ impl Desk {
              Panel::new("sidebar", side)
                  .presence(chrome)
                  .padding(11.)
@@ -3240,7 +3680,7 @@ index 384c3de..ce95eb6 100644
                      let opacity = ui.opacity;
                      ui.opacity = opacity * lang_alpha;
                      self.side(ui, narrow);
-@@ -403,8 +450,9 @@ impl Desk {
+@@ -403,13 +451,15 @@ impl Desk {
          self.search_history(ctx, bar.top());
          Panel::new("player", bar)
              .padding(0.)
@@ -3251,7 +3691,64 @@ index 384c3de..ce95eb6 100644
                  let opacity = ui.opacity;
                  ui.opacity = opacity * lang_alpha;
                  self.bar(ui, bar);
-@@ -877,14 +925,37 @@ impl Desk {
+                 ui.opacity = opacity;
+             });
++        self.grips(ctx, side, bar, main.top(), pane);
+         self.dj_panel(ctx);
+         self.menu(ctx);
+         self.credits_modal(ctx);
+@@ -424,6 +474,50 @@ impl Desk {
+         }
+         self.dj_dismiss(ctx);
+     }
++    /// The edges that resize the sidebar, the side panel and the player.
++    fn grips(&mut self, ctx: &mut Context, side: Rect, bar: Rect, pane_top: f32, pane: f32) {
++        let (w, size) = (ctx.screen.width(), ctx.screen.size());
++        let mut done = false;
++        // A small window folds the sidebar by itself.
++        if !self.v.expanded && w >= 1010. {
++            let r = rect(side.right() - 1., side.top(), 12., side.height());
++            let shown = side.width().round();
++            if let Some((to, end)) = grip(ctx, "side-grip", r, side.right(), shown) {
++                match to {
++                    Some(x) => {
++                        let want = x - side.left();
++                        self.extra.compact = want < 150.;
++                        if !self.extra.compact {
++                            self.extra.side_width = Some(side_width(Some(want), w));
++                        }
++                    }
++                    None => {
++                        self.extra.compact = false;
++                        self.extra.side_width = None;
++                    }
++                }
++                done |= end;
++            }
++        }
++        if self.v.pane != Pane::None && pane >= 1. {
++            let width = pane_width(self.extra.pane_width, w);
++            let top = if self.v.expanded { side.top() } else { pane_top };
++            let left = w - 16. - width;
++            let r = rect(left - 9., top, 12., side.bottom() - top);
++            if let Some((to, end)) = grip(ctx, "pane-grip", r, left, width.round()) {
++                self.extra.pane_width = to.map(|x| pane_width(Some(w - 16. - x), w));
++                done |= end;
++            }
++        }
++        let r = rect(bar.left() + 30., bar.top() - 11., bar.width() - 60., 12.);
++        if let Some((to, end)) = grip(ctx, "bar-grip", r, bar.top(), bar.height().round()) {
++            self.extra.bar_height = to.map(|y| bar_height(Some(size.y - 14. - y), size));
++            done |= end;
++        }
++        if done {
++            self.save()
++        }
++    }
+     fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
+         let mut allowed = self.v.search_history_open
+             && !self.v.expanded
+@@ -877,14 +971,37 @@ impl Desk {
          ui.painter()
              .fill(rect(x + 7., y, w - 14., 1.), 0., Color::white(0.1));
          if !narrow {
@@ -3292,7 +3789,7 @@ index 384c3de..ce95eb6 100644
          }
          if icon(
              ui,
-@@ -896,12 +967,22 @@ impl Desk {
+@@ -896,12 +1013,22 @@ impl Desk {
          ) {
              self.popup(ui.ctx, Menu::Create)
          }
@@ -3317,8 +3814,87 @@ index 384c3de..ce95eb6 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
+@@ -1018,3 +1145,78 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+     }
+     r.clicked()
+ }
++
++/// A panel edge the user can drag, lying in the gap `r`. Returns where the edge
++/// should go (`None` for the default after a double click) and whether that is
++/// final. While dragging, `size` shows at the pointer.
++fn grip(
++    ctx: &mut Context,
++    key: &'static str,
++    r: Rect,
++    edge: f32,
++    size: f32,
++) -> Option<(Option<f32>, bool)> {
++    let upright = r.height() > r.width();
++    let id = Id::new(key);
++    let layer = ctx.layer(id, Order::Window);
++    let mut ui = Ui::new(ctx, layer, id, r);
++    let hit = ui.interact(id.with("edge"), r, Sense::Drag);
++    let over = hit.hovered || hit.held;
++    if over {
++        ui.ctx.cursor = if upright {
++            rust_glass::context::Cursor::ResizeHorizontal
++        } else {
++            rust_glass::context::Cursor::ResizeVertical
++        };
++    }
++    let t = ui.ctx.animate_bool(id.with("over"), over, Tuning::SNAP);
++    if t > 0.01 {
++        let line = if upright {
++            Rect::from_center_size(r.center(), vec2(2., r.height() - 40.))
++        } else {
++            Rect::from_center_size(r.center(), vec2(r.width(), 2.))
++        };
++        ui.painter()
++            .fill(line, 1., accent_color().fade(0.55 * t.min(1.)));
++    }
++    let at = hit.pointer?;
++    let at_edge = if upright { at.x } else { at.y };
++    if hit.double_clicked {
++        // Not a number: the rest of this press moves nothing.
++        ui.ctx.set(id, f32::NAN);
++        return Some((None, true));
++    }
++    if hit.pressed {
++        ui.ctx.set(id, at_edge - edge);
++    }
++    if !hit.held && !hit.released {
++        return None;
++    }
++    let to = at_edge - ui.ctx.get::<f32>(id);
++    if to.is_nan() {
++        return None;
++    }
++    let screen = ui.ctx.screen;
++    let tag = Rect::from_center_size(
++        if upright {
++            vec2(at.x.clamp(50., screen.right() - 50.), at.y - 34.)
++        } else {
++            vec2(at.x.clamp(50., screen.right() - 50.), r.top() - 24.)
++        },
++        vec2(76., 30.),
++    );
++    let layer = ui.ctx.layer(id.with("tag"), Order::Popup);
++    let mut ui = Ui::new(ui.ctx, layer, id.with("tag"), tag);
++    ui.painter()
++        .fill(tag, 10., Color::hex(0x101014).fade(0.94));
++    ui.painter().stroke(tag, 10., 1., Color::white(0.18));
++    center(
++        &mut ui,
++        tag,
++        &format!("{size:.0} px"),
++        13.,
++        Weight::Semibold,
++        WHITE,
++    );
++    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
++}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..aeda25e 100644
+index 1e2bf12..01fd84e 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -3329,7 +3905,7 @@ index 1e2bf12..aeda25e 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let save = |h: &Headless, name: &str| {
-@@ -687,3 +688,178 @@ async fn live_search_scroll() {
+@@ -687,3 +688,227 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -3451,6 +4027,50 @@ index 1e2bf12..aeda25e 100644
 +        assert!(matches!(app.0.route, Route::Recents(_)), "click missed at {zoom}");
 +        app.0.go(Route::item("spotify:playlist:demo"));
 +    }
++    // Panel edges: drag them, look while the button is down, double-click back.
++    let grab = |host: &mut Headless, app: &mut Scene, from: Vec2, to: Vec2, name: &str| {
++        host.step(app, 0.02, &[E::PointerMoved(from)]);
++        host.step(app, 0.02, &[E::PointerDown]);
++        host.step(app, 0.02, &[E::PointerMoved(from.lerp(to, 0.5))]);
++        host.step(app, 0.02, &[E::PointerMoved(to)]);
++        host.settle(app, 0.5);
++        save(host, name);
++        host.step(app, 0.02, &[E::PointerUp]);
++        host.settle(app, 0.5);
++    };
++    let size = host.ctx.screen.size();
++    let side = side_width(None, size.x);
++    let edge = vec2(16. + side + 5., 300.);
++    grab(&mut host, &mut app, edge, edge + vec2(120., 0.), "size-side.png");
++    assert_eq!(app.0.extra.side_width, Some(side + 120.));
++    let wide = edge + vec2(120., 0.);
++    grab(&mut host, &mut app, wide, vec2(60., 300.), "size-folded.png");
++    assert!(app.0.extra.compact);
++    let folded = vec2(16. + 68. + 5., 300.);
++    grab(&mut host, &mut app, folded, edge, "size-unfolded.png");
++    assert!(!app.0.extra.compact && app.0.extra.side_width == Some(side));
++    let top = |app: &Scene| size.y - 14. - bar_height(app.0.extra.bar_height, size) - 5.;
++    let y = top(&app);
++    grab(&mut host, &mut app, vec2(640., y), vec2(640., y - 40.), "size-bar-large.png");
++    assert_eq!(app.0.extra.bar_height, Some(BAR_HEIGHT + 40.));
++    let y = top(&app);
++    grab(&mut host, &mut app, vec2(640., y), vec2(640., size.y - 40.), "size-bar-small.png");
++    assert_eq!(app.0.extra.bar_height, Some(72.));
++    app.0.v.pane = Pane::Queue;
++    host.settle(&mut app, 1.);
++    let left = vec2(size.x - 16. - pane_width(None, size.x) - 4., 300.);
++    grab(&mut host, &mut app, left, left - vec2(100., 0.), "size-pane.png");
++    assert_eq!(app.0.extra.pane_width, Some(pane_width(None, size.x) + 100.));
++    app.0.v.pane = Pane::None;
++    host.settle(&mut app, 1.);
++    let y = top(&app);
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(640., y))]);
++    for _ in 0..2 {
++        host.step(&mut app, 0.02, &[E::PointerDown]);
++        host.step(&mut app, 0.02, &[E::PointerUp]);
++    }
++    assert_eq!(app.0.extra.bar_height, None);
++    app.0.extra.side_width = None;
 +    app.0.go(Route::Settings);
 +    host.settle(&mut app, 1.);
 +    for _ in 0..5 {
@@ -3458,6 +4078,11 @@ index 1e2bf12..aeda25e 100644
 +    }
 +    host.settle(&mut app, 1.);
 +    save(&host, "settings.png");
++    for _ in 0..9 {
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
++    }
++    host.settle(&mut app, 1.);
++    save(&host, "settings-sizes.png");
 +
 +    // Saved items: a folder in the sidebar and tiles on the page.
 +    let item = |kind, uri: String, name: String, pinned| LibraryItem {
@@ -3639,7 +4264,7 @@ index 01a0099..9ca627b 100644
                              if spin > 0.01 {
                                  spinner(ui, vec2(b.right() - 28., b.center().y), 0.9 * spin);
 diff --git a/crates/rustify/src/ui_kit.rs b/crates/rustify/src/ui_kit.rs
-index 50488e9..a7ebb26 100644
+index 50488e9..3c0449b 100644
 --- a/crates/rustify/src/ui_kit.rs
 +++ b/crates/rustify/src/ui_kit.rs
 @@ -22,6 +22,18 @@ pub fn faint_color() -> Color {
@@ -3670,6 +4295,24 @@ index 50488e9..a7ebb26 100644
      draw_text(ui, b, label, size, weight, c, false);
      if h > 0.01 {
          let y = a.center().y + size * 0.52 + 1.;
+@@ -621,13 +633,13 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
+         | Icon::ArrowsOut
+         | Icon::ArrowsIn => {
+             if a.width() >= 37. {
+-                22.
++                22. * (a.width() / 38.).max(1.)
+             } else {
+-                20.
++                20. * (a.width() / 32.).min(1.)
+             }
+         }
+-        Icon::Volume | Icon::VolumeLow | Icon::VolumeX => 22.,
+-        _ if mode => side.min(40.) * (0.63 + 0.025 * h),
++        Icon::Volume | Icon::VolumeLow | Icon::VolumeX => 22. * (a.width() / 38.).max(1.),
++        _ if mode => side.min(57.) * (0.63 + 0.025 * h),
+         _ => side * (0.56 + 0.035 * h),
+     };
+     p.icon(a.center(), size, i, mut_c.lerp(txt, h).lerp(c, t));
 @@ -1060,7 +1072,7 @@ impl Desk {
          let corner = if round {
              Corner::Capsule
@@ -3799,7 +4442,7 @@ index a10c7d0..1532180 100644
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Outputs(Player::outputs())));
 diff --git a/vendor/rust-glass/src/app.rs b/vendor/rust-glass/src/app.rs
-index 2b75ace..86efffb 100644
+index 2b75ace..800e163 100644
 --- a/vendor/rust-glass/src/app.rs
 +++ b/vendor/rust-glass/src/app.rs
 @@ -94,8 +94,9 @@ pub trait App {
@@ -3864,7 +4507,15 @@ index 2b75ace..86efffb 100644
                      );
                  }
                  None => live.window.set_ime_allowed(false),
-@@ -712,6 +729,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+@@ -569,6 +586,7 @@ impl<A: App> Host<A> {
+                 Cursor::Text => CursorIcon::Text,
+                 Cursor::Grab => CursorIcon::Default,
+                 Cursor::ResizeHorizontal => CursorIcon::EwResize,
++                Cursor::ResizeVertical => CursorIcon::NsResize,
+                 Cursor::NotAllowed => CursorIcon::NotAllowed,
+             });
+         }
+@@ -712,6 +730,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
          let ev = match ev {
              HostEvent::Access(ev) => ev,
              HostEvent::Wake => {
@@ -3872,7 +4523,7 @@ index 2b75ace..86efffb 100644
                  self.redraw = true;
                  return;
              }
-@@ -879,9 +897,11 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+@@ -879,9 +898,11 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
              && (live.window.is_minimized() == Some(true)
                  || live.window.is_visible() == Some(false))
          {
@@ -3887,10 +4538,19 @@ index 2b75ace..86efffb 100644
              self.was_animating = false;
              self.redraw = true;
 diff --git a/vendor/rust-glass/src/context.rs b/vendor/rust-glass/src/context.rs
-index 4d1e9d3..aeb1c39 100644
+index 4d1e9d3..d879ea3 100644
 --- a/vendor/rust-glass/src/context.rs
 +++ b/vendor/rust-glass/src/context.rs
-@@ -274,6 +274,8 @@ pub struct Context {
+@@ -93,6 +93,8 @@ pub enum Cursor {
+     Grab,
+     /// A horizontal resize arrow.
+     ResizeHorizontal,
++    /// A vertical resize arrow.
++    ResizeVertical,
+     /// The widget is disabled.
+     NotAllowed,
+ }
+@@ -274,6 +276,8 @@ pub struct Context {
      pub screen: Rect,
      /// Physical pixels per point, from the display scale.
      pub pixels_per_point: f32,
@@ -3899,7 +4559,7 @@ index 4d1e9d3..aeb1c39 100644
      /// Color behind everything.
      pub clear_color: Color,
      /// How far glass may be simplified to keep up with the display. Windows
-@@ -368,6 +370,7 @@ impl Context {
+@@ -368,6 +372,7 @@ impl Context {
              frame: 0,
              screen: Rect::default(),
              pixels_per_point: 1.0,
@@ -3907,7 +4567,7 @@ index 4d1e9d3..aeb1c39 100644
              clear_color: Color::gray(0.85),
              quality: crate::Quality::Auto,
              cursor: Cursor::Default,
-@@ -1321,6 +1324,10 @@ impl Context {
+@@ -1321,6 +1326,10 @@ impl Context {
      pub fn toast(&mut self, icon: Option<crate::icon::Icon>, text: impl Into<String>) {
          self.toasts.push(crate::widgets::toast::ToastState::new(icon, text.into()));
      }
