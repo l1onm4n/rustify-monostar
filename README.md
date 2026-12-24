@@ -7,17 +7,22 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 ## What it adds
 
 - Night sky with stars, twinkles and shooting stars that react to the music
-- Accents and the night sky take the color of the current cover. Settings → Appearance → Colors from the cover turns it off.
+- Accents and the night sky take the color of the current cover. Settings → Appearance → Colors from the cover turns it off, a slider sets how strong the color is.
+- Six color themes: Midnight, Forest, Sunset, Lavender, Cherry and Ocean
+- Weather in the sky: snow, rain, fog or northern lights, with a slider for the strength. At first it snows in December only.
+- Songs can fade into each other over 2 to 12 seconds. It is off at first. When the next song is not loaded yet, the change is a normal one.
+- A part of a song can repeat: press `A` for the start, `A` for the end and `A` to stop, or right-click the progress bar
+- Statistics in Recents: your most played songs and artists of the last 7 days, 30 days or all time. They count from the first start of this version and stay on your computer.
 - Lyrics that fill while they are sung, with a glow on the current line
 - Flat dark cards, light grey accents and smaller corner radii
 - Stronger text that stays readable on the dark background
 - Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
-- The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar
+- The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar. It runs along the bar, hops to the beat and comes to your click. Both can be turned off in the settings.
 - Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
 - Resizable panels: drag the edge of the library, the side panel or the player. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
 - The window opens in the size it had when you closed Rustify
 - A slim volume slider that shows the value in percent. When there is no room for it, it slides up from the speaker button.
-- A plus button in the player adds the current song to a playlist
+- A plus button in the player adds the current song to a playlist and marks the playlists that already have it
 - A search field in every playlist for title, artist and album. A match you play continues with the whole playlist.
 - "Duplicates" next to it shows only the songs that are in the playlist more than once
 - Updates inside the app come only from this repository, so the normal Rustify does not replace this edit
@@ -29,13 +34,17 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 
 ![Accents in the color of a purple cover](preview-colors.png)
 
+![Two color themes, rain and northern lights](preview-themes.png)
+
+![Statistics with invented songs](preview-statistics.png)
+
 ![Enlarged player while its edge is dragged](preview-sizes.png)
 
 ## Hotkeys and overlay (Windows)
 
 **Settings → Hotkeys:** click the button next to an action and press a key or a combination. `Esc` cancels, the X removes it. There are hotkeys for play/pause, next, previous, volume up and down, mute, like and overlay on/off. Nothing is set at first. A key you choose does nothing else in other programs while Rustify runs. Mouse buttons cannot be used.
 
-**Settings → Overlay:** off, short (when the song changes and after a hotkey) or always. It shows a single line, the song with cover, or the song with lyrics, in a corner of your choice. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.
+**Settings → Overlay:** off, short (when the song changes and after a hotkey) or always. It shows a single line, the song with cover, or the song with lyrics, in a corner of your choice or where you drag it, from 75 to 200 % in size. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.
 
 ## Download (Windows)
 
@@ -57,7 +66,7 @@ The program is then `target/release/Rustify.exe`. `scripts/package-windows.ps1` 
 
 ## Colors only
 
-Without building anything, `custom.css` gives the normal Rustify 0.1.8 the colors. Save it as `%LOCALAPPDATA%\rustify\custom.css` and turn on Custom CSS in the settings. Stars, lyrics effect, cat, zoom, resizable panels, hotkeys and overlay need the edit.
+Without building anything, `custom.css` gives the normal Rustify 0.1.8 the colors. Save it as `%LOCALAPPDATA%\rustify\custom.css` and turn on Custom CSS in the settings. Everything else in the list above needs the edit.
 
 ## Options
 

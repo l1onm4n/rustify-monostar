@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..1891519 100644
+index 1278600..3d82b47 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..1891519 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.8"
++version = "0.1.8-monostar.10"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -16,7 +16,7 @@ index 1278600..1891519 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.8"
++version = "0.1.8-monostar.10"
  dependencies = [
   "claxon",
   "cpal",
@@ -25,7 +25,7 @@ index 1278600..1891519 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.8"
++version = "0.1.8-monostar.10"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -34,7 +34,7 @@ index 1278600..1891519 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.8"
++version = "0.1.8-monostar.10"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -43,7 +43,7 @@ index 1278600..1891519 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.8"
++version = "0.1.8-monostar.10"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -52,12 +52,12 @@ index 1278600..1891519 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.8"
++version = "0.1.8-monostar.10"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..9ce46ae 100644
+index e6efcda..0bd2f6b 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -65,25 +65,26 @@ index e6efcda..9ce46ae 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.8"
++version = "0.1.8-monostar.10"
  edition = "2021"
  license = "MIT"
  
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..a55915b 100644
+index b8ca7d7..edef2ba 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,9 @@
+@@ -1,10 +1,10 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.8
++# Rustify 0.1.8-monostar.10
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Accents and the night sky take the color of the current cover.
-+- The plus button in the player adds the song to a playlist.
++- Songs can fade into each other, and a part of a song can repeat.
++- Six color themes, and rain, fog or northern lights in the sky.
++- Statistics in Recents, a movable overlay and a livelier cat.
  
  ## Updating from 0.1.7
  
@@ -171,23 +172,630 @@ index 0000000..fbee77d
 +THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 diff --git a/assets/oneko.png b/assets/oneko.png
 new file mode 100644
-index 0000000000000000000000000000000000000000..a2e00f8ef51b459f60e258181e59170eb96f694c
+index 0000000000000000000000000000000000000000..7d291a93d85e69f773857b3a87a7b510bb646646
 GIT binary patch
-literal 500
-zcmV<Q0So?#P)<h;3K|Lk000e1NJLTq002M$001Be1^@s6qMd$(00001b5ch_0Itp)
-z=>Px#1ZP1_K>z@;j|==^1poj532;bRa{vGi!vFvd!vV){sAK>D0f|XOK~!i%?Uajh
-z!ypU<^Z!4cwyA~1A_>_TrcJyvOn98{B;xVoadUI?M|lS0{dpS5Hns1LH2jgxzq<a|
-z<~Pdg&w~wqA3WW^r2O;V8?b#I$|ZTa5qP_+Zkc(#>?zGRU*jMsQ)C+EYA7|v6r$!!
-z!I5SL`?c&)a}^nLYNq}pNrv<JdU;LpTrR`Xu423f^=4Jbv87vl0iHkWxg7m(6LlT)
-z3J5NFTE1>tn>WKK;Ibk%EdOcwm8lhA&AB&Pgx4T5$Y?(O+z@MD7%Zal_HwAxoXw|?
-z8<0T?WJrg`<1A<L>9M>3=5c+5Gx_wms(@?}v{;(Y=U;gH5%P@wWtah6e)0BuNaJeW
-zg&qYMg+=MJg9Rv;8s<l^akbY4Ry)?2RgAY5EdxRItcGXGui3ZO$$Y<nAH4J4K8lEd
-zLydRd+dq(R8)+g9g1mV|<!2FTf=oT{QkhzasW+&@x<}D_Fpq;etWz|m+K6~M&JPsO
-qcrMO2X@W2^x)JEbk<s1UeDejF)gDunsW<}w0000<MNUMnLSTZ!Bjb4h
+literal 1372
+zcmV-i1*7_jP)<h;3K|Lk000e1NJLTq00961001Be1^@s6{i&wp000FeNkl<Zc-rk<
+z+in~&2pv}Q|G#|t&}`&5fB}QYs~9P2yV)5q<_>nR>%f5n2M!!KaNxj!1Aho;W7@EY
+zZY<&llHR|9UM%26<{Ge2rboQN!*b-p|JqjjfnPuG&#Q0^j82s?^SlEcKd?E?0=tp5
+zkIQ*7kP}qPQ8xa2+t7rFI*SGX?dR8rc)vH@Q;Ntb%=<GULbmt&qPc_@S;lEKPX@d}
+zg>$OLzikB2ZD^(Pf4{aM5||YVleesjU@Cd>#dG=~o|yNtC<-XSzr6t<qHEwm!Td}F
+z9BCW4%p+6^UIi~^m47G4w8>tF@xS&D0RDS^X@Q9~f-EBdWkXOc>;}4F_`UQ_6e|Ca
+zt|ETS?gdsyPnq~>q8LP*bpf){1WsVhyc!9q(fdt#6ivyRXo?EyXY=&Iv(vOC(Vey*
+zlQ`8n5=T$}dkg;CXhAI@IWi4|#_$d|y3dha4C{(Yng<)EGKS*XbU4Z2fFU|Uv)18v
+zM?8qGp`pFya|KVP(^Bi_*|ON{Vf&{SZf7<AlDup$JhP72>d8lzu!#9=g*jpKJxXX*
+z)GI0f?mdgCD(~F#9|gY7=tg<qF}~NQ)WoESz-tKZz~+;puzeVg>U6<iC_Ec(@-&@*
+zQc@8JQnWQvM(=aUZ75fD+M|G+$BQWcg7)ST#g`Pl{kzxszN|&9F2si9ZQAc_P_Zo?
+z%<#Os<puK`vc2?-@o_xAwD+CmCuU_rD@a!l#$|u^jxM&(w}ryls*z!ON;n7naSMl6
+z`Mvp{)dP;`FW{|fzXDOtcZxCVg*8vS!Wisw7C<YCrFt}Db(9kDFY{;(P3Q#3UHGyp
+z10$^T;JU-L53d1`*6Nf?w}GmhqLfkqFaB4g$ITRdEQ2`JlToYjrz*iy3hAu5ek61u
+ze{`+p=ZYL2ac#aC<#$;>t<q?*M%KQhHR{lC1o4+C9V0lztcfD@C<34s(j-s3BB#|N
+zHcqxidmfECf>AIe-Yz^<nuh<*2z}bhqjW%{Q9?wS&gEKz_EZ-Bnb32zA(WZ3_Das2
+zbI|H1eN^Hy2*K_Hq;_(KAySNfR0c?iC|870srV_oHI<+c=G-R<Kdi#-6~^FtO~$vS
+zC(08;L>4kY9)3m@yq`B2@QGFwEDLL0W%##04D@7+>Fq(=;fvsVk&!;M^sG?+nRZoA
+ztHPU5PTsGb!&g+-z@QC?CzL;m|9<ecpC_yGEPko=)hnIH`!!xFW%$Gz4QcdRm0zkY
+zcw3)_mZ+HSSX0YIEof^xjLNQ8CjNVc@&zZAQkB2=nwH-)Av{L3b3(~X4u-~py$3?x
+ziselGpv}2!Ufo(l5Db?_D<nf;8Ht@#$eC$YB(~d2@ZU3`mnDzO9!ur$TfMR*xXgDb
+zP&2_OH;s4)so?2Y1I>;j3;eUZ_m@H744I`M+MkFM3~aXSVRSA*!GQz=RF0pb1t?2+
+zD76cX#W6E}OWVtUKl9u|KWq{?ki(vc8|Bnlmu+yf=gAj%QU+g@ZqV#`6hviQNuOvp
+z{NW0)_edmnd~tL9*@8ZMbFK6|5|tE6yNPzXBu1JiNNmZ$B449_XBvPC{C7quZaEg5
+zaYT40{FlGQN(t{nQM*xlo;JKM7Avm1kF<WRcUM^GT!EjGZn&`=osEQ)PvbxEHvw9$
+zMH^P~M5cr5(U#y3UkMgz1u=ww0{#Pk)BwyzW)p*W%kWbXgQ)m__jwxsfddB)95`^`
+ez<~oF3jY8PEI&VRoR97R0000<MNUMnLSTYbxtd7;
 
 literal 0
 HcmV?d00001
 
+diff --git a/crates/rustify-audio/src/lib.rs b/crates/rustify-audio/src/lib.rs
+index aa414c3..974cfba 100644
+--- a/crates/rustify-audio/src/lib.rs
++++ b/crates/rustify-audio/src/lib.rs
+@@ -12,7 +12,7 @@ pub use eq::{EqShared, EQ_BANDS, EQ_FREQUENCIES, EQ_MAX_DB};
+ pub use flac::decode_flac;
+ pub use local::{decode_file, decode_file_bytes, probe_duration_ms, StreamDecoder};
+ pub use ogg::{decode_ogg_vorbis, vorbis_info, DecodedAudio};
+-pub use playback::Player;
++pub use playback::{Player, FADE_SECS};
+ 
+ /// Detects Ogg/FLAC by magic and decodes into interleaved f32 PCM.
+ pub fn decode_audio(data: &[u8]) -> Result<DecodedAudio, String> {
+diff --git a/crates/rustify-audio/src/playback.rs b/crates/rustify-audio/src/playback.rs
+index 0167821..e484480 100644
+--- a/crates/rustify-audio/src/playback.rs
++++ b/crates/rustify-audio/src/playback.rs
+@@ -7,7 +7,22 @@ use std::sync::{Arc, Condvar, Mutex};
+ use std::thread;
+ use std::time::{Duration, Instant};
+ 
+-const FADE_SECS: f32 = 0.12;
++/// Length of the fade when playback starts, pauses and resumes.
++pub const FADE_SECS: f32 = 0.12;
++
++/// Volume at a point of a fade. Two songs that fade into each other keep the
++/// same loudness together.
++fn curve(fade: f32) -> f32 {
++    if fade >= 1. {
++        1.
++    } else {
++        (fade * std::f32::consts::FRAC_PI_2).sin()
++    }
++}
++/// Change of the fade per output frame.
++fn fade_step(secs: &AtomicU32, rate: u32) -> f32 {
++    1. / (f32::from_bits(secs.load(Ordering::Relaxed)) * rate as f32).max(1.)
++}
+ 
+ pub struct Player {
+     inner: PlayerInner,
+@@ -29,6 +44,7 @@ struct FullInner {
+     finished: Arc<AtomicBool>,
+     volume: Arc<AtomicU32>,
+     gain: Arc<AtomicU32>,
++    fade: Arc<AtomicU32>,
+     eq: Arc<EqShared>,
+ }
+ 
+@@ -50,6 +66,8 @@ struct StreamShared {
+     finished: AtomicBool,
+     volume: AtomicU32,
+     gain: AtomicU32,
++    /// Seconds a full fade takes.
++    fade: AtomicU32,
+     eq: Arc<EqShared>,
+ }
+ 
+@@ -194,7 +212,7 @@ impl Player {
+         id: Option<&str>,
+         eq: Arc<EqShared>,
+     ) -> Result<Self, String> {
+-        Self::play_owned(samples.to_vec(), sample_rate, channels, id, eq, 1.)
++        Self::play_owned(samples.to_vec(), sample_rate, channels, id, eq, 1., FADE_SECS)
+     }
+ 
+     pub fn play_owned(
+@@ -204,6 +222,7 @@ impl Player {
+         id: Option<&str>,
+         eq: Arc<EqShared>,
+         initial_volume: f32,
++        fade_secs: f32,
+     ) -> Result<Self, String> {
+         let device = output(id)?;
+         let supported = device
+@@ -222,19 +241,21 @@ impl Player {
+         let finished = Arc::new(AtomicBool::new(false));
+         let volume = Arc::new(AtomicU32::new(initial_volume.clamp(0., 1.5).to_bits()));
+         let gain = Arc::new(AtomicU32::new(0.0f32.to_bits()));
++        let fade_len = Arc::new(AtomicU32::new(fade_secs.to_bits()));
++        let fade_rt = fade_len.clone();
+         let pos = position.clone();
+         let plying = playing.clone();
+         let fin = finished.clone();
+         let vol = volume.clone();
+         let gain_state = gain.clone();
+         let eq_rt = eq.clone();
+-        let fade_step = 1.0 / (FADE_SECS * out_rate.max(1) as f32).max(1.0);
+         let mut fx = EqRuntime::new(eq_rt, out_rate as f32, out_channels as usize);
+         let stream = device
+             .build_output_stream(
+                 config,
+                 move |output: &mut [f32], _| {
+                     fx.begin_buffer();
++                    let fade_step = fade_step(&fade_rt, out_rate);
+                     let frames = output.len() / out_channels as usize;
+                     let out_ch = out_channels as usize;
+                     let playing_now = plying.load(Ordering::Relaxed);
+@@ -280,7 +301,7 @@ impl Player {
+                         let i1 = (i0 + 1).min(src_frames.saturating_sub(1));
+                         let base0 = i0 as usize * src_channels;
+                         let base1 = i1 as usize * src_channels;
+-                        let effective = volume * fade;
++                        let effective = volume * curve(fade);
+                         for c in 0..out_ch {
+                             let sc = c % src_channels;
+                             let s0 = *source.get(base0 + sc).unwrap_or(&0.0);
+@@ -310,6 +331,7 @@ impl Player {
+                 finished,
+                 volume,
+                 gain,
++                fade: fade_len,
+                 eq,
+             }),
+         })
+@@ -334,7 +356,7 @@ impl Player {
+         id: Option<&str>,
+         eq: Arc<EqShared>,
+     ) -> Result<Self, String> {
+-        Self::play_decoder(StreamDecoder::audio(data)?, duration_ms, id, eq, 1.)
++        Self::play_decoder(StreamDecoder::audio(data)?, duration_ms, id, eq, 1., FADE_SECS)
+     }
+ 
+     pub fn play_decoder(
+@@ -343,6 +365,7 @@ impl Player {
+         id: Option<&str>,
+         eq: Arc<EqShared>,
+         initial_volume: f32,
++        fade_secs: f32,
+     ) -> Result<Self, String> {
+         let duration_ms = if duration_ms == 0 {
+             reader.duration_ms
+@@ -369,11 +392,11 @@ impl Player {
+             finished: AtomicBool::new(false),
+             volume: AtomicU32::new(initial_volume.clamp(0., 1.5).to_bits()),
+             gain: AtomicU32::new(0.0f32.to_bits()),
++            fade: AtomicU32::new(fade_secs.to_bits()),
+             eq,
+         });
+         let sh = shared.clone();
+         let out_ch = out_channels.max(1) as usize;
+-        let fade_step = 1.0 / (FADE_SECS * out_rate.max(1) as f32).max(1.0);
+         let eq_rt = shared.eq.clone();
+         let mut fx = EqRuntime::new(eq_rt, out_rate as f32, out_ch);
+         let stream = device
+@@ -381,6 +404,7 @@ impl Player {
+                 config,
+                 move |output: &mut [f32], _| {
+                     fx.begin_buffer();
++                    let fade_step = fade_step(&sh.fade, out_rate);
+                     let frames = output.len() / out_ch;
+                     let playing_now = sh.playing.load(Ordering::Relaxed);
+                     let mut fade = f32::from_bits(sh.gain.load(Ordering::Relaxed));
+@@ -426,7 +450,7 @@ impl Player {
+                         } else {
+                             (fade - fade_step).max(target)
+                         };
+-                        fx.frame(frame, volume * fade);
++                        fx.frame(frame, volume * curve(fade));
+                     }
+                     if !playing_now && count < wanted * out_ch {
+                         fade = 0.;
+@@ -508,7 +532,31 @@ impl Player {
+         }
+     }
+ 
++    fn set_fade(&self, secs: f32) {
++        match &self.inner {
++            PlayerInner::Full(f) => &*f.fade,
++            PlayerInner::Stream(s) => &s.shared.fade,
++        }
++        .store(secs.to_bits(), Ordering::Relaxed)
++    }
++    fn gain(&self) -> f32 {
++        f32::from_bits(match &self.inner {
++            PlayerInner::Full(f) => f.gain.load(Ordering::Relaxed),
++            PlayerInner::Stream(s) => s.shared.gain.load(Ordering::Relaxed),
++        })
++    }
++    /// Plays on and becomes silent within `secs`, without waiting for it.
++    pub fn fade_away(&self, secs: f32) {
++        self.pause();
++        self.set_fade(secs)
++    }
++    /// The fade towards silence is over.
++    pub fn is_silent(&self) -> bool {
++        self.gain() <= 0.001
++    }
++
+     pub fn toggle_pause(&self) -> bool {
++        self.set_fade(FADE_SECS);
+         match &self.inner {
+             PlayerInner::Full(f) => {
+                 let now = !f.playing.load(Ordering::Relaxed);
+@@ -524,6 +572,7 @@ impl Player {
+     }
+ 
+     pub fn pause(&self) {
++        self.set_fade(FADE_SECS);
+         match &self.inner {
+             PlayerInner::Full(f) => f.playing.store(false, Ordering::Relaxed),
+             PlayerInner::Stream(s) => s.shared.playing.store(false, Ordering::Relaxed),
+@@ -531,6 +580,7 @@ impl Player {
+     }
+ 
+     pub fn resume(&self) {
++        self.set_fade(FADE_SECS);
+         match &self.inner {
+             PlayerInner::Full(f) => f.playing.store(true, Ordering::Relaxed),
+             PlayerInner::Stream(s) => s.shared.playing.store(true, Ordering::Relaxed),
+@@ -540,19 +590,9 @@ impl Player {
+     /// Fades the current output to silence without cutting the waveform, then
+     /// waits up to `wait` for the audio callback to reach zero gain.
+     pub fn fade_out(&self, wait: Duration) {
+-        match &self.inner {
+-            PlayerInner::Full(f) => f.playing.store(false, Ordering::Relaxed),
+-            PlayerInner::Stream(s) => s.shared.playing.store(false, Ordering::Relaxed),
+-        }
++        self.pause();
+         let start = Instant::now();
+-        while start.elapsed() < wait {
+-            let gain = match &self.inner {
+-                PlayerInner::Full(f) => f32::from_bits(f.gain.load(Ordering::Relaxed)),
+-                PlayerInner::Stream(s) => f32::from_bits(s.shared.gain.load(Ordering::Relaxed)),
+-            };
+-            if gain <= 0.001 {
+-                break;
+-            }
++        while start.elapsed() < wait && !self.is_silent() {
+             thread::sleep(Duration::from_millis(2));
+         }
+     }
+@@ -592,3 +632,15 @@ impl Player {
+         }
+     }
+ }
++
++#[test]
++fn crossfade_keeps_the_loudness() {
++    for i in 0..=20 {
++        let x = i as f32 / 20.;
++        let power = curve(x).powi(2) + curve(1. - x).powi(2);
++        assert!((power - 1.).abs() < 1e-5, "{power} at {x}");
++    }
++    let secs = AtomicU32::new(4f32.to_bits());
++    assert_eq!(fade_step(&secs, 48_000), 1. / 192_000.);
++    assert_eq!(fade_step(&AtomicU32::new(0), 48_000), 1.);
++}
+diff --git a/crates/rustify-core/src/actions.rs b/crates/rustify-core/src/actions.rs
+index 52cdeda..448d1eb 100644
+--- a/crates/rustify-core/src/actions.rs
++++ b/crates/rustify-core/src/actions.rs
+@@ -115,6 +115,38 @@ pub async fn are_in_library(
+     Ok(out)
+ }
+ 
++/// URIs of the own playlists in `folder`, or at the top level, that already
++/// contain `uri` (`editablePlaylists`, as in the web player's own picker).
++pub async fn playlists_containing(
++    api: &ApiClient,
++    uri: &str,
++    folder: Option<&str>,
++) -> Result<Vec<String>, SpotifyError> {
++    let (mut out, mut offset) = (Vec::new(), 0);
++    loop {
++        let mut variables = json!({
++            "offset": offset, "limit": 50, "textFilter": "", "uris": [uri]
++        });
++        if let Some(folder) = folder {
++            variables["folderUri"] = json!(folder);
++        }
++        let v = web(api, "editablePlaylists", variables).await?;
++        let page = &v["data"]["me"]["editablePlaylists"];
++        let items = page["items"].as_array().map_or(&[][..], Vec::as_slice);
++        out.extend(curating(items));
++        offset += items.len() as u64;
++        if items.is_empty() || offset >= page["totalCount"].as_u64().unwrap_or(0) {
++            return Ok(out);
++        }
++    }
++}
++fn curating(items: &[Value]) -> impl Iterator<Item = String> + '_ {
++    items
++        .iter()
++        .filter(|i| i["curates"] == true)
++        .filter_map(|i| Some(i["item"]["data"]["uri"].as_str()?.to_owned()))
++}
++
+ /// Adds tracks/albums/artists/shows/episodes to the account library
+ /// (`addToLibrary`). For tracks this is the real server-side Like.
+ pub async fn add_to_library(
+@@ -788,6 +820,22 @@ pub async fn set_playlist_public(
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn only_playlists_with_the_song_are_curating() {
++        let item = |id: &str, curates: Value| {
++            json!({ "curates": curates, "pinned": false, "item": {
++                "__typename": "PlaylistResponseWrapper",
++                "data": { "__typename": "Playlist", "uri": id }
++            }})
++        };
++        let items = [
++            item("spotify:playlist:a", json!(true)),
++            item("spotify:playlist:b", json!(false)),
++            item("spotify:playlist:c", Value::Null),
++        ];
++        assert_eq!(curating(&items).collect::<Vec<_>>(), ["spotify:playlist:a"]);
++    }
++
+     #[test]
+     fn list_changes_json_shape() {
+         let body = list_changes(vec![json!({
+diff --git a/crates/rustify-player/src/lib.rs b/crates/rustify-player/src/lib.rs
+index 5494605..2e8a8e3 100644
+--- a/crates/rustify-player/src/lib.rs
++++ b/crates/rustify-player/src/lib.rs
+@@ -2,7 +2,7 @@
+ //! audio fetching/caching/decoding and output. UI layers only send commands and
+ //! read immutable snapshots.
+ 
+-use rustify_audio::{DecodedAudio, Player as AudioOutput, StreamDecoder};
++use rustify_audio::{DecodedAudio, Player as AudioOutput, StreamDecoder, FADE_SECS};
+ pub use rustify_audio::{EQ_BANDS, EQ_FREQUENCIES, EQ_MAX_DB};
+ pub use rustify_audio::{eq::{EqConfig, EqEffect, EqShared, BASIC, PRO_FREQ}, Spectrum};
+ use rustify_core::catalog::{self, Track};
+@@ -92,6 +92,8 @@ pub struct PlayerState {
+     pub error: Option<String>,
+     pub format_label: String,
+     pub dj_level: f32,
++    /// Part of the song that repeats, from and to in milliseconds.
++    pub loop_ms: Option<(u64, u64)>,
+     pub upcoming: Arc<Vec<UpcomingItem>>,
+ }
+ 
+@@ -119,6 +121,7 @@ impl Default for PlayerState {
+             error: None,
+             format_label: String::new(),
+             dj_level: 0.,
++            loop_ms: None,
+             upcoming: Arc::new(Vec::new()),
+         }
+     }
+@@ -167,6 +170,10 @@ pub enum PlayerCommand {
+     CycleRepeat,
+     SetRepeat(RepeatMode),
+     SetAutoAdvance(bool),
++    /// Milliseconds during which two songs fade into each other; 0 is off.
++    SetCrossfade(u64),
++    /// Repeats this part of the current song until it changes.
++    SetLoop(Option<(u64, u64)>),
+     SetBlockedArtists(Vec<String>),
+     SetOutput(Option<String>),
+     ClearQueue,
+@@ -926,6 +933,11 @@ struct Engine {
+     queue: QueueModel,
+     state: PlayerState,
+     player: Option<AudioOutput>,
++    /// The previous song during a crossfade.
++    fading: Option<AudioOutput>,
++    crossfade_ms: u64,
++    /// How long the pending track fades in.
++    fade_in_ms: u64,
+     pending: Option<Track>,
+     pending_seek: Option<u64>,
+     transfer_sync: Option<(Instant, u64, String)>,
+@@ -998,6 +1010,9 @@ impl Engine {
+             queue: QueueModel::new(),
+             state,
+             player: None,
++            fading: None,
++            crossfade_ms: 0,
++            fade_in_ms: 0,
+             pending: None,
+             pending_seek: None,
+             transfer_sync: None,
+@@ -1302,17 +1317,70 @@ impl Engine {
+     }
+ 
+     fn fade_player(&mut self) {
+-        if let Some(player) = self.player.take() {
+-            player.fade_out(Duration::from_millis(190));
++        let fading = self.fading.take();
++        if let Some(old) = &fading {
++            old.pause()
++        }
++        let player = self.player.take();
++        if let Some(last) = player.as_ref().or(fading.as_ref()) {
++            last.fade_out(Duration::from_millis(190));
++        }
++    }
++    /// Cuts a crossfade short.
++    fn end_fading(&mut self) {
++        if let Some(old) = self.fading.take() {
++            old.fade_out(Duration::from_millis(150));
+         }
+     }
+ 
++    /// Near the end, lets the current song fade out on its own and queues the
++    /// next one. Without a downloaded next song the change stays a normal one.
++    fn crossfade(&mut self, pos: u64, duration_ms: u64) -> bool {
++        let left = duration_ms.saturating_sub(pos);
++        if left > self.crossfade_ms.min(duration_ms / 3)
++            || left < 500
++            || !self.state.playing
++            || !self.queue.auto_advance
++            || self.queue.repeat == RepeatMode::Track
++            || self.queue.before_dj.is_some()
++        {
++            return false;
++        }
++        let music = |t: &Track| t.narration.is_none() && !t.uri.starts_with("spotify:episode:");
++        if !self.state.now_playing.as_ref().is_some_and(music) {
++            return false;
++        }
++        let next = self.queue.upcoming(1).pop().map(|u| u.track);
++        if !next.is_some_and(|t| music(&t) && self.is_downloaded(&t.uri)) {
++            return false;
++        }
++        let Some(next) = self.queue.next_track(true) else {
++            return false;
++        };
++        if let Some(old) = self.player.take() {
++            old.fade_away(left as f32 / 1000.);
++            self.fading = Some(old)
++        }
++        self.state.finished_serial = self.state.finished_serial.wrapping_add(1);
++        self.sync_queue_state();
++        self.fade_in_ms = left;
++        self.pending = Some(next);
++        self.pending_auto = true;
++        true
++    }
++    fn is_downloaded(&self, uri: &str) -> bool {
++        let known = relinked_uris().lock().ok().and_then(|m| m.get(uri).cloned());
++        rustify_core::local_files::is_local_uri(uri)
++            || self.cache.open(known.as_deref().unwrap_or(uri)).is_some()
++    }
++
+     fn fail(&mut self, message: String) {
+         self.state.audio_loading = false;
+         self.state.playing = false;
+         self.state.paused = false;
+         self.state.error = Some(message);
+         self.state.error_serial = self.state.error_serial.wrapping_add(1);
++        self.end_fading();
+         self.player = None;
+         self.publish();
+     }
+@@ -1335,7 +1403,10 @@ impl Engine {
+         // Load/decrypt/decode with command draining between blocking stages.
+         let mut auto = self.pending_auto;
+         self.pending_auto = false;
++        let fade_in = std::mem::take(&mut self.fade_in_ms);
+         'load: loop {
++            // Zero once a command chose another track in the meantime.
++            let fade_in = if self.fading.is_some() { fade_in } else { 0 };
+             track = self.begin_track(track);
+             if let Some(clip) = &track.narration {
+                 match clip.decode() {
+@@ -1372,7 +1443,7 @@ impl Engine {
+                     return;
+                 }
+                 match decoded {
+-                    Ok(audio) => self.play_stream(track, 100, audio),
++                    Ok(audio) => self.play_stream(track, 100, audio, fade_in),
+                     Err(e) => self.fail(format!("Decode error: {e}")),
+                 }
+                 return;
+@@ -1421,7 +1492,7 @@ impl Engine {
+                 }
+             };
+             match decoded {
+-                Ok(audio) => self.play_stream(track, format, audio),
++                Ok(audio) => self.play_stream(track, format, audio, fade_in),
+                 Err(e) => self.fail(format!("Decode error: {e}")),
+             }
+             return;
+@@ -1446,10 +1517,11 @@ impl Engine {
+         }
+     }
+ 
+-    fn play_stream(&mut self, track: Track, format: u32, audio: StreamDecoder) {
++    fn play_stream(&mut self, track: Track, format: u32, audio: StreamDecoder, fade_in_ms: u64) {
++        let fade_secs = (fade_in_ms as f32 / 1000.).max(FADE_SECS);
+         let sample_rate = audio.sample_rate();
+         let output = AudioOutput::play_decoder(
+-            audio, track.duration_ms, self.output.as_deref(), self.eq.clone(), self.state.volume,
++            audio, track.duration_ms, self.output.as_deref(), self.eq.clone(), self.state.volume, fade_secs,
+         );
+         self.start_output(output, track.duration_ms, format, sample_rate);
+     }
+@@ -1494,6 +1566,9 @@ impl Engine {
+     fn begin_track(&mut self, track: Track) -> Track {
+         self.dj_levels.clear();
+         self.state.dj_level = 0.;
++        if self.state.now_playing.as_ref().is_none_or(|t| t.uri != track.uri) {
++            self.state.loop_ms = None
++        }
+         self.state.now_playing = Some(track.clone());
+         self.state.audio_loading = true;
+         self.state.playing = false;
+@@ -1606,6 +1681,7 @@ impl Engine {
+             }
+         }
+         if interrupted {
++            self.end_fading();
+             self.publish();
+         }
+         interrupted
+@@ -1640,6 +1716,11 @@ impl Engine {
+             PlayerCommand::ToggleShuffle | PlayerCommand::SetShuffle(_)
+             | PlayerCommand::SetRepeat(_) | PlayerCommand::CycleRepeat | PlayerCommand::SetAutoAdvance(_)
+                 if self.queue.before_dj.is_some() => {}
++            PlayerCommand::SetCrossfade(ms) => self.crossfade_ms = ms,
++            PlayerCommand::SetLoop(part) => {
++                self.state.loop_ms = part.filter(|(from, to)| *to >= from + 1000);
++                self.publish();
++            }
+             PlayerCommand::SetBlockedArtists(artists) => {
+                 self.queue.set_blocked_artists(artists);
+                 self.sync_queue_state();
+@@ -1837,7 +1918,7 @@ impl Engine {
+     fn play_audio(&mut self, track: Track, format: u32, audio: DecodedAudio) {
+         // DJ narration is already mastered speech; keep it out of music EQ/effects.
+         let output = AudioOutput::play_owned(audio.samples, audio.sample_rate, audio.channels,
+-            self.output.as_deref(), Arc::new(EqShared::new()), self.state.volume);
++            self.output.as_deref(), Arc::new(EqShared::new()), self.state.volume, FADE_SECS);
+         self.start_output(output, track.duration_ms, format, audio.sample_rate);
+     }
+ 
+@@ -1858,6 +1939,7 @@ impl Engine {
+                     PlayerCommand::SetPaused(paused) => {
+                         if let Some(player) = self.player.as_ref() {
+                             if paused { player.pause(); } else { player.resume(); }
++                            if paused { self.end_fading(); }
+                             self.state.paused = paused;
+                             self.state.playing = !paused;
+                             self.publish();
+@@ -1870,6 +1952,7 @@ impl Engine {
+                             None
+                         };
+                         if let Some(running) = toggled {
++                            if !running { self.end_fading(); }
+                             self.state.paused = !running;
+                             self.state.playing = running;
+                             self.publish();
+@@ -1877,7 +1960,7 @@ impl Engine {
+                     }
+                     PlayerCommand::SetVolume(v) => {
+                         self.state.volume = v.clamp(0.0, 1.5);
+-                        if let Some(player) = self.player.as_ref() {
++                        for player in self.player.iter().chain(&self.fading) {
+                             player.set_volume(self.state.volume);
+                         }
+                         self.publish();
+@@ -1888,6 +1971,8 @@ impl Engine {
+                             let _ = player.seek_ms(target);
+                         }
+                         self.state.position_ms = target;
++                        // Jumping behind the repeated part leaves it.
++                        self.state.loop_ms = self.state.loop_ms.filter(|l| target < l.1);
+                         self.publish();
+                     }
+                     PlayerCommand::Stop => {
+@@ -1963,6 +2048,23 @@ impl Engine {
+             };
+             let pos = player.position_ms();
+             let finished = player.is_finished();
++            if let Some((from, to)) = self.state.loop_ms.filter(|_| self.state.playing) {
++                if (finished && player.stream_error().is_none()) || pos >= to {
++                    let _ = player.seek_ms(from);
++                    self.state.position_ms = from;
++                    self.publish();
++                    std::thread::sleep(Duration::from_millis(20));
++                    continue;
++                }
++            } else if self.crossfade(pos, duration_ms) {
++                return;
++            }
++            if self.fading.as_ref().is_some_and(AudioOutput::is_silent) {
++                self.fading = None
++            }
++            let Some(player) = self.player.as_ref() else {
++                return;
++            };
+             if finished {
+                 if let Some(error) = player.stream_error() {
+                     self.fail(format!("Decode error: {error}"));
 diff --git a/crates/rustify/Cargo.toml b/crates/rustify/Cargo.toml
 index 58dc4e4..91c57b6 100644
 --- a/crates/rustify/Cargo.toml
@@ -307,7 +915,7 @@ index 37d4f8c..64245a1 100644
                                      WHITE
                                  };
 diff --git a/crates/rustify/src/css.rs b/crates/rustify/src/css.rs
-index 5119b4d..9678f54 100644
+index 5119b4d..22c8e26 100644
 --- a/crates/rustify/src/css.rs
 +++ b/crates/rustify/src/css.rs
 @@ -1,7 +1,7 @@
@@ -336,20 +944,56 @@ index 5119b4d..9678f54 100644
  }
  
  impl CustomTheme {
-@@ -59,10 +69,35 @@ impl CustomTheme {
+@@ -59,10 +69,71 @@ impl CustomTheme {
  
  thread_local! {
      static ACTIVE_THEME: RefCell<CustomTheme> = RefCell::new(CustomTheme::default());
++    static THEME: Cell<usize> = const { Cell::new(0) };
 +    static COVER_TINT: Cell<[f32; 3]> = const { Cell::new([0.; 3]) };
  }
  
  pub fn active() -> CustomTheme {
 -    ACTIVE_THEME.with(|cell| *cell.borrow())
 +    let mut theme = ACTIVE_THEME.with(|cell| *cell.borrow());
++    if let Some((_, colors)) = THEME.get().checked_sub(1).and_then(|i| THEMES.get(i)) {
++        recolor(&mut theme, colors)
++    }
 +    if COVER_TINT.get() != [0.; 3] {
 +        theme.accent = Some(cover_tinted(theme.accent.unwrap_or(crate::ACCENT), 1.));
 +    }
 +    theme
++}
++
++/// Name, top and bottom of the background, panels and accent.
++pub const THEMES: [(&str, [u32; 4]); 6] = [
++    ("Midnight", [0x04070f, 0x122042, 0x0c1326, 0xa9c1ff]),
++    ("Forest", [0x040a07, 0x12291d, 0x0b1912, 0xa5e0bd]),
++    ("Sunset", [0x0d0608, 0x3a1a18, 0x1f0f11, 0xffb59a]),
++    ("Lavender", [0x08060f, 0x241b40, 0x151027, 0xcdb8ff]),
++    ("Cherry", [0x0d0408, 0x381320, 0x1f0c14, 0xffa3bd]),
++    ("Ocean", [0x02090b, 0x0c2c33, 0x08191d, 0x94e2e6]),
++];
++/// Number of a theme in [`THEMES`], counted from 1.
++pub fn set_theme(number: usize) {
++    THEME.set(number)
++}
++/// Replaces the colors and keeps shapes, glass and extras of the CSS file.
++fn recolor(t: &mut CustomTheme, colors: &[u32; 4]) {
++    let [top, bottom, panel, accent] = colors.map(Color::hex);
++    t.bg_top = Some(top);
++    t.bg_bottom = Some(bottom);
++    t.bg_glow = Some(accent.fade(0.06));
++    t.panel_bg = Some(panel.fade(0.8));
++    t.accent = Some(accent);
++    t.text = Some(Color::hex(0xf4f4f4).lerp(accent, 0.06));
++    t.muted = Some(Color::hex(0xa8a8a8).lerp(accent, 0.3));
++    t.faint = Some(Color::hex(0x8a8a8a).lerp(accent, 0.25));
++    t.icon_color = t.muted;
++    t.ink = Some(top);
++    (t.button_active_bg, t.button_active_bg_bottom) = (Some(accent), None);
++    t.button_active_color = Some(top);
++    (t.play_bg, t.play_bg_bottom) = (Some(Color::WHITE.lerp(accent, 0.35)), None);
++    t.play_color = Some(top);
 +}
 +
 +/// How far the accent moves towards the color of the current cover.
@@ -365,15 +1009,15 @@ index 5119b4d..9678f54 100644
 +}
 +
 +/// A light accent with the hue of a cover; gray covers stay gray.
-+pub fn cover_accent(cover: u32) -> Color {
++pub fn cover_accent(cover: u32, strength: f32) -> Color {
 +    let (hue, saturation, value) = Color::hex(cover).to_hsv();
 +    // Nearly black covers have a random hue.
 +    let saturation = saturation * (value / 0.15).min(1.);
-+    Color::from_hsv(hue, saturation.min(0.42), 0.95)
++    Color::from_hsv(hue, saturation.min(0.42) * strength, 0.95)
  }
  
  pub fn set_active(theme: CustomTheme) {
-@@ -87,54 +122,8 @@ pub fn default_css_path() -> PathBuf {
+@@ -87,54 +158,8 @@ pub fn default_css_path() -> PathBuf {
      user_data::data_dir().join("custom.css")
  }
  
@@ -430,7 +1074,7 @@ index 5119b4d..9678f54 100644
  
  pub fn ensure_template(path: &Path) {
      if !path.exists() {
-@@ -758,6 +747,41 @@ fn apply_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
+@@ -758,6 +783,41 @@ fn apply_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
                  return true;
              }
          }
@@ -472,7 +1116,7 @@ index 5119b4d..9678f54 100644
          _ => {}
      }
      false
-@@ -1230,6 +1254,22 @@ mod tests {
+@@ -1230,6 +1290,40 @@ mod tests {
          (a - b).abs() < 0.02
      }
  
@@ -490,6 +1134,24 @@ index 5119b4d..9678f54 100644
 +        assert!(!on.oneko && !on.hide_expand);
 +        let shipped = parse_css_with_stats(TEMPLATE_CSS).0;
 +        assert!(shipped.stars == Some(1.) && shipped.panel_bg.is_some() && shipped.oneko);
++    }
++
++    #[test]
++    fn color_themes_stay_readable() {
++        let light = |c: Color| 0.2126 * c.r.powf(2.2) + 0.7152 * c.g.powf(2.2) + 0.0722 * c.b.powf(2.2);
++        let contrast = |a: Color, b: Color| (light(a) + 0.05) / (light(b) + 0.05);
++        let css = parse_css_with_stats(TEMPLATE_CSS).0;
++        for (name, colors) in &THEMES {
++            let mut t = css;
++            recolor(&mut t, colors);
++            assert_eq!((t.stars, t.oneko, t.panel_radius), (css.stars, css.oneko, css.panel_radius));
++            for back in [t.bg_top, t.bg_bottom, t.panel_bg].map(Option::unwrap) {
++                for (front, least) in [(t.text, 7.), (t.accent, 7.), (t.muted, 4.5), (t.faint, 3.)] {
++                    let c = contrast(front.unwrap(), back);
++                    assert!(c >= least, "{name}: {c}");
++                }
++            }
++        }
 +    }
 +
      #[test]
@@ -922,7 +1584,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..3227653 100644
+index 69ab775..f57fd05 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -934,7 +1596,7 @@ index 69ab775..3227653 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,46 @@
+@@ -341,5 +343,88 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -980,7 +1642,49 @@ index 69ab775..3227653 100644
 +  "No duplicates": "Keine doppelten Songs",
 +  "Every song appears only once in this playlist.": "Jeder Song kommt in dieser Playlist nur einmal vor.",
 +  "Try another title, artist or album.": "Versuche einen anderen Titel, Künstler oder ein anderes Album.",
-+  "Colors from the cover": "Farben vom Cover"
++  "Colors from the cover": "Farben vom Cover",
++  "Cat in the player": "Katze im Player",
++  "Color strength": "Farbstärke",
++  "Already in it": "Schon drin",
++  "Overlay size": "Größe",
++  "Own position": "Eigene Position",
++  "Move with the mouse": "Mit der Maus verschieben",
++  "Drag me with the mouse": "Zieh mich mit der Maus",
++  "Done": "Fertig",
++  "Statistics": "Statistik",
++  "7 days": "7 Tage",
++  "30 days": "30 Tage",
++  "All time": "Gesamt",
++  "Nothing counted yet": "Noch nichts gezählt",
++  "Songs count after 30 seconds on this computer.": "Songs zählen nach 30 Sekunden auf diesem Computer.",
++  "Most played songs": "Meistgehörte Songs",
++  "Most played artists": "Meistgehörte Künstler",
++  "The statistics stay on this computer.": "Die Statistik bleibt auf diesem Computer.",
++  "Weather in the sky": "Wetter am Himmel",
++  "Weather strength": "Wetterstärke",
++  "Snow in December": "Schnee im Dezember",
++  "Snow": "Schnee",
++  "Rain": "Regen",
++  "Fog": "Nebel",
++  "Northern lights": "Polarlichter",
++  "Cat reacts to beat and clicks": "Katze reagiert auf Beat und Klicks",
++  "Color theme": "Farbthema",
++  "Midnight": "Mitternacht",
++  "Forest": "Wald",
++  "Sunset": "Sonnenuntergang",
++  "Lavender": "Lavendel",
++  "Cherry": "Kirsche",
++  "Ocean": "Ozean",
++  "Fade between songs": "Weiche Übergänge",
++  "Loop: start, end, off": "Schleife: Anfang, Ende, aus",
++  "Loop starts at {time}": "Schleife beginnt bei {time}",
++  "The end must be after the start": "Das Ende muss nach dem Anfang liegen",
++  "Loop from {from} to {to}": "Schleife von {from} bis {to}",
++  "Loop off": "Schleife aus",
++  "Loop from {time}": "Schleife ab {time}",
++  "Loop until {time}": "Schleife bis {time}",
++  "End loop": "Schleife beenden",
++  "Clear sky": "Klar"
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -995,7 +1699,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..d5803de 100644
+index 56dacb0..fee3fb0 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -1007,7 +1711,7 @@ index 56dacb0..d5803de 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,46 @@
+@@ -341,5 +343,88 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -1053,7 +1757,49 @@ index 56dacb0..d5803de 100644
 +  "No duplicates": "Sin duplicados",
 +  "Every song appears only once in this playlist.": "Cada canción aparece solo una vez en esta lista de reproducción.",
 +  "Try another title, artist or album.": "Prueba con otro título, artista o álbum.",
-+  "Colors from the cover": "Colores de la portada"
++  "Colors from the cover": "Colores de la portada",
++  "Cat in the player": "Gato en el reproductor",
++  "Color strength": "Intensidad del color",
++  "Already in it": "Ya está",
++  "Overlay size": "Tamaño",
++  "Own position": "Posición propia",
++  "Move with the mouse": "Mover con el ratón",
++  "Drag me with the mouse": "Arrástrame con el ratón",
++  "Done": "Listo",
++  "Statistics": "Estadísticas",
++  "7 days": "7 días",
++  "30 days": "30 días",
++  "All time": "Todo",
++  "Nothing counted yet": "Aún no hay nada contado",
++  "Songs count after 30 seconds on this computer.": "Las canciones cuentan tras 30 segundos en este ordenador.",
++  "Most played songs": "Canciones más escuchadas",
++  "Most played artists": "Artistas más escuchados",
++  "The statistics stay on this computer.": "Las estadísticas se quedan en este ordenador.",
++  "Weather in the sky": "Tiempo en el cielo",
++  "Weather strength": "Intensidad del tiempo",
++  "Snow in December": "Nieve en diciembre",
++  "Snow": "Nieve",
++  "Rain": "Lluvia",
++  "Fog": "Niebla",
++  "Northern lights": "Aurora boreal",
++  "Cat reacts to beat and clicks": "El gato reacciona al ritmo y a los clics",
++  "Color theme": "Tema de color",
++  "Midnight": "Medianoche",
++  "Forest": "Bosque",
++  "Sunset": "Atardecer",
++  "Lavender": "Lavanda",
++  "Cherry": "Cereza",
++  "Ocean": "Océano",
++  "Fade between songs": "Transiciones suaves",
++  "Loop: start, end, off": "Bucle: inicio, fin, desactivar",
++  "Loop starts at {time}": "El bucle empieza en {time}",
++  "The end must be after the start": "El final debe ir después del inicio",
++  "Loop from {from} to {to}": "Bucle de {from} a {to}",
++  "Loop off": "Bucle desactivado",
++  "Loop from {time}": "Bucle desde {time}",
++  "Loop until {time}": "Bucle hasta {time}",
++  "End loop": "Terminar bucle",
++  "Clear sky": "Despejado"
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -1068,7 +1814,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..d6000fe 100644
+index f396a4d..e514b05 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -1080,7 +1826,7 @@ index f396a4d..d6000fe 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,46 @@
+@@ -341,5 +343,88 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -1126,7 +1872,49 @@ index f396a4d..d6000fe 100644
 +  "No duplicates": "Brak duplikatów",
 +  "Every song appears only once in this playlist.": "Każdy utwór występuje na tej playliście tylko raz.",
 +  "Try another title, artist or album.": "Spróbuj innego tytułu, wykonawcy lub albumu.",
-+  "Colors from the cover": "Kolory z okładki"
++  "Colors from the cover": "Kolory z okładki",
++  "Cat in the player": "Kot w odtwarzaczu",
++  "Color strength": "Siła kolorów",
++  "Already in it": "Już jest",
++  "Overlay size": "Rozmiar",
++  "Own position": "Własna pozycja",
++  "Move with the mouse": "Przesuń myszą",
++  "Drag me with the mouse": "Przeciągnij mnie myszą",
++  "Done": "Gotowe",
++  "Statistics": "Statystyki",
++  "7 days": "7 dni",
++  "30 days": "30 dni",
++  "All time": "Cały czas",
++  "Nothing counted yet": "Jeszcze nic nie policzono",
++  "Songs count after 30 seconds on this computer.": "Utwory liczą się po 30 sekundach na tym komputerze.",
++  "Most played songs": "Najczęściej słuchane utwory",
++  "Most played artists": "Najczęściej słuchani wykonawcy",
++  "The statistics stay on this computer.": "Statystyki pozostają na tym komputerze.",
++  "Weather in the sky": "Pogoda na niebie",
++  "Weather strength": "Siła pogody",
++  "Snow in December": "Śnieg w grudniu",
++  "Snow": "Śnieg",
++  "Rain": "Deszcz",
++  "Fog": "Mgła",
++  "Northern lights": "Zorza polarna",
++  "Cat reacts to beat and clicks": "Kot reaguje na rytm i kliknięcia",
++  "Color theme": "Motyw kolorów",
++  "Midnight": "Północ",
++  "Forest": "Las",
++  "Sunset": "Zachód słońca",
++  "Lavender": "Lawenda",
++  "Cherry": "Wiśnia",
++  "Ocean": "Ocean",
++  "Fade between songs": "Płynne przejścia",
++  "Loop: start, end, off": "Pętla: początek, koniec, wył.",
++  "Loop starts at {time}": "Pętla zaczyna się od {time}",
++  "The end must be after the start": "Koniec musi być po początku",
++  "Loop from {from} to {to}": "Pętla od {from} do {to}",
++  "Loop off": "Pętla wyłączona",
++  "Loop from {time}": "Pętla od {time}",
++  "Loop until {time}": "Pętla do {time}",
++  "End loop": "Zakończ pętlę",
++  "Clear sky": "Bezchmurnie"
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -1141,7 +1929,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..a015cc3 100644
+index 4d51c12..394d5a2 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -1153,7 +1941,7 @@ index 4d51c12..a015cc3 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,46 @@
+@@ -341,5 +343,88 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -1199,7 +1987,49 @@ index 4d51c12..a015cc3 100644
 +  "No duplicates": "Нет дубликатов",
 +  "Every song appears only once in this playlist.": "Каждый трек встречается в этом плейлисте только один раз.",
 +  "Try another title, artist or album.": "Попробуйте другое название, исполнителя или альбом.",
-+  "Colors from the cover": "Цвета обложки"
++  "Colors from the cover": "Цвета обложки",
++  "Cat in the player": "Кошка в плеере",
++  "Color strength": "Сила цвета",
++  "Already in it": "Уже есть",
++  "Overlay size": "Размер",
++  "Own position": "Своя позиция",
++  "Move with the mouse": "Переместить мышью",
++  "Drag me with the mouse": "Перетащите меня мышью",
++  "Done": "Готово",
++  "Statistics": "Статистика",
++  "7 days": "7 дней",
++  "30 days": "30 дней",
++  "All time": "Всё время",
++  "Nothing counted yet": "Пока ничего не посчитано",
++  "Songs count after 30 seconds on this computer.": "Песни считаются после 30 секунд на этом компьютере.",
++  "Most played songs": "Самые прослушиваемые песни",
++  "Most played artists": "Самые прослушиваемые исполнители",
++  "The statistics stay on this computer.": "Статистика остаётся на этом компьютере.",
++  "Weather in the sky": "Погода в небе",
++  "Weather strength": "Сила погоды",
++  "Snow in December": "Снег в декабре",
++  "Snow": "Снег",
++  "Rain": "Дождь",
++  "Fog": "Туман",
++  "Northern lights": "Северное сияние",
++  "Cat reacts to beat and clicks": "Кошка реагирует на ритм и клики",
++  "Color theme": "Цветовая тема",
++  "Midnight": "Полночь",
++  "Forest": "Лес",
++  "Sunset": "Закат",
++  "Lavender": "Лаванда",
++  "Cherry": "Вишня",
++  "Ocean": "Океан",
++  "Fade between songs": "Плавные переходы",
++  "Loop: start, end, off": "Повтор: начало, конец, выкл",
++  "Loop starts at {time}": "Повтор начинается с {time}",
++  "The end must be after the start": "Конец должен быть после начала",
++  "Loop from {from} to {to}": "Повтор с {from} до {to}",
++  "Loop off": "Повтор выключен",
++  "Loop from {time}": "Повтор с {time}",
++  "Loop until {time}": "Повтор до {time}",
++  "End loop": "Закончить повтор",
++  "Clear sky": "Ясно"
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..902fa14 100644
@@ -1214,7 +2044,7 @@ index f4ed753..902fa14 100644
              if IsIconic(hwnd).as_bool() {
                  let _ = ShowWindow(hwnd, SW_RESTORE);
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..610d2d6 100644
+index 1a6d32c..a6d2d28 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -1531,7 +2361,27 @@ index 1a6d32c..610d2d6 100644
          }
      }
      pub fn settings(&mut self, ui: &mut Ui) {
-@@ -814,10 +817,15 @@ impl Desk {
+@@ -785,6 +788,19 @@ impl Desk {
+         if self.setting_switch(ui, tr("Auto-advance"), self.audio.auto_advance) {
+             self.player.set_auto_advance(!self.audio.auto_advance)
+         }
++        const FADES: [u64; 6] = [0, 2, 4, 6, 8, 12];
++        let b = self.setting(ui, tr("Fade between songs"));
++        let mut i = FADES.iter().position(|s| *s == self.extra.crossfade).unwrap_or(0);
++        let labels = FADES.map(|s| if s == 0 { tr("Off").into() } else { format!("{s} s") });
++        let labels = labels.each_ref().map(String::as_str);
++        if ui.in_rect("crossfade", b, |ui| {
++            ComboBox::new(&mut i, &labels)
++                .width(b.width())
++                .max_height(240.)
++                .show(ui)
++        }) {
++            self.extra.crossfade = FADES[i]
++        }
+         ui.enabled = enabled;
+         if self.setting_switch(ui, tr("Canvas in Now Playing"), self.extra.canvas) {
+             self.extra.canvas ^= true
+@@ -814,10 +830,83 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
@@ -1541,13 +2391,81 @@ index 1a6d32c..610d2d6 100644
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
              self.extra.plain ^= true
          }
++        let b = self.setting(ui, tr("Color theme"));
++        let mut i = self.extra.color_theme;
++        let names: Vec<&str> = std::iter::once("Monostar")
++            .chain(css::THEMES.map(|t| tr(t.0)))
++            .collect();
++        if ui.in_rect("color-theme", b, |ui| {
++            ComboBox::new(&mut i, &names)
++                .width(b.width())
++                .max_height(260.)
++                .show(ui)
++        }) {
++            self.extra.color_theme = i
++        }
 +        if self.setting_switch(ui, tr("Colors from the cover"), !self.extra.no_cover_colors) {
 +            self.extra.no_cover_colors ^= true
++        }
++        if !self.extra.no_cover_colors {
++            let b = self.setting(ui, tr("Color strength"));
++            let mut v = self.extra.cover_strength.unwrap_or(1.);
++            let r = ui.in_rect("cover-strength", b, |ui| {
++                ui.add(
++                    Slider::new(&mut v, 0.2..=1.6)
++                        .width(b.width())
++                        .scale(0.76)
++                        .step(0.1)
++                        .tint(accent_color()),
++                )
++            });
++            if r.changed() {
++                self.extra.cover_strength = Some(v)
++            }
++        }
++        let theme = css::active();
++        if theme.stars.is_some_and(|v| v > 0.) {
++            let b = self.setting(ui, tr("Weather in the sky"));
++            let mut i = self.extra.weather as usize;
++            let labels = Weather::ALL.map(Weather::label);
++            if ui.in_rect("weather", b, |ui| {
++                ComboBox::new(&mut i, &labels)
++                    .width(b.width())
++                    .max_height(240.)
++                    .show(ui)
++            }) {
++                self.extra.weather = Weather::ALL[i]
++            }
++            if self.extra.weather != Weather::Clear {
++                let b = self.setting(ui, tr("Weather strength"));
++                let mut v = self.extra.weather_strength.unwrap_or(1.);
++                let r = ui.in_rect("weather-strength", b, |ui| {
++                    ui.add(
++                        Slider::new(&mut v, 0.2..=2.)
++                            .width(b.width())
++                            .scale(0.76)
++                            .step(0.1)
++                            .tint(accent_color()),
++                    )
++                });
++                if r.changed() {
++                    self.extra.weather_strength = Some(v)
++                }
++            }
++        }
++        if theme.oneko && self.setting_switch(ui, tr("Cat in the player"), !self.extra.no_cat) {
++            self.extra.no_cat ^= true
++        }
++        if theme.oneko
++            && !self.extra.no_cat
++            && self.setting_switch(ui, tr("Cat reacts to beat and clicks"), !self.extra.calm_cat)
++        {
++            self.extra.calm_cat ^= true
 +        }
          let b = self.setting(ui, tr("Frame rate limit"));
          let mut limit = match self.extra.fps_limit {
              FpsLimit::Fps60 => 0,
-@@ -866,6 +874,71 @@ impl Desk {
+@@ -866,6 +955,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -1619,7 +2537,7 @@ index 1a6d32c..610d2d6 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1046,6 +1119,112 @@ impl Desk {
+@@ -1046,6 +1200,135 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -1711,17 +2629,40 @@ index 1a6d32c..610d2d6 100644
 +                self.extra.overlay.content = contents[i]
 +            }
 +            let b = self.setting(ui, tr("Overlay corner"));
-+            let mut i = self.extra.overlay.corner.min(3);
-+            let labels = [
++            let placed = before.place.is_some();
++            let mut i = if placed { 4 } else { before.corner.min(3) };
++            let mut labels = vec![
 +                tr("Top left"),
 +                tr("Top right"),
 +                tr("Bottom left"),
 +                tr("Bottom right"),
 +            ];
++            if placed {
++                labels.push(tr("Own position"))
++            }
 +            if ui.in_rect("overlay-corner", b, |ui| {
 +                ComboBox::new(&mut i, &labels).width(b.width()).show(ui)
 +            }) {
-+                self.extra.overlay.corner = i
++                if i < 4 {
++                    self.extra.overlay.corner = i;
++                    self.extra.overlay.place = None
++                }
++            }
++            let b = self.setting(ui, tr("Overlay size"));
++            let steps = overlay::ZOOM_STEPS;
++            let mut i = (before.zoom - steps.start()).max(0) as usize;
++            let labels: Vec<String> = steps.map(|s| format!("{} %", 100 + s * 25)).collect();
++            let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
++            if ui.in_rect("overlay-size", b, |ui| {
++                ComboBox::new(&mut i, &labels).width(b.width()).show(ui)
++            }) {
++                self.extra.overlay.zoom = overlay::ZOOM_STEPS.start() + i as i32
++            }
++            let moving = self.overlay.moving;
++            let label = if moving { tr("Done") } else { tr("Move with the mouse") };
++            let button = if moving { Icon::Check } else { Icon::Expand };
++            if action(ui, label, button, moving) {
++                self.overlay.moving ^= true
 +            }
 +        }
 +        if self.extra.overlay != before {
@@ -1732,19 +2673,22 @@ index 1a6d32c..610d2d6 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,6 +1260,7 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,8 +1364,10 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
 +        ("Ctrl + − / + / 0", tr("Zoom level")),
          ("L", tr("Lyrics")),
          ("Q", tr("Queue")),
++        ("A", tr("Loop: start, end, off")),
          (tr("F11"), tr("Full screen")),
+         (tr("Esc"), tr("Close")),
+     ];
 diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
-index fcd2d86..8090a56 100644
+index fcd2d86..de0b0c7 100644
 --- a/crates/rustify/src/main.rs
 +++ b/crates/rustify/src/main.rs
-@@ -6,10 +6,12 @@ mod credits;
+@@ -6,11 +6,14 @@ mod credits;
  mod css;
  mod dj;
  mod equalizer;
@@ -1755,9 +2699,11 @@ index fcd2d86..8090a56 100644
  mod model;
 +mod monostar;
  mod stage;
++mod stats;
  mod verse;
  use rust_glass::winit::window::{Fullscreen, Window};
-@@ -19,6 +21,7 @@ mod changes;
+ #[cfg(any(not(windows), test))]
+@@ -19,6 +22,7 @@ mod changes;
  mod library;
  mod menus;
  mod native;
@@ -1765,7 +2711,7 @@ index fcd2d86..8090a56 100644
  mod pages;
  mod playback;
  mod session;
-@@ -73,6 +76,7 @@ struct Rustify {
+@@ -73,6 +77,7 @@ struct Rustify {
      desk: Option<Desk>,
      glow: Option<ImageId>,
      login_since: Option<f64>,
@@ -1773,7 +2719,15 @@ index fcd2d86..8090a56 100644
      css: css::CssWatcher,
  }
  fn signed_out() -> PathBuf {
-@@ -330,22 +334,24 @@ impl App for Rustify {
+@@ -148,6 +153,7 @@ impl Rustify {
+     fn shutdown(&mut self) {
+         if let Some(d) = self.desk.as_mut() {
+             d.save();
++            d.stop_counting();
+             d.connect.close();
+             d.player.stop();
+             if let Some(r) = &d.presence {
+@@ -330,22 +336,24 @@ impl App for Rustify {
          !cfg!(windows)
      }
      fn minimized_interval(&self) -> Option<Duration> {
@@ -1805,7 +2759,7 @@ index fcd2d86..8090a56 100644
          }
      }
      fn frame_limit(&self) -> Option<Duration> {
-@@ -360,12 +366,16 @@ impl App for Rustify {
+@@ -360,12 +368,16 @@ impl App for Rustify {
      fn host_window(&mut self, w: Arc<Window>) {
          chrome::native_frame(&w, true);
          tray::init(w.clone());
@@ -1822,7 +2776,7 @@ index fcd2d86..8090a56 100644
          ctx.theme.dark = true;
          ctx.theme.accent = ACCENT;
          ctx.theme.focus_ring = false;
-@@ -405,7 +415,7 @@ impl App for Rustify {
+@@ -405,7 +417,7 @@ impl App for Rustify {
              }
          }
          self.css
@@ -1831,7 +2785,7 @@ index fcd2d86..8090a56 100644
          self.css.poll();
          css::apply_to_context(ctx, ACCENT);
          if let Some(d) = self.desk.as_mut() {
-@@ -425,6 +435,8 @@ impl App for Rustify {
+@@ -425,6 +437,8 @@ impl App for Rustify {
              }
          } else {
              background(ctx, self.glow.unwrap(), 0x8056fa);
@@ -1840,7 +2794,7 @@ index fcd2d86..8090a56 100644
              self.login_screen(ctx)
          }
          if let Some(w) = &self.window {
-@@ -481,6 +493,7 @@ fn run_app() -> Result<(), String> {
+@@ -481,6 +495,7 @@ fn run_app() -> Result<(), String> {
          .build()
          .map_err(|e| e.to_string())?;
      let _enter = rt.enter();
@@ -1848,7 +2802,7 @@ index fcd2d86..8090a56 100644
      let app = Rustify {
          window: None,
          auth: Auth::Start(tr("Sign in to listen on this device.")),
-@@ -489,13 +502,14 @@ fn run_app() -> Result<(), String> {
+@@ -489,13 +504,14 @@ fn run_app() -> Result<(), String> {
          desk: None,
          glow: None,
          login_since: None,
@@ -1864,41 +2818,73 @@ index fcd2d86..8090a56 100644
              min_size: (760., 540.),
              ..Default::default()
          },
-@@ -569,5 +583,6 @@ struct Desk {
+@@ -569,5 +585,7 @@ struct Desk {
      movie: playback::Movie,
      updater: updater::Updater,
      news: Option<updater::News>,
 +    overlay: overlay::Overlay,
++    listener: stats::Listener,
      v: View,
  }
 diff --git a/crates/rustify/src/menus.rs b/crates/rustify/src/menus.rs
-index c9281a6..0fc7f2a 100644
+index c9281a6..d36207d 100644
 --- a/crates/rustify/src/menus.rs
 +++ b/crates/rustify/src/menus.rs
-@@ -28,6 +28,8 @@ pub enum Menu {
+@@ -28,6 +28,10 @@ pub enum Menu {
      Library(LibraryItem),
      Details(String, String, bool),
      Move(String),
 +    /// Only the playlist picker, which is the submenu.
 +    Pick(Box<Track>),
++    /// A place in the current song, in milliseconds.
++    Timeline(u64),
  }
  impl Menu {
      pub fn track(t: Track, src: Option<(String, String)>) -> Self {
-@@ -65,6 +67,7 @@ impl Menu {
+@@ -65,6 +69,8 @@ impl Menu {
              Edit { uri, folder, .. } => format!("edit:{uri}:{folder}"),
              Delete(u, _) => format!("delete:{u}"),
              Move(u) => format!("move:{u}"),
 +            Pick(t) => format!("pick:{}", t.uri),
++            Timeline(ms) => format!("timeline:{ms}"),
              Logout => "logout".into(),
              Clear => "clear".into(),
          }
-@@ -228,9 +231,19 @@ impl Desk {
+@@ -89,6 +95,8 @@ pub struct PickState {
+     pub loading: bool,
+     pub request: u64,
+     pub focus: bool,
++    /// Playlists that already contain the song.
++    pub contains: HashSet<String>,
+ }
+ impl PickState {
+     fn new(track: Track) -> Self {
+@@ -100,6 +108,7 @@ impl PickState {
+             loading: false,
+             request: 0,
+             focus: true,
++            contains: HashSet::new(),
+         }
+     }
+ }
+@@ -187,6 +196,9 @@ enum Do {
+         blocked: bool,
+     },
+     Credits(Box<Track>),
++    LoopStart(u64),
++    LoopEnd(u64),
++    LoopOff,
+ }
+ use Menu::*;
+ 
+@@ -228,9 +240,39 @@ impl Desk {
          ctx.request_repaint()
      }
  
 +    /// Opens the playlist picker for `track` above `anchor`.
 +    pub fn pick_playlist(&mut self, ctx: &mut Context, track: &Track, anchor: Rect) {
 +        self.popup(ctx, Pick(Box::new(track.clone())));
++        self.jobs.containing(track.uri.clone(), None);
 +        let sub = Submenu::Pick(PickState::new(track.clone()));
 +        let size = self.submenu_size(ctx, &sub);
 +        self.v.submenu_pos = vec2(anchor.center().x - size.x * 0.5, anchor.top() - 8. - size.y);
@@ -1909,10 +2895,38 @@ index c9281a6..0fc7f2a 100644
          let mut list = Vec::new();
          match m {
 +            Pick(_) => {}
++            Timeline(ms) => {
++                let label = |key| tf(key, &[("time", &format_ms(*ms))]);
++                let marks = self.loop_marks();
++                list.push(Entry::new(
++                    Icon::Repeat,
++                    label("Loop from {time}"),
++                    Do::LoopStart(*ms),
++                ));
++                if marks.0.unwrap_or(0) + 1000 <= *ms {
++                    list.push(Entry::new(
++                        Icon::Repeat,
++                        label("Loop until {time}"),
++                        Do::LoopEnd(*ms),
++                    ));
++                }
++                if marks.0.is_some() {
++                    list.push(Entry::new(Icon::Close, tr("End loop"), Do::LoopOff));
++                }
++            }
              Create => {
                  for folder in [false, true] {
                      list.push(Entry::new(
-@@ -819,7 +832,8 @@ impl Desk {
+@@ -725,6 +767,8 @@ impl Desk {
+         if let Some(Submenu::Pick(pick)) = self.v.submenu.as_ref() {
+             if let Some(folder) = &pick.folder {
+                 self.jobs.library_folder(folder.uri.clone(), request);
++                self.jobs
++                    .containing(pick.track.uri.clone(), Some(folder.uri.clone()));
+             }
+         }
+     }
+@@ -819,7 +863,8 @@ impl Desk {
              }
              return;
          }
@@ -1922,7 +2936,7 @@ index c9281a6..0fc7f2a 100644
              self.v.submenu = None;
              self.v.submenu_time = ctx.time;
              escape = false;
-@@ -830,6 +844,8 @@ impl Desk {
+@@ -830,6 +875,8 @@ impl Desk {
          let (w, h, pad) = self.menu_dims(ctx, &m, &entries);
          let area = if dialog {
              Rect::from_center_size(ctx.screen.center(), vec2(w, h))
@@ -1931,7 +2945,7 @@ index c9281a6..0fc7f2a 100644
          } else {
              Rect::from_min_size(self.v.menu_pos, vec2(w, h)).clamp_inside(ctx.screen.shrink(12.))
          };
-@@ -866,6 +882,7 @@ impl Desk {
+@@ -866,6 +913,7 @@ impl Desk {
          let mut plain_hover = false;
          let offset = 1. - presence;
          let panel_rect = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
@@ -1939,7 +2953,7 @@ index c9281a6..0fc7f2a 100644
          Panel::new(("options", self.v.menu_time.to_bits()), panel_rect)
              .presence(1. - offset)
              .order(Order::Popup)
-@@ -1056,6 +1073,7 @@ impl Desk {
+@@ -1056,6 +1104,7 @@ impl Desk {
                      }
                  }
              });
@@ -1947,11 +2961,63 @@ index c9281a6..0fc7f2a 100644
          if let Some((kind, anchor)) = open_sub {
              if !submenu
                  .as_ref()
+@@ -1064,7 +1113,10 @@ impl Desk {
+                 let (sub, size) = match kind {
+                     SubKind::Sleep => (Submenu::Sleep, Vec2::ZERO),
+                     SubKind::Artists(a) => (Submenu::Artists(a), Vec2::ZERO),
+-                    SubKind::Pick(t) => (Submenu::Pick(PickState::new(*t)), Vec2::ZERO),
++                    SubKind::Pick(t) => {
++                        self.jobs.containing(t.uri.clone(), None);
++                        (Submenu::Pick(PickState::new(*t)), Vec2::ZERO)
++                    }
+                 };
+                 let size = if size.x > 0. {
+                     size
+@@ -1237,6 +1289,9 @@ impl Desk {
+                         }
+                     }
+                 }
++                Do::LoopStart(ms) => self.loop_start(ctx, ms),
++                Do::LoopEnd(ms) => self.loop_end(ctx, ms),
++                Do::LoopOff => self.loop_clear(ctx),
+                 Do::Sleep(choice) => match choice {
+                     SleepChoice::Minutes(minutes) => self.set_sleep_minutes(ctx, minutes),
+                     SleepChoice::EndOfTrack => self.set_sleep_end_of_track(ctx),
+@@ -1466,9 +1521,28 @@ impl Desk {
+                             ui.painter()
+                                 .icon(vec2(b.left() + 19., b.center().y), 17., icon, ic);
+                             let c = MUTED.lerp(WHITE, h);
++                            let has = if is_liked {
++                                self.saved(&track.uri)
++                            } else {
++                                pick.contains.contains(&item.uri)
++                            };
++                            let mut room = 72.;
++                            if has {
++                                let label = tr("Already in it");
++                                let w = ui.ctx.measure(label, 12., Weight::Medium).x + 2.;
++                                let x = b.width() - 32. - w;
++                                text(ui, sub(b, x, 0., w, ROW_H), label, 12., Weight::Medium, MUTED);
++                                ui.painter().icon(
++                                    vec2(b.right() - 18., b.center().y),
++                                    15.,
++                                    Icon::Check,
++                                    accent_color(),
++                                );
++                                room += w + 8.;
++                            }
+                             text(
+                                 ui,
+-                                sub(b, 40., 0., b.width() - 72., ROW_H),
++                                sub(b, 40., 0., b.width() - room, ROW_H),
+                                 item_title(&item.uri, &item.name),
+                                 14.5,
+                                 Weight::Medium,
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..5318786 100644
+index ad2b6f4..dc330f9 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
-@@ -304,6 +304,42 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
+@@ -304,6 +304,97 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
      });
      order
  }
@@ -1991,10 +3057,65 @@ index ad2b6f4..5318786 100644
 +    }
 +    rows
 +}
++/// What the night sky shows besides the stars.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub enum Weather {
++    /// Shooting stars.
++    #[serde(alias = "Off")]
++    Clear,
++    /// Snow in December, clear otherwise.
++    #[default]
++    December,
++    #[serde(alias = "Always")]
++    Snow,
++    Rain,
++    Fog,
++    Aurora,
++}
++impl Weather {
++    pub const ALL: [Self; 6] = [
++        Self::Clear,
++        Self::December,
++        Self::Snow,
++        Self::Rain,
++        Self::Fog,
++        Self::Aurora,
++    ];
++    pub fn label(self) -> &'static str {
++        match self {
++            Self::Clear => tr("Clear sky"),
++            Self::December => tr("Snow in December"),
++            Self::Snow => tr("Snow"),
++            Self::Rain => tr("Rain"),
++            Self::Fog => tr("Fog"),
++            Self::Aurora => tr("Northern lights"),
++        }
++    }
++    /// Resolves "Snow in December".
++    pub fn today(self, now_ms: u64) -> Self {
++        let month = civil_from_days((now_ms / 86_400_000) as i64).1;
++        match self {
++            Self::December if month == 12 => Self::Snow,
++            Self::December => Self::Clear,
++            other => other,
++        }
++    }
++}
++#[test]
++fn snow_falls_in_december() {
++    // 2026-11-30, 2026-12-01 and 2027-01-01, each at noon.
++    let at = [1_796_040_000_000, 1_796_126_400_000, 1_798_804_800_000];
++    use Weather::*;
++    assert_eq!(at.map(|t| December.today(t)), [Clear, Snow, Clear]);
++    assert_eq!(at.map(|t| Rain.today(t)), [Rain; 3]);
++    // Settings of the version that only had snow.
++    let old = |v: &str| serde_json::from_str::<Extras>(&format!(r#"{{"snow":"{v}"}}"#)).unwrap();
++    assert_eq!(["Off", "December", "Always"].map(|v| old(v).weather), [Clear, December, Snow]);
++}
  #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
  #[serde(default)]
  pub struct Extras {
-@@ -314,15 +350,29 @@ pub struct Extras {
+@@ -314,15 +405,42 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
@@ -2014,6 +3135,19 @@ index ad2b6f4..5318786 100644
      pub plain: bool,
 +    /// Keep the accent of the theme instead of the color of the cover.
 +    pub no_cover_colors: bool,
++    /// Saturation of the cover colors; `None` is 1.
++    pub cover_strength: Option<f32>,
++    #[serde(alias = "snow")]
++    pub weather: Weather,
++    /// Amount of weather; `None` is 1.
++    pub weather_strength: Option<f32>,
++    pub no_cat: bool,
++    /// The cat ignores the beat and clicks.
++    pub calm_cat: bool,
++    /// Number in [`css::THEMES`], 0 keeps the colors of the CSS file.
++    pub color_theme: usize,
++    /// Seconds during which two songs fade into each other.
++    pub crossfade: u64,
      pub output: Option<String>,
      pub audio_quality: AudioQuality,
      #[serde(default)]
@@ -2024,7 +3158,7 @@ index ad2b6f4..5318786 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +412,33 @@ pub struct Extras {
+@@ -362,6 +480,33 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -2058,7 +3192,7 @@ index ad2b6f4..5318786 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +503,7 @@ impl Extras {
+@@ -426,6 +571,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -2066,7 +3200,7 @@ index ad2b6f4..5318786 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -441,6 +519,8 @@ pub struct View {
+@@ -441,6 +587,8 @@ pub struct View {
      pub editing: bool,
      pub filter: usize,
      pub local_filter: String,
@@ -2075,7 +3209,7 @@ index ad2b6f4..5318786 100644
      pub pane: Pane,
      pub last_pane: Pane,
      pub expanded: bool,
-@@ -457,6 +537,8 @@ pub struct View {
+@@ -457,6 +605,8 @@ pub struct View {
      pub right_targets: Vec<(Rect, menus::Menu)>,
      pub create_add_track: Option<Track>,
      pub sleep: Option<SleepTimer>,
@@ -2084,7 +3218,23 @@ index ad2b6f4..5318786 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -508,7 +590,7 @@ pub struct View {
+@@ -475,6 +625,15 @@ pub struct View {
+     pub started: bool,
+     pub outputs: Option<Vec<(String, String)>>,
+     pub history_tab: usize,
++    /// Song and start of a part to repeat whose end is not set yet.
++    pub loop_from: Option<(String, u64)>,
++    /// Seconds the player was last told.
++    pub crossfade: u64,
++    /// The page "Recents" shows the statistics.
++    pub stats_tab: usize,
++    pub stats_period: usize,
++    /// Counted for the chosen period; empty after a new entry.
++    pub stats: Option<stats::Summary>,
+     pub fullscreen: bool,
+     pub media_tried: bool,
+     pub media_error: bool,
+@@ -508,7 +667,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -2093,7 +3243,7 @@ index ad2b6f4..5318786 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -898,6 +980,33 @@ mod tests {
+@@ -898,6 +1057,33 @@ mod tests {
          );
      }
      #[test]
@@ -2127,7 +3277,7 @@ index ad2b6f4..5318786 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1035,33 @@ mod tests {
+@@ -926,3 +1112,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -2163,10 +3313,10 @@ index ad2b6f4..5318786 100644
 +}
 diff --git a/crates/rustify/src/monostar.rs b/crates/rustify/src/monostar.rs
 new file mode 100644
-index 0000000..dc3ae85
+index 0000000..fec8acf
 --- /dev/null
 +++ b/crates/rustify/src/monostar.rs
-@@ -0,0 +1,360 @@
+@@ -0,0 +1,591 @@
 +//! Night sky, sung-word sweep and progress-bar cat, ported from the Spicetify
 +//! theme Monostar by Tobko (scheme "Clean") and the Marketplace snippet Oneko.
 +//! Everything here stays off until custom.css asks for it.
@@ -2200,6 +3350,61 @@ index 0000000..dc3ae85
 +    period: f32,
 +    phase: f32,
 +    alt: bool,
++}
++
++struct Flake {
++    at: Vec2,
++    size: f32,
++    speed: f32,
++    alpha: f32,
++    phase: f32,
++}
++
++/// The cat that lives on the progress bar.
++#[derive(Default)]
++struct Cat {
++    image: Option<ImageId>,
++    at: Option<f32>,
++    goal: f32,
++    /// Time of the next run, and of the last frame.
++    next: f64,
++    last: f64,
++    /// Called by a click, it runs faster.
++    called: bool,
++}
++impl Cat {
++    /// Moves towards the goal. Returns the direction while it runs.
++    fn step(&mut self, now: f64, spots: [(f32, f32); 2], rng: &mut Rng) -> f32 {
++        let speed = if self.called { 260. } else { 95. };
++        let dt = ((now - self.last) as f32).clamp(0., 0.1);
++        self.last = now;
++        let free = |x: f32| spots.iter().any(|s| s.0 <= x && x <= s.1);
++        let at = self.at.unwrap_or(spots[1].1).clamp(spots[0].0, spots[1].1);
++        if self.at.is_none() {
++            self.goal = at;
++            self.next = now + 6.;
++        }
++        if now >= self.next || !free(self.goal) {
++            let s = spots[(rng.next() < 0.5) as usize];
++            self.goal = rng.range(s.0, s.1.max(s.0));
++            self.next = now + rng.range(12., 30.) as f64;
++        }
++        let way = self.goal - at;
++        self.at = Some(at + way.clamp(-speed * dt, speed * dt));
++        if way.abs() < 0.5 {
++            self.called = false;
++            0.
++        } else {
++            way.signum()
++        }
++    }
++    /// Sends it to the free place nearest to `x`.
++    fn call(&mut self, x: f32, spots: [(f32, f32); 2], now: f64) {
++        let [a, b] = spots.map(|s| x.clamp(s.0, s.1.max(s.0)));
++        self.goal = if (a - x).abs() < (b - x).abs() { a } else { b };
++        self.next = now + 10.;
++        self.called = self.at.is_some();
++    }
 +}
 +
 +/// Bass onsets and slow loudness of the audio Rustify itself is playing.
@@ -2242,7 +3447,14 @@ index 0000000..dc3ae85
 +    beat: Beat,
 +    last: f64,
 +    rng: Rng,
-+    cat: Option<ImageId>,
++    cat: Cat,
++    /// Shown instead of shooting stars, unless it is clear.
++    pub weather: Weather,
++    pub amount: f32,
++    /// Flakes of snow or drops of rain.
++    flakes: Vec<Flake>,
++    /// Slow movement of fog and northern lights.
++    drift: f32,
 +}
 +impl Default for Sky {
 +    fn default() -> Self {
@@ -2254,7 +3466,11 @@ index 0000000..dc3ae85
 +            beat: Beat::default(),
 +            last: 0.,
 +            rng: Rng(0x9e37_79b9),
-+            cat: None,
++            cat: Cat::default(),
++            weather: Weather::Clear,
++            amount: 1.,
++            flakes: Vec::new(),
++            drift: 0.,
 +        }
 +    }
 +}
@@ -2283,6 +3499,18 @@ index 0000000..dc3ae85
 +                alt: r.next() < 0.3,
 +            })
 +            .filter(|s| free(&s.at))
++            .collect();
++        self.flakes = (0..(size.x * size.y / 3500.).min(640.) as usize)
++            .map(|_| {
++                let near = r.next();
++                Flake {
++                    at: vec2(r.range(0., size.x), r.range(0., size.y)),
++                    size: 2. + near * 3.5,
++                    speed: 18. + near * 34.,
++                    alpha: 0.3 + near * 0.5,
++                    phase: r.range(0., 2. * PI),
++                }
++            })
 +            .collect();
 +        self.aim();
 +    }
@@ -2388,6 +3616,81 @@ index 0000000..dc3ae85
 +                Color::WHITE.fade(v * shine),
 +            );
 +        }
++        let amount = self.amount;
++        let dt = if still { 0. } else { dt };
++        self.drift += dt;
++        let time = self.drift;
++        match self.weather {
++            Weather::Snow | Weather::Rain => {
++                let rain = self.weather == Weather::Rain;
++                let n = (self.flakes.len() as f32 * 0.5 * amount) as usize;
++                for f in self.flakes.iter_mut().take(n) {
++                    let speed = if rain { 420. + f.speed * 9. } else { f.speed };
++                    let slant = if rain { 0.14 } else { 0. };
++                    f.phase += dt * 0.7;
++                    f.at += vec2(slant, 1.) * (speed * dt);
++                    if f.at.y > h + 8. {
++                        f.at = vec2(self.rng.range(-h * slant, w), -8.);
++                    }
++                    if rain {
++                        let tail = vec2(slant, 1.) * (10. + f.size * 4.);
++                        let color = tones[2].fade((0.14 + f.alpha * 0.5) * strength);
++                        p.line(f.at - tail, f.at, 1.3, color);
++                        continue;
++                    }
++                    p.fill(
++                        Rect::from_center_size(
++                            f.at + vec2(f.phase.sin() * 14., 0.),
++                            Vec2::splat(f.size),
++                        ),
++                        Corner::Capsule,
++                        Color::WHITE.fade(f.alpha * strength),
++                    );
++                }
++                return;
++            }
++            Weather::Fog => {
++                for i in 0..9 {
++                    let n = i as f32;
++                    // Each bank has its own height, speed and direction.
++                    let speed = (0.006 + 0.0021 * (n * 2.4).sin()) * if i % 2 == 0 { 1. } else { -1. };
++                    let x = (n * 0.37 + time * speed).rem_euclid(1.) * 2. - 0.5;
++                    let y = 0.1 + 0.11 * n + 0.03 * (time * 0.11 + n).sin();
++                    // Fades in and out at the turn, outside of the window.
++                    p.image(
++                        Rect::from_center_size(vec2(x * w, y * h), vec2(1.1 * w, 0.42 * h)),
++                        0.,
++                        glow,
++                        UV,
++                        tones[2].fade(0.2 * amount * strength),
++                    );
++                }
++                return;
++            }
++            Weather::Aurora => {
++                const RAYS: usize = 44;
++                for i in 0..RAYS {
++                    let u = i as f32 / (RAYS - 1) as f32;
++                    let wave = (u * 5. + time * 0.16).sin() * 0.6 + (u * 13. - time * 0.23).sin() * 0.4;
++                    let light = 0.55 + 0.45 * (u * 19. + time * 0.5).sin() * (u * 7. - time * 0.31).cos();
++                    let tall = h * (0.5 + 0.16 * (u * 9. + time * 0.21).sin());
++                    // From green over blue to violet.
++                    let hue = 0.40 + 0.34 * (0.5 + 0.5 * (u * 3.6 + time * 0.07).sin());
++                    p.image(
++                        Rect::from_center_size(
++                            vec2(u * w, h * (0.13 + 0.07 * wave)),
++                            vec2(w / RAYS as f32 * 4., tall),
++                        ),
++                        0.,
++                        glow,
++                        UV,
++                        Color::from_hsv(hue, 0.7, 0.95).fade(0.2 * light * amount * strength),
++                    );
++                }
++                return;
++            }
++            Weather::Clear | Weather::December => {}
++        }
 +        if still {
 +            return;
 +        }
@@ -2418,9 +3721,19 @@ index 0000000..dc3ae85
 +            self.aim();
 +        }
 +    }
-+    /// The cat washes itself with its feet on the line at `foot`.
-+    pub fn cat(&mut self, ui: &mut Ui, foot: Vec2) {
-+        let id = match self.cat {
++    /// The cat runs along the line at height `y` and rests in one of the
++    /// `spots`. It sleeps while nothing plays. If it reacts, it hops to the
++    /// beat and comes to where the user clicks.
++    pub fn cat(
++        &mut self,
++        ui: &mut Ui,
++        spots: [(f32, f32); 2],
++        y: f32,
++        awake: bool,
++        reacts: bool,
++    ) {
++        const FRAMES: u32 = 8;
++        let id = match self.cat.image {
 +            Some(id) => id,
 +            None => {
 +                let Ok(img) = image::load_from_memory(include_bytes!("../../../assets/oneko.png"))
@@ -2428,22 +3741,58 @@ index 0000000..dc3ae85
 +                    return;
 +                };
 +                // Enlarged without smoothing so the pixels stay square.
-+                let img = img.resize_exact(256, 128, image::imageops::FilterType::Nearest);
++                let (w, h) = (FRAMES * 128, 128);
++                let img = img.resize_exact(w, h, image::imageops::FilterType::Nearest);
 +                *self
 +                    .cat
-+                    .insert(ui.ctx.add_image(256, 128, img.to_rgba8().into_raw()))
++                    .image
++                    .insert(ui.ctx.add_image(w, h, img.to_rgba8().into_raw()))
 +            }
 +        };
++        let now = ui.ctx.time;
 +        let still = ui.ctx.theme.reduce_motion;
-+        let frame = if still { 0. } else { (ui.ctx.time * 2.).floor() as f32 % 2. };
++        let run = if still {
++            0.
++        } else {
++            // Asleep, it finishes its way but does not start again.
++            if !awake {
++                self.cat.next = self.cat.next.max(now + 4.);
++            }
++            let input = &ui.ctx.input;
++            if let Some(p) = input.pointer.filter(|_| reacts && input.pressed) {
++                self.cat.call(p.x, spots, now)
++            }
++            self.cat.step(now, spots, &mut self.rng)
++        };
++        let beat = |rate: f64| (now * rate) as u64;
++        // Asleep, running right, running left, sitting and washing.
++        let frame = match (still, run) {
++            (true, _) => 6,
++            (_, r) if r > 0. => 2 + beat(8.) % 2,
++            (_, r) if r < 0. => 4 + beat(8.) % 2,
++            _ if !awake => beat(1.) % 2,
++            _ if beat(2.) % 14 < 5 => 6 + beat(2.) % 2,
++            _ => 6,
++        };
 +        if !still {
-+            ui.ctx.request_repaint_after(Duration::from_millis(500));
++            let wait = if run == 0. { 500 } else { 33 };
++            ui.ctx.request_repaint_after(Duration::from_millis(wait));
 +        }
++        let x = self.cat.at.unwrap_or(spots[1].1).clamp(spots[0].0, spots[1].1);
++        let hop = if reacts && awake && run == 0. && !still {
++            (self.beat.pulse * PI).sin() * 7.
++        } else {
++            0.
++        };
++        let y = y - hop;
++        let share = 1. / FRAMES as f32;
++        // Half a pixel less, or the neighbors shine through at the edges.
++        let edge = share / 256.;
 +        ui.painter().image(
-+            rect(foot.x - 16., foot.y - 32., 32., 32.),
++            rect(x - 16., y - 32., 32., 32.),
 +            0.,
 +            id,
-+            rect(frame * 0.5, 0., 0.5, 1.),
++            rect(frame as f32 * share + edge, 0., share - 2. * edge, 1.),
 +            Color::WHITE,
 +        );
 +    }
@@ -2527,14 +3876,46 @@ index 0000000..dc3ae85
 +    assert!(at(&line, 2900, 0) == 1. && at(&line, 2900, 6) == 0.);
 +    assert_eq!(at(&line, 9000, line.words.len() - 1), 1.);
 +}
++
++#[test]
++fn cat_runs_between_the_free_spots() {
++    let spots = [(50., 150.), (400., 500.)];
++    let (mut cat, mut rng) = (Cat::default(), Rng(7));
++    assert_eq!((cat.step(0., spots, &mut rng), cat.at), (0., Some(500.)));
++    let (mut left, mut right, mut rest) = (false, false, 0);
++    for i in 1..6000 {
++        let way = cat.step(i as f64 * 0.033, spots, &mut rng);
++        let x = cat.at.unwrap();
++        assert!((50. ..=500.).contains(&x));
++        left |= way < 0.;
++        right |= way > 0.;
++        if way == 0. {
++            rest += 1;
++            assert!(x <= 150.5 || x >= 399.5, "rests behind the buttons at {x}");
++        }
++    }
++    assert!(left && right && rest > 1000, "{left} {right} {rest}");
++    // A click calls it to the nearest place beside the buttons.
++    for (x, place) in [(90., 90.), (300., 400.), (9000., 500.)] {
++        cat.call(x, spots, 1000.);
++        let mut now = cat.last;
++        while cat.step(now, spots, &mut rng) != 0. {
++            now += 0.033;
++        }
++        assert!((cat.at.unwrap() - place).abs() < 0.6 && !cat.called);
++    }
++    // A narrower window moves it back onto the line.
++    cat.step(300., [(50., 60.), (90., 100.)], &mut rng);
++    assert!(cat.at.unwrap() <= 100.);
++}
 diff --git a/crates/rustify/src/overlay.rs b/crates/rustify/src/overlay.rs
 new file mode 100644
-index 0000000..1b8d5ae
+index 0000000..7c81024
 --- /dev/null
 +++ b/crates/rustify/src/overlay.rs
-@@ -0,0 +1,721 @@
+@@ -0,0 +1,857 @@
 +//! Small always-on-top display of the current song. It never takes focus and
-+//! lets every click through. Windows only.
++//! lets every click through, except while it is being moved. Windows only.
 +#![cfg_attr(not(windows), allow(dead_code))]
 +use super::*;
 +
@@ -2561,6 +3942,25 @@ index 0000000..1b8d5ae
 +    pub content: Content,
 +    /// Top left, top right, bottom left, bottom right.
 +    pub corner: usize,
++    /// Center in pixels of the desktop, instead of a corner.
++    pub place: Option<(i32, i32)>,
++    /// Steps of 25 % above or below 100 %.
++    pub zoom: i32,
++}
++pub const ZOOM_STEPS: std::ops::RangeInclusive<i32> = -1..=4;
++impl Settings {
++    fn scale(&self) -> f32 {
++        1. + 0.25 * self.zoom.clamp(*ZOOM_STEPS.start(), *ZOOM_STEPS.end()) as f32
++    }
++}
++/// Upper left corner of a window around `center` that stays inside `area`,
++/// given as left, top, right and bottom.
++fn settle(center: (i32, i32), size: (i32, i32), area: [i32; 4]) -> (i32, i32) {
++    let fit = |c: i32, size: i32, from: i32, to: i32| (c - size / 2).min(to - size).max(from);
++    (
++        fit(center.0, size.0, area[0], area[2]),
++        fit(center.1, size.1, area[1], area[3]),
++    )
 +}
 +
 +pub enum Note {
@@ -2593,6 +3993,13 @@ index 0000000..1b8d5ae
 +    /// URL of the cover that was asked for, and its pixels once loaded.
 +    cover_url: String,
 +    cover: Option<(u32, Vec<u8>)>,
++    /// Pixels the cover was asked for in.
++    cover_px: u32,
++    /// The mouse can move it, see Settings.
++    pub moving: bool,
++    pressed: bool,
++    /// From its center to the mouse while the button is down.
++    grab: Option<(i32, i32)>,
 +    shown: Option<Shown>,
 +    alpha: f32,
 +    stepped: Option<Instant>,
@@ -2763,10 +4170,12 @@ index 0000000..1b8d5ae
 +    /// false while the main window is hidden.
 +    pub fn desktop(&mut self, ctx: &mut Context, shown: bool) {
 +        self.capture_hotkey(shown && ctx.input.focused);
++        self.overlay.moving &= shown && self.extra.overlay.on && self.route == Route::Settings;
 +        while let Some(action) = hotkeys::next() {
 +            self.hotkey(ctx, action)
 +        }
 +        if !cfg!(test) {
++            self.drag_overlay();
 +            self.sync_overlay()
 +        }
 +        if let Some(next) = self.overlay.next {
@@ -2822,16 +4231,46 @@ index 0000000..1b8d5ae
 +        }
 +        self.overlay.poke()
 +    }
++    fn drag_overlay(&mut self) {
++        let o = &mut self.overlay;
++        let Some(w) = &mut o.window else { return };
++        w.set_solid(o.moving);
++        if !o.moving && o.grab.is_none() {
++            return;
++        }
++        let (mouse, down) = imp::mouse();
++        let down = down && o.moving;
++        match o.grab {
++            None if down && !o.pressed && w.under(mouse) => {
++                let c = w.center();
++                o.grab = Some((mouse.0 - c.0, mouse.1 - c.1))
++            }
++            Some(from) if down => {
++                self.extra.overlay.place = Some(w.settled((mouse.0 - from.0, mouse.1 - from.1)))
++            }
++            Some(_) => {
++                o.grab = None;
++                self.save()
++            }
++            None => {}
++        }
++        self.overlay.pressed = down
++    }
 +    fn sync_overlay(&mut self) {
 +        let now = Instant::now();
 +        let audio = self.audio.clone();
 +        let settings = self.extra.overlay;
-+        let song = audio.now_playing.as_ref();
++        let moving = self.overlay.moving;
++        let sample = Track {
++            title: tr("Overlay").into(),
++            ..Default::default()
++        };
++        let song = audio.now_playing.as_ref().or(moving.then_some(&sample));
 +        if let Some(t) = song.filter(|t| audio.is_playing() && t.uri != self.overlay.track) {
 +            self.overlay.track = t.uri.clone();
 +            self.overlay.poke()
 +        }
-+        let show = visible(&settings, song.is_some(), self.overlay.until, now);
++        let show = moving || visible(&settings, song.is_some(), self.overlay.until, now);
 +        let o = &mut self.overlay;
 +        let dt = o.stepped.replace(now).map_or(0., |t| {
 +            // A long pause between updates must not skip the fade.
@@ -2853,7 +4292,7 @@ index 0000000..1b8d5ae
 +            return;
 +        }
 +        o.next = Some(Duration::from_millis(
-+            if o.alpha != if show { 1. } else { 0. } {
++            if moving || o.alpha != if show { 1. } else { 0. } {
 +                16
 +            } else if audio.is_playing() {
 +                100
@@ -2872,17 +4311,20 @@ index 0000000..1b8d5ae
 +            o.window = imp::Surface::new();
 +            o.shown = None
 +        }
-+        let Some(ppp) = o.window.as_ref().map(imp::Surface::scale) else {
++        if o.window.is_none() {
 +            o.next = None;
 +            return;
-+        };
++        }
++        let ppp = imp::scale(settings.place) * settings.scale();
 +        let small = settings.content == Content::Small;
 +        let url = song.art.pick(300).unwrap_or_default();
-+        if !small && url != o.cover_url {
++        let px = (COVER * ppp).round() as u32;
++        if !small && (url != o.cover_url || px != o.cover_px) {
 +            o.cover_url = url.clone();
++            o.cover_px = px;
 +            o.cover = None;
 +            if !url.is_empty() {
-+                self.jobs.overlay_cover(url, (COVER * ppp).round() as u32)
++                self.jobs.overlay_cover(url, px)
 +            }
 +        }
 +        let mut lyric = Default::default();
@@ -2909,14 +4351,18 @@ index 0000000..1b8d5ae
 +            title: song.title.clone(),
 +            artist: song.artist_names.trim().to_owned(),
 +            playing: audio.is_playing(),
-+            note: o.note.as_ref().map(|n| match n.0 {
++            note: if moving {
++                Some(tr("Drag me with the mouse").into())
++            } else {
++                o.note.as_ref().map(|n| match n.0 {
 +                Note::Text(s) => s.to_owned(),
 +                Note::Volume if volume == 0. => tr("Muted").into(),
 +                Note::Volume => tf(
 +                    "Volume {percent} %",
 +                    &[("percent", &format!("{:.0}", volume * 100.))],
 +                ),
-+            }),
++                })
++            },
 +            progress: if small {
 +                0
 +            } else {
@@ -2947,6 +4393,7 @@ index 0000000..1b8d5ae
 +            Graphics::Gdi::*,
 +            UI::{
 +                HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
++                Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON},
 +                WindowsAndMessaging::*,
 +            },
 +        },
@@ -2961,18 +4408,48 @@ index 0000000..1b8d5ae
 +        pixels: Vec<u8>,
 +        size: (i32, i32),
 +        at: POINT,
++        solid: bool,
 +    }
 +    impl Drop for Surface {
 +        fn drop(&mut self) {
 +            let _ = unsafe { DestroyWindow(self.window) };
 +        }
 +    }
-+    fn monitor() -> HMONITOR {
-+        unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) }
++    /// The display at `place`, or the nearest one; the main display is at 0, 0.
++    fn monitor(place: Option<(i32, i32)>) -> HMONITOR {
++        let (x, y) = place.unwrap_or_default();
++        unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) }
++    }
++    fn work_area(place: Option<(i32, i32)>) -> [i32; 4] {
++        let mut info = MONITORINFO {
++            cbSize: size_of::<MONITORINFO>() as u32,
++            ..Default::default()
++        };
++        let _ = unsafe { GetMonitorInfoW(monitor(place), &mut info) };
++        let r = info.rcWork;
++        [r.left, r.top, r.right, r.bottom]
++    }
++    /// Pixels per point on that display.
++    pub fn scale(place: Option<(i32, i32)>) -> f32 {
++        let (mut x, mut y) = (96, 96);
++        let _ = unsafe { GetDpiForMonitor(monitor(place), MDT_EFFECTIVE_DPI, &mut x, &mut y) };
++        x as f32 / 96.
++    }
++    /// Position of the mouse and whether its main button is down.
++    pub fn mouse() -> ((i32, i32), bool) {
++        let mut at = POINT::default();
++        let down = unsafe {
++            let _ = GetCursorPos(&mut at);
++            let swapped = GetSystemMetrics(SM_SWAPBUTTON) != 0;
++            GetAsyncKeyState(if swapped { VK_RBUTTON } else { VK_LBUTTON }.0 as i32) < 0
++        };
++        ((at.x, at.y), down)
 +    }
 +    impl Surface {
 +        pub fn new() -> Option<Self> {
 +            // The system class "Static" needs no window procedure of our own.
++            // With SS_NOTIFY it takes clicks once WS_EX_TRANSPARENT is gone.
++            const SS_NOTIFY: WINDOW_STYLE = WINDOW_STYLE(0x100);
 +            let window = unsafe {
 +                CreateWindowExW(
 +                    WS_EX_LAYERED
@@ -2982,7 +4459,7 @@ index 0000000..1b8d5ae
 +                        | WS_EX_NOACTIVATE,
 +                    w!("Static"),
 +                    w!("Rustify Overlay"),
-+                    WS_POPUP,
++                    WS_POPUP | SS_NOTIFY,
 +                    0,
 +                    0,
 +                    1,
@@ -3002,13 +4479,32 @@ index 0000000..1b8d5ae
 +                pixels: Vec::new(),
 +                size: (0, 0),
 +                at: POINT::default(),
++                solid: false,
 +            })
 +        }
-+        /// Pixels per point on the main display.
-+        pub fn scale(&self) -> f32 {
-+            let (mut x, mut y) = (96, 96);
-+            let _ = unsafe { GetDpiForMonitor(monitor(), MDT_EFFECTIVE_DPI, &mut x, &mut y) };
-+            x as f32 / 96.
++        /// Takes the mouse instead of letting it through.
++        pub fn set_solid(&mut self, on: bool) {
++            if self.solid == on {
++                return;
++            }
++            self.solid = on;
++            unsafe {
++                let style = GetWindowLongPtrW(self.window, GWL_EXSTYLE);
++                let through = WS_EX_TRANSPARENT.0 as isize;
++                let style = if on { style & !through } else { style | through };
++                SetWindowLongPtrW(self.window, GWL_EXSTYLE, style);
++            }
++        }
++        pub fn under(&self, (x, y): (i32, i32)) -> bool {
++            unsafe { WindowFromPoint(POINT { x, y }) == self.window }
++        }
++        pub fn center(&self) -> (i32, i32) {
++            (self.at.x + self.size.0 / 2, self.at.y + self.size.1 / 2)
++        }
++        /// The center it gets when it is moved to `center`.
++        pub fn settled(&self, center: (i32, i32)) -> (i32, i32) {
++            let (x, y) = settle(center, self.size, work_area(Some(center)));
++            (x + self.size.0 / 2, y + self.size.1 / 2)
 +        }
 +        pub fn hide(&self) {
 +            let _ = unsafe { ShowWindow(self.window, SW_HIDE) };
@@ -3026,24 +4522,24 @@ index 0000000..1b8d5ae
 +            let image = self.cover;
 +            self.pixels = frame(&mut self.canvas, s, image, (w, h), ppp, self.start);
 +            self.size = (w as i32, h as i32);
-+            let mut info = MONITORINFO {
-+                cbSize: size_of::<MONITORINFO>() as u32,
-+                ..Default::default()
++            let area = work_area(s.settings.place);
++            let gap = (16. * ppp) as i32;
++            let (x, y) = match s.settings.place {
++                Some(center) => settle(center, self.size, area),
++                None => (
++                    if s.settings.corner % 2 == 0 {
++                        area[0] + gap
++                    } else {
++                        area[2] - gap - self.size.0
++                    },
++                    if s.settings.corner < 2 {
++                        area[1] + gap
++                    } else {
++                        area[3] - gap - self.size.1
++                    },
++                ),
 +            };
-+            let _ = unsafe { GetMonitorInfoW(monitor(), &mut info) };
-+            let (area, gap) = (info.rcWork, (16. * ppp) as i32);
-+            self.at = POINT {
-+                x: if s.settings.corner % 2 == 0 {
-+                    area.left + gap
-+                } else {
-+                    area.right - gap - self.size.0
-+                },
-+                y: if s.settings.corner < 2 {
-+                    area.top + gap
-+                } else {
-+                    area.bottom - gap - self.size.1
-+                },
-+            };
++            self.at = POINT { x, y };
 +        }
 +        /// Puts the last frame on the screen, above all other windows.
 +        pub fn present(&self, alpha: f32) {
@@ -3164,6 +4660,18 @@ index 0000000..1b8d5ae
 +    }
 +
 +    #[test]
++    fn a_free_place_stays_on_the_display() {
++        let area = [-1920, 0, 0, 1040];
++        assert_eq!(settle((-960, 500), (340, 80), area), (-1130, 460));
++        assert_eq!(settle((-5, 1035), (340, 80), area), (-340, 960));
++        assert_eq!(settle((-1919, -50), (340, 81), area), (-1920, 0));
++        // Settling twice changes nothing, so a drag does not drift.
++        let at = settle((-5, 1035), (341, 81), area);
++        assert_eq!(settle((at.0 + 170, at.1 + 40), (341, 81), area), at);
++        assert_eq!(Settings { zoom: 9, ..Default::default() }.scale(), 2.);
++    }
++
++    #[test]
 +    fn lyric_lines_follow_the_song() {
 +        let line = |start_ms, words: &str| lyrics::LyricLine {
 +            start_ms,
@@ -3248,16 +4756,34 @@ index 0000000..1b8d5ae
 +            cover: false,
 +            lyric: ["The line being sung".into(), "The next line".into()],
 +        };
-+        let ppp = w.scale();
++        let ppp = imp::scale(None);
 +        w.draw(&shown, None, ppp);
 +        w.present(1.);
-+        std::thread::sleep(Duration::from_secs(5));
++        // Clicks go through it, unless it can be moved.
++        let center = w.center();
++        assert!(!w.under(center));
++        w.set_solid(true);
++        assert!(w.under(center));
++        assert_eq!(w.settled(center), center);
++        w.set_solid(false);
++        assert!(!w.under(center));
++        let _ = imp::mouse();
++        std::thread::sleep(Duration::from_secs(2));
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..fa69bea 100644
+index 1e64890..26d85d4 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
+@@ -17,7 +17,7 @@ const SEARCH_FILTERS: &[&str] = &[
+ fn counted(key: &str, n: u64) -> String {
+     tf(key, &[("count", &format_count(n))])
+ }
+-fn song_count(n: u64) -> String {
++pub fn song_count(n: u64) -> String {
+     let key = if n == 1 {
+         "{count} song"
+     } else {
 @@ -86,11 +86,12 @@ impl Desk {
                  self.v.search_list = None;
              }
@@ -3401,7 +4927,19 @@ index 1e64890..fa69bea 100644
                      }
                      if !e.playable {
                          para(
-@@ -734,7 +779,7 @@ impl Desk {
+@@ -636,6 +681,11 @@ impl Desk {
+             }
+             Page::Recent(s) => {
+                 title(ui, tr("Recents"));
++                let labels = [tr("Recents"), tr("Statistics")];
++                ui.add(Segmented::new(&mut self.v.stats_tab, &labels).width(330.));
++                if self.v.stats_tab == 1 {
++                    return self.statistics(ui);
++                }
+                 for (n, item) in s.items.iter().enumerate() {
+                     let a = row(ui, 63.);
+                     if !a.intersects(&ui.clip) {
+@@ -734,7 +784,7 @@ impl Desk {
                  tr("PROFILE"),
                  12.,
                  Weight::Bold,
@@ -3410,7 +4948,7 @@ index 1e64890..fa69bea 100644
              );
              let name = if p.display_name.is_empty() {
                  p.username.as_str()
-@@ -951,7 +996,7 @@ impl Desk {
+@@ -951,7 +1001,7 @@ impl Desk {
              &kind.to_uppercase(),
              12.,
              Weight::Bold,
@@ -3419,7 +4957,7 @@ index 1e64890..fa69bea 100644
          );
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
-@@ -986,6 +1031,7 @@ impl Desk {
+@@ -986,6 +1036,7 @@ impl Desk {
      fn playlist_sort_control(
          &mut self,
          ui: &mut Ui,
@@ -3427,7 +4965,7 @@ index 1e64890..fa69bea 100644
          uri: &str,
          liked: bool,
      ) -> PlaylistSortSetting {
-@@ -1003,7 +1049,6 @@ impl Desk {
+@@ -1003,7 +1054,6 @@ impl Desk {
              .iter()
              .position(|k| *k == current.key)
              .unwrap_or(0);
@@ -3435,7 +4973,7 @@ index 1e64890..fa69bea 100644
          let combo_w = 240.;
          let combo = sub(a, 0., 2., combo_w, 34.);
          let picked = ui.in_rect(("playlist-sort", uri), combo, |ui| {
-@@ -1609,13 +1654,9 @@ impl Desk {
+@@ -1609,13 +1659,9 @@ impl Desk {
          }
          f
      }
@@ -3451,7 +4989,7 @@ index 1e64890..fa69bea 100644
          let on = self.playing(u);
          let busy = self.v.pending_play.as_ref().is_some_and(|r| r.uri() == u);
          let old = ui.opacity;
-@@ -1683,7 +1724,7 @@ impl Desk {
+@@ -1683,7 +1729,7 @@ impl Desk {
              ui,
              r.id,
              sub(a, a.width() - 53., a.height() * 0.5 - 17., 34., 34.),
@@ -3460,7 +4998,7 @@ index 1e64890..fa69bea 100644
              h.max(0.82),
          ) {
              self.choose(ui.ctx, c, true)
-@@ -1885,7 +1926,7 @@ impl Desk {
+@@ -1885,7 +1931,7 @@ impl Desk {
              Weight::Medium,
              MUTED,
          );
@@ -3469,7 +5007,7 @@ index 1e64890..fa69bea 100644
              self.choose(ui.ctx, c, true)
          }
          ui.opacity = opacity;
-@@ -1897,7 +1938,7 @@ impl Desk {
+@@ -1897,7 +1943,7 @@ impl Desk {
          }
      }
  }
@@ -3479,7 +5017,7 @@ index 1e64890..fa69bea 100644
          .ctx
          .input
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..fe38d8c 100644
+index 90428e6..762bd8c 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
 @@ -195,13 +195,15 @@ impl Desk {
@@ -3501,8 +5039,30 @@ index 90428e6..fe38d8c 100644
                      .width(b.width())
                      .tint(WHITE)
                      .track_color(Color::white(0.18)),
-@@ -218,17 +220,17 @@ impl Desk {
+@@ -216,19 +218,39 @@ impl Desk {
+                 self.seek_active((duration as f32 * pos) as u64)
+             }
          }
++        // The thumb travels a little inside the track, see `Slider`.
++        let inset = 18.5 * 0.52 * k;
++        let (from, span) = (b.left() + inset, (b.width() - 2. * inset).max(1.));
++        if r.secondary_clicked && self.remote_target().is_none() {
++            let x = ui.ctx.input.pointer.map_or(from, |p| p.x);
++            let part = ((x - from) / span).clamp(0., 1.);
++            self.popup(ui.ctx, Menu::Timeline((duration as f32 * part) as u64));
++        }
++        let (start, end) = self.loop_marks();
++        let at = |ms: u64| from + span * (ms as f32 / duration as f32).min(1.);
++        let y = b.center().y;
++        if let (Some(start), Some(end)) = (start, end) {
++            let (x, w) = (at(start), at(end) - at(start));
++            let part = rect(x, y - 1.9 * k, w, 3.8 * k);
++            ui.painter().fill(part, 0., accent_color().fade(0.55));
++        }
++        for ms in [start, end].into_iter().flatten() {
++            let mark = Rect::from_center_size(vec2(at(ms), y), vec2(2.5 * k, 13. * k));
++            ui.painter().fill(mark, Corner::Capsule, accent_color());
++        }
          center(
              ui,
 -            sub(a, 0., 0., pad, 32.),
@@ -3523,7 +5083,7 @@ index 90428e6..fe38d8c 100644
              Weight::Medium,
              MUTED,
          )
-@@ -251,18 +253,9 @@ impl Desk {
+@@ -251,18 +273,9 @@ impl Desk {
          self.set_volume_active(volume);
      }
      pub fn volume(&mut self, ui: &mut Ui, a: Rect) {
@@ -3544,7 +5104,7 @@ index 90428e6..fe38d8c 100644
          let (speaker, label) = if v == 0.0 {
              (Icon::VolumeX, tr("Unmute  ·  M"))
          } else if v < 0.5 {
-@@ -270,58 +263,68 @@ impl Desk {
+@@ -270,58 +283,68 @@ impl Desk {
          } else {
              (Icon::Volume, tr("Mute  ·  M"))
          };
@@ -3657,7 +5217,7 @@ index 90428e6..fe38d8c 100644
          }
      }
      fn expand_player(&mut self, now: f64) {
-@@ -339,12 +342,14 @@ impl Desk {
+@@ -339,12 +362,14 @@ impl Desk {
      }
      pub fn bar(&mut self, ui: &mut Ui, a: Rect) {
          let audio = self.audio.clone();
@@ -3676,7 +5236,7 @@ index 90428e6..fe38d8c 100644
          if let Some(t) = &audio.now_playing {
              let old = self.v.bar_old.clone();
              let sign = self.v.bar_sign;
-@@ -407,9 +412,11 @@ impl Desk {
+@@ -407,9 +432,11 @@ impl Desk {
              if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
                  self.expand_player(ui.ctx.time)
              }
@@ -3691,7 +5251,7 @@ index 90428e6..fe38d8c 100644
              let mut secondary = false;
              if sliding {
                  let clip = ui.clip;
-@@ -425,7 +432,7 @@ impl Desk {
+@@ -425,7 +452,7 @@ impl Desk {
                          ui,
                          title.translate(vec2(dx_old, 0.)),
                          &old.title,
@@ -3700,7 +5260,7 @@ index 90428e6..fe38d8c 100644
                          Weight::Semibold,
                          WHITE,
                      );
-@@ -435,7 +442,7 @@ impl Desk {
+@@ -435,7 +462,7 @@ impl Desk {
                      ui,
                      title.translate(vec2(dx_new, 0.)),
                      &t.title,
@@ -3709,7 +5269,7 @@ index 90428e6..fe38d8c 100644
                      Weight::Semibold,
                      WHITE,
                  );
-@@ -446,7 +453,7 @@ impl Desk {
+@@ -446,7 +473,7 @@ impl Desk {
                          ui,
                          ar.translate(vec2(dx_old, 0.)),
                          &old.artist_names,
@@ -3718,7 +5278,7 @@ index 90428e6..fe38d8c 100644
                          Weight::Regular,
                          MUTED,
                      );
-@@ -456,7 +463,7 @@ impl Desk {
+@@ -456,7 +483,7 @@ impl Desk {
                      ui,
                      ar.translate(vec2(dx_new, 0.)),
                      &t.artist_names,
@@ -3727,7 +5287,7 @@ index 90428e6..fe38d8c 100644
                      Weight::Regular,
                      MUTED,
                  );
-@@ -468,9 +475,9 @@ impl Desk {
+@@ -468,9 +495,9 @@ impl Desk {
                      ui,
                      title,
                      &t.title,
@@ -3739,7 +5299,7 @@ index 90428e6..fe38d8c 100644
                  );
                  if r.clicked() {
                      self.expand_player(ui.ctx.time)
-@@ -491,7 +498,7 @@ impl Desk {
+@@ -491,7 +518,7 @@ impl Desk {
                      bar_artists,
                      &t.artists,
                      &t.artist_names,
@@ -3748,7 +5308,7 @@ index 90428e6..fe38d8c 100644
                      Weight::Regular,
                      MUTED,
                      &mut artist_targets,
-@@ -522,7 +529,7 @@ impl Desk {
+@@ -522,7 +549,7 @@ impl Desk {
                  && icon(
                      ui,
                      "fav",
@@ -3757,7 +5317,7 @@ index 90428e6..fe38d8c 100644
                      Icon::Heart,
                      tr("Like"),
                      self.saved(&t.uri),
-@@ -530,25 +537,33 @@ impl Desk {
+@@ -530,25 +557,33 @@ impl Desk {
              {
                  self.like(ui.ctx, t)
              }
@@ -3796,11 +5356,24 @@ index 90428e6..fe38d8c 100644
                  Weight::Regular,
                  MUTED,
              );
-@@ -556,11 +571,11 @@ impl Desk {
+@@ -556,11 +591,24 @@ impl Desk {
                  self.go(Route::item(LIKED))
              }
          }
 -        let y = a.top() + 11.;
++        // A narrow player has no room between the repeat button and the end.
++        if css::active().oneko && !self.extra.no_cat && width > 440. * k {
++            let (left, right) = (edge + 64. * k, edge + width - 64. * k);
++            let gap = 148. * k;
++            // Drawn first, so it runs behind the buttons.
++            self.v.sky.cat(
++                ui,
++                [(left, x - gap), (x + gap, right)],
++                a.top() + 73. * k,
++                audio.is_playing(),
++                !self.extra.calm_cat,
++            );
++        }
 +        let y = a.top() + 11. * k;
          if play(
              ui,
@@ -3810,7 +5383,7 @@ index 90428e6..fe38d8c 100644
              audio.is_playing(),
              audio.audio_loading || self.v.pending_play.is_some(),
          ) {
-@@ -592,7 +607,7 @@ impl Desk {
+@@ -592,7 +640,7 @@ impl Desk {
                      && icon(
                          ui,
                          "skip-dj",
@@ -3819,7 +5392,7 @@ index 90428e6..fe38d8c 100644
                          Icon::Music,
                          tr("Skip speech"),
                          false,
-@@ -602,7 +617,7 @@ impl Desk {
+@@ -602,7 +650,7 @@ impl Desk {
                  }
                  continue;
              }
@@ -3828,7 +5401,7 @@ index 90428e6..fe38d8c 100644
                  match i {
                      Icon::Shuffle => self.toggle_shuffle_active(),
                      Icon::Backward => self.skip(-1),
-@@ -611,16 +626,23 @@ impl Desk {
+@@ -611,16 +659,17 @@ impl Desk {
                  }
              }
          }
@@ -3837,12 +5410,6 @@ index 90428e6..fe38d8c 100644
 -        let start = x + width * 0.5 + 5.;
 -        let step = if small { 32. } else { 37. };
 +        self.progress(ui, rect(edge, a.top() + 55. * k, width, 32. * k));
-+        // A narrow player has no room between the repeat button and the end.
-+        if css::active().oneko && width > 440. * k {
-+            self.v
-+                .sky
-+                .cat(ui, vec2(edge + width - 72. * k, a.top() + 70. * k));
-+        }
 +        let right = a.right() - 14. * k;
 +        let start = x + width * 0.5 + 5. * k;
 +        let step = k * if small { 32. } else { 37. };
@@ -3860,7 +5427,7 @@ index 90428e6..fe38d8c 100644
          for (i, s, on) in [
              (
                  Icon::TrackDetails,
-@@ -647,6 +669,10 @@ impl Desk {
+@@ -647,6 +696,10 @@ impl Desk {
              if i == Icon::TrackDetails && small {
                  continue;
              }
@@ -3871,7 +5438,7 @@ index 90428e6..fe38d8c 100644
              let b = rect(xx, a.center().y - step * 0.5, step, step);
              if icon(ui, s, b, i, s, on) {
                  match i {
-@@ -686,7 +712,7 @@ impl Desk {
+@@ -686,7 +739,7 @@ impl Desk {
                  label,
                  13.5,
                  Weight::Semibold,
@@ -3880,7 +5447,7 @@ index 90428e6..fe38d8c 100644
              );
              if clear
                  && self.remote_target().is_none()
-@@ -800,8 +826,9 @@ impl Desk {
+@@ -800,8 +853,9 @@ impl Desk {
              .presence(pane_t)
              .order(Order::Window)
              .padding(17.)
@@ -3891,7 +5458,7 @@ index 90428e6..fe38d8c 100644
                  ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                  let b = row(ui, 40.);
                  if pane == Pane::Queue {
-@@ -880,7 +907,7 @@ impl Desk {
+@@ -880,7 +934,7 @@ impl Desk {
                              tr("NOW PLAYING"),
                              10.5,
                              Weight::Bold,
@@ -3901,7 +5468,7 @@ index 90428e6..fe38d8c 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..2aa36c9 100644
+index 42ec3c9..b29694e 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -3918,6 +5485,15 @@ index 42ec3c9..2aa36c9 100644
  fn restore_for_account(saved: &str, current: &str) -> bool {
      saved.is_empty() || current.is_empty() || saved.eq_ignore_ascii_case(current)
  }
+@@ -43,7 +50,7 @@ fn merge_search_history(
+     out
+ }
+ 
+-fn now_ms() -> u64 {
++pub fn now_ms() -> u64 {
+     std::time::SystemTime::now()
+         .duration_since(std::time::UNIX_EPOCH)
+         .unwrap_or_default()
 @@ -168,6 +175,7 @@ impl Desk {
              .and_then(|x| serde_json::from_slice(&x).ok())
              .unwrap_or_else(|| Extras {
@@ -3926,11 +5502,12 @@ index 42ec3c9..2aa36c9 100644
                  ..Default::default()
              });
          let language_first = extra.language.is_none();
-@@ -252,9 +260,12 @@ impl Desk {
+@@ -252,9 +260,13 @@ impl Desk {
              movie: Default::default(),
              updater: Default::default(),
              news: updater::News::startup(),
 +            overlay: Default::default(),
++            listener: Default::default(),
              v: View::default(),
          };
          d.v.connect = d.connect.snapshot();
@@ -3939,7 +5516,13 @@ index 42ec3c9..2aa36c9 100644
          if language_first || discord_migrated || new_id || search_history_migrated {
              d.save();
          }
-@@ -443,6 +454,8 @@ impl Desk {
+@@ -438,11 +450,14 @@ impl Desk {
+         // Signing out stops playback but keeps the listening position for the
+         // same account, just like closing and reopening the app.
+         self.save();
++        self.stop_counting();
+         self.connect.close();
+         self.player.stop();
          if let Some(p) = self.presence.take() {
              p.clear()
          }
@@ -3948,7 +5531,7 @@ index 42ec3c9..2aa36c9 100644
          self.movie.clear(ctx);
          self.art.clear(ctx);
          self.extra.history.clear();
-@@ -495,6 +508,8 @@ impl Desk {
+@@ -495,6 +510,8 @@ impl Desk {
          self.v.video = 0;
          self.v.search_at = None;
          self.v.filter = 0;
@@ -3957,7 +5540,49 @@ index 42ec3c9..2aa36c9 100644
          self.v.query = if let Route::Search(q) = &r {
              q.clone()
          } else {
-@@ -1320,6 +1335,63 @@ impl Desk {
+@@ -788,6 +805,41 @@ impl Desk {
+             self.player.send(PlayerCommand::SetPaused(true));
+         }
+     }
++    /// Start and end of the repeated part of the current song, as far as set.
++    pub fn loop_marks(&self) -> (Option<u64>, Option<u64>) {
++        if let Some((from, to)) = self.audio.loop_ms {
++            return (Some(from), Some(to));
++        }
++        let uri = self.audio.now_playing.as_ref().map(|t| &t.uri);
++        let from = self.v.loop_from.as_ref().filter(|l| Some(&l.0) == uri);
++        (from.map(|l| l.1), None)
++    }
++    pub fn loop_start(&mut self, ctx: &mut Context, ms: u64) {
++        let Some(t) = &self.audio.now_playing else { return };
++        self.v.loop_from = Some((t.uri.clone(), ms));
++        let to = self.audio.loop_ms.map(|l| l.1).filter(|to| *to >= ms + 1000);
++        self.player.send(PlayerCommand::SetLoop(to.map(|to| (ms, to))));
++        let text = tf("Loop starts at {time}", &[("time", &format_ms(ms))]);
++        ctx.toast(Some(Icon::Repeat), &text)
++    }
++    pub fn loop_end(&mut self, ctx: &mut Context, ms: u64) {
++        let from = self.loop_marks().0.unwrap_or(0);
++        if ms < from + 1000 {
++            return ctx.toast(Some(Icon::Info), tr("The end must be after the start"));
++        }
++        self.v.loop_from = None;
++        self.player.send(PlayerCommand::SetLoop(Some((from, ms))));
++        let text = tf(
++            "Loop from {from} to {to}",
++            &[("from", &format_ms(from)), ("to", &format_ms(ms))],
++        );
++        ctx.toast(Some(Icon::Repeat), &text)
++    }
++    pub fn loop_clear(&mut self, ctx: &mut Context) {
++        self.v.loop_from = None;
++        self.player.send(PlayerCommand::SetLoop(None));
++        ctx.toast(Some(Icon::Repeat), tr("Loop off"))
++    }
+     pub fn seek_active(&mut self, ms: u64) {
+         if let Some(id) = self.remote_target().map(str::to_owned) {
+             self.connect.seek(&id, ms);
+@@ -1320,6 +1372,63 @@ impl Desk {
          if self.v.loading_since.is_none() && self.loading.contains_key(&self.route) {
              self.v.loading_since = Some(ctx.time);
          }
@@ -4021,7 +5646,7 @@ index 42ec3c9..2aa36c9 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1408,9 @@ impl Desk {
+@@ -1336,14 +1445,19 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -4031,15 +5656,24 @@ index 42ec3c9..2aa36c9 100644
 -            Quality::Low
 -        } else {
 -            Quality::Reduced
--        };
++        self.count_listening();
++        // The sleep timer needs the real end of the song.
++        let secs = match self.v.sleep {
++            Some(SleepTimer::EndOfTrack { .. }) => 0,
++            _ => self.extra.crossfade,
+         };
 -        ctx.theme.reduce_motion = self.extra.reduce;
++        if secs != self.v.crossfade {
++            self.v.crossfade = secs;
++            self.player.send(PlayerCommand::SetCrossfade(secs * 1000))
++        }
 +    }
 +    /// Takes in finished background work.
 +    pub fn receive(&mut self, ctx: &mut Context) {
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1578,7 @@ impl Desk {
+@@ -1511,6 +1625,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -4047,7 +5681,22 @@ index 42ec3c9..2aa36c9 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1626,48 +1694,6 @@ impl Desk {
+@@ -1601,6 +1716,14 @@ impl Desk {
+                         }
+                     }
+                 }
++                Event::Containing(uri, list) => {
++                    if let Some(menus::Submenu::Pick(pick)) = self.v.submenu.as_mut() {
++                        if pick.track.uri == uri {
++                            pick.contains.extend(list);
++                            ctx.request_repaint()
++                        }
++                    }
++                }
+                 Event::Credits(uri, result) => {
+                     if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
+                         match result {
+@@ -1626,48 +1749,6 @@ impl Desk {
                  }
              }
          }
@@ -4096,7 +5745,7 @@ index 42ec3c9..2aa36c9 100644
      }
      fn sync_canvas(&mut self, ctx: &mut Context) {
          let uri = self
-@@ -1732,6 +1758,10 @@ impl Desk {
+@@ -1732,6 +1813,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -4143,7 +5792,7 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..d915f82 100644
+index 384c3de..8741c82 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -78,6 +78,17 @@ impl Desk {
@@ -4164,7 +5813,19 @@ index 384c3de..d915f82 100644
          if self.v.editing {
              return;
          }
-@@ -118,7 +129,21 @@ impl Desk {
+@@ -114,11 +125,33 @@ impl Desk {
+         if command(ctx, Key::Down) {
+             self.set_volume_active((self.audio.volume - 0.05).max(0.))
+         }
++        if ctx.input.take_key(Key::Char('a')) && self.remote_target().is_none() {
++            let now = self.audio.position_ms;
++            match self.loop_marks() {
++                (None, _) => self.loop_start(ctx, now),
++                (_, None) => self.loop_end(ctx, now),
++                _ => self.loop_clear(ctx),
++            }
++        }
+         if ctx.input.take_key(Key::Char('m')) {
              self.mute()
          }
      }
@@ -4186,15 +5847,16 @@ index 384c3de..d915f82 100644
          self.v.right_targets.clear();
          let show_news = self.news.as_ref().is_some_and(|news| {
              news.visible()
-@@ -147,6 +172,18 @@ impl Desk {
+@@ -147,6 +180,19 @@ impl Desk {
              .now_playing
              .as_ref()
              .and_then(|t| t.color.or_else(|| self.art.color(&t.art)));
++        css::set_theme(self.extra.color_theme);
 +        css::set_cover_tint([0.; 3]);
 +        let base = accent_color();
 +        let goal = color
 +            .filter(|_| !self.extra.no_cover_colors)
-+            .map_or(base, css::cover_accent);
++            .map_or(base, |c| css::cover_accent(c, self.extra.cover_strength.unwrap_or(1.)));
 +        let shift = [goal.r - base.r, goal.g - base.g, goal.b - base.b];
 +        let mut i = 0;
 +        css::set_cover_tint(shift.map(|d| {
@@ -4205,11 +5867,13 @@ index 384c3de..d915f82 100644
          let hint = p.as_deref().and_then(Page::color);
          let wall = self
              .audio
-@@ -173,20 +210,29 @@ impl Desk {
+@@ -173,20 +219,31 @@ impl Desk {
              g,
              hint.or(color).unwrap_or(0x9a60ac),
          );
 +        let audible = self.remote_target().is_none() && self.audio.is_playing();
++        self.v.sky.weather = self.extra.weather.today(session::now_ms());
++        self.v.sky.amount = self.extra.weather_strength.unwrap_or(1.);
 +        self.v.sky.show(
 +            ctx,
 +            g,
@@ -4238,7 +5902,7 @@ index 384c3de..d915f82 100644
          let side = rect(16., top, sw, bar.top() - top - 14.);
          let left = side.right() + 24.;
          let main = rect(left, top + 59., w - left - 26., h - top - 59.);
-@@ -315,9 +361,22 @@ impl Desk {
+@@ -315,9 +372,22 @@ impl Desk {
          };
          let lang_alpha = lang_ease.unwrap_or(1.);
          let lang_slide = lang_ease.map_or(0., |e| 8. * (1. - e));
@@ -4261,7 +5925,7 @@ index 384c3de..d915f82 100644
                  ui.clip = clip;
                  if let Some((_, _, inn, _)) = slide {
                      if old_a > 0.001 {
-@@ -382,8 +441,9 @@ impl Desk {
+@@ -382,8 +452,9 @@ impl Desk {
              Panel::new("sidebar", side)
                  .presence(chrome)
                  .padding(11.)
@@ -4272,7 +5936,7 @@ index 384c3de..d915f82 100644
                      let opacity = ui.opacity;
                      ui.opacity = opacity * lang_alpha;
                      self.side(ui, narrow);
-@@ -403,13 +463,15 @@ impl Desk {
+@@ -403,13 +474,15 @@ impl Desk {
          self.search_history(ctx, bar.top());
          Panel::new("player", bar)
              .padding(0.)
@@ -4289,7 +5953,7 @@ index 384c3de..d915f82 100644
          self.dj_panel(ctx);
          self.menu(ctx);
          self.credits_modal(ctx);
-@@ -424,6 +486,50 @@ impl Desk {
+@@ -424,6 +497,50 @@ impl Desk {
          }
          self.dj_dismiss(ctx);
      }
@@ -4340,7 +6004,7 @@ index 384c3de..d915f82 100644
      fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
          let mut allowed = self.v.search_history_open
              && !self.v.expanded
-@@ -877,14 +983,37 @@ impl Desk {
+@@ -877,14 +994,37 @@ impl Desk {
          ui.painter()
              .fill(rect(x + 7., y, w - 14., 1.), 0., Color::white(0.1));
          if !narrow {
@@ -4381,7 +6045,7 @@ index 384c3de..d915f82 100644
          }
          if icon(
              ui,
-@@ -896,12 +1025,22 @@ impl Desk {
+@@ -896,12 +1036,22 @@ impl Desk {
          ) {
              self.popup(ui.ctx, Menu::Create)
          }
@@ -4406,7 +6070,7 @@ index 384c3de..d915f82 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
-@@ -1018,3 +1157,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+@@ -1018,3 +1168,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
      }
      r.clicked()
  }
@@ -4472,7 +6136,7 @@ index 384c3de..d915f82 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..c65df01 100644
+index 1e2bf12..e721ce8 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -4483,7 +6147,132 @@ index 1e2bf12..c65df01 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let save = |h: &Headless, name: &str| {
-@@ -687,3 +688,326 @@ async fn live_search_scroll() {
+@@ -298,6 +299,124 @@ async fn live_memory_navigation() {
+     tokio::time::sleep(Duration::from_secs(2)).await;
+ }
+ 
++/// Plays silent files with volume 0. Run it with LOCALAPPDATA set to a test folder.
++#[test]
++#[ignore = "requires an audio output and writes to the data folder"]
++fn crossfade_and_loop() {
++    let dir = user_data::data_dir().join("wav");
++    std::fs::create_dir_all(&dir).unwrap();
++    for n in 0..3 {
++        // Six seconds of 16-bit mono silence.
++        let size = 6 * 44_100 * 2u32;
++        let mut wav = b"RIFF".to_vec();
++        wav.extend((36 + size).to_le_bytes());
++        wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
++        wav.extend(44_100u32.to_le_bytes());
++        wav.extend(88_200u32.to_le_bytes());
++        wav.extend(b"\x02\0\x10\0data");
++        wav.extend(size.to_le_bytes());
++        wav.resize(44 + size as usize, 0);
++        std::fs::write(dir.join(format!("Test - Song {n}.wav")), wav).unwrap();
++    }
++    let songs: Vec<Track> = local_files::scan_and_register(std::slice::from_ref(&dir))
++        .unwrap()
++        .iter()
++        .map(|f| f.as_track())
++        .collect();
++    assert_eq!(songs.len(), 3);
++    let rt = tokio::runtime::Runtime::new().unwrap();
++    let session = rt.block_on(AuthSession::from_default()).ok().unwrap();
++    let player = Player::spawn_with(session, AudioCache::new(dir.join("cache"), 1 << 20));
++    player.set_volume(0.);
++    let wait = |ms| std::thread::sleep(Duration::from_millis(ms));
++    // Position at which the player left the song.
++    let leave = |uri: &str| {
++        let until = Instant::now() + Duration::from_secs(9);
++        let mut last = 0;
++        loop {
++            let s = player.snapshot();
++            assert!(s.error.is_none() && Instant::now() < until, "{:?}", s.error);
++            match &s.now_playing {
++                Some(t) if t.uri == uri => last = last.max(s.position_ms),
++                Some(_) => return last,
++                None => {}
++            }
++            wait(10);
++        }
++    };
++    let start = |n| {
++        player.play_context("Test".into(), "rustify:files".into(), songs.clone(), n);
++        wait(500);
++        player.seek_ms(3000);
++    };
++    // Without a fade it plays to the end, with one it leaves earlier.
++    start(0);
++    assert!(leave(&songs[0].uri) > 5700);
++    player.send(PlayerCommand::SetCrossfade(2000));
++    start(0);
++    let serial = player.snapshot().finished_serial;
++    let left = leave(&songs[0].uri);
++    assert!((3900..4200).contains(&left), "{left}");
++    wait(700);
++    let s = player.snapshot();
++    assert_eq!((s.finished_serial, s.context_index), (serial + 1, 1));
++    assert!(s.is_playing() && (300..1000).contains(&s.position_ms), "{}", s.position_ms);
++    // Pausing in the middle of the fade holds the new song.
++    player.toggle_pause();
++    wait(400);
++    let held = player.snapshot().position_ms;
++    wait(300);
++    assert_eq!(player.snapshot().position_ms, held);
++    player.toggle_pause();
++    wait(300);
++    assert!(player.snapshot().position_ms > held);
++    // Skipping in the middle of the next fade, and repeating one song.
++    player.seek_ms(4100);
++    leave(&songs[1].uri);
++    player.previous();
++    // Opening the output can take a while on a busy computer.
++    let until = Instant::now() + Duration::from_secs(4);
++    while player.snapshot().context_index != 1 {
++        assert!(Instant::now() < until);
++        wait(10);
++    }
++    wait(500);
++    assert_eq!(player.snapshot().context_index, 1);
++    player.set_repeat(RepeatMode::Track);
++    player.seek_ms(4500);
++    wait(1000);
++    let s = player.snapshot();
++    assert!(s.context_index == 1 && s.position_ms > 5000, "{}", s.position_ms);
++    player.set_repeat(RepeatMode::Off);
++    // A part repeats, also up to the very end, until a jump leaves it.
++    for (from, to) in [(1000, 2200), (4500, 6000)] {
++        player.send(PlayerCommand::SetLoop(Some((from, to))));
++        player.seek_ms(from);
++        wait(200);
++        let (mut last, mut rounds) = (from, 0);
++        for _ in 0..300 {
++            let pos = player.snapshot().position_ms;
++            assert!((from..to + 90).contains(&pos), "{pos}");
++            rounds += (pos + 500 < last) as u32;
++            last = pos;
++            wait(10);
++        }
++        assert!(rounds >= 2, "{rounds}");
++    }
++    player.send(PlayerCommand::SetLoop(Some((1000, 2200))));
++    player.seek_ms(3000);
++    wait(300);
++    let s = player.snapshot();
++    assert!(s.loop_ms.is_none() && s.position_ms > 3000);
++    // The next song starts without the part.
++    player.send(PlayerCommand::SetLoop(Some((1000, 5000))));
++    player.next();
++    wait(400);
++    assert!(player.snapshot().loop_ms.is_none());
++    player.stop();
++    wait(200);
++}
++
+ #[test]
+ #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
+ fn memory_playback() {
+@@ -687,3 +806,391 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -4709,6 +6498,19 @@ index 1e2bf12..c65df01 100644
 +    }
 +    host.settle(&mut app, 1.);
 +    save(&host, "settings.png");
++    app.0.extra.overlay.on = true;
++    app.0.extra.overlay.place = Some((500, 500));
++    for n in 0..9 {
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
++        host.settle(&mut app, 0.5);
++        if n > 2 {
++            save(&host, &format!("settings-{n}.png"));
++        }
++    }
++    app.0.extra.overlay = Default::default();
++    for _ in 0..9 {
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., 170.))]);
++    }
 +    for _ in 0..9 {
 +        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
 +    }
@@ -4770,12 +6572,16 @@ index 1e2bf12..c65df01 100644
 +    };
 +    app.0.go(Route::item("spotify:playlist:demo"));
 +    let (hue, saturation, _) = accent(&mut app, &mut host);
-+    let goal = css::cover_accent(0x7a5cff).to_hsv();
++    let goal = css::cover_accent(0x7a5cff, 1.).to_hsv();
 +    assert!((hue - goal.0).abs() < 0.02 && saturation > 0.3, "{hue} {saturation}");
 +    save(&host, "cover-colors.png");
 +    // The picker opens above its button and Escape closes it at once.
 +    click(&mut host, &mut app, 365., 783.);
-+    assert!(app.0.v.submenu.is_some(), "no playlist picker");
++    let Some(menus::Submenu::Pick(pick)) = app.0.v.submenu.as_mut() else {
++        panic!("no playlist picker")
++    };
++    pick.contains.insert("spotify:playlist:demo3".into());
++    host.settle(&mut app, 0.2);
 +    save(&host, "picker.png");
 +    host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
 +    host.settle(&mut app, 1.);
@@ -4787,6 +6593,54 @@ index 1e2bf12..c65df01 100644
 +    assert!(accent(&mut app, &mut host).1 < 0.02);
 +    save(&host, "cover-colors-off.png");
 +    app.0.extra.no_cover_colors = false;
++    // Snow, a cat on its way and the statistics.
++    app.0.extra.weather = Weather::Snow;
++    app.0.extra.cover_strength = Some(1.6);
++    app.0.pages.insert(Route::Recents(0), Arc::new(Page::Recent(Default::default())));
++    app.0.go(Route::Recents(0));
++    app.0.v.stats_tab = 1;
++    app.0.v.stats = Some(stats::demo());
++    host.settle(&mut app, 3.);
++    save(&host, "statistics.png");
++    assert!(accent_color().to_hsv().1 > 0.55);
++    app.0.v.stats = Some(Default::default());
++    host.settle(&mut app, 0.5);
++    save(&host, "statistics-empty.png");
++    app.0.v.stats_tab = 0;
++    app.0.go(Route::item("spotify:playlist:demo"));
++    for weather in [Weather::Rain, Weather::Fog, Weather::Aurora] {
++        app.0.extra.weather = weather;
++        host.settle(&mut app, 2.);
++        save(&host, &format!("weather-{weather:?}.png"));
++    }
++    app.0.extra.weather = Weather::Clear;
++    app.0.extra.no_cover_colors = true;
++    for (i, (name, _)) in css::THEMES.iter().enumerate() {
++        app.0.extra.color_theme = i + 1;
++        host.settle(&mut app, 2.);
++        save(&host, &format!("theme-{name}.png"));
++    }
++    app.0.extra.color_theme = 0;
++    app.0.extra.no_cover_colors = false;
++    // A right click on the timeline offers to repeat a part from there.
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(700., 807.))]);
++    host.step(&mut app, 0.02, &[E::SecondaryDown]);
++    host.settle(&mut app, 1.);
++    assert!(matches!(app.0.v.menu, Some(menus::Menu::Timeline(110_000..=125_000))));
++    save(&host, "loop-menu.png");
++    host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
++    host.settle(&mut app, 1.);
++    Arc::make_mut(&mut app.0.audio).loop_ms = Some((60_000, 120_000));
++    host.settle(&mut app, 0.2);
++    save(&host, "loop.png");
++    Arc::make_mut(&mut app.0.audio).loop_ms = None;
++    app.0.go(Route::Recents(0));
++    app.0.extra.weather = Weather::Clear;
++    app.0.extra.cover_strength = None;
++    app.0.extra.no_cat = true;
++    host.settle(&mut app, 0.5);
++    save(&host, "no-cat.png");
++    app.0.extra.no_cat = false;
 +    // Type into the playlist search and play a match: the whole list plays on.
 +    app.0.go(Route::item("spotify:playlist:demo"));
 +    host.settle(&mut app, 1.);
@@ -4940,6 +6794,329 @@ index 01a0099..9ca627b 100644
                              );
                              if spin > 0.01 {
                                  spinner(ui, vec2(b.right() - 28., b.center().y), 0.9 * spin);
+diff --git a/crates/rustify/src/stats.rs b/crates/rustify/src/stats.rs
+new file mode 100644
+index 0000000..2049888
+--- /dev/null
++++ b/crates/rustify/src/stats.rs
+@@ -0,0 +1,317 @@
++//! Most played songs and artists. The list of plays stays in a file on this
++//! computer and starts with the first version that has this page.
++use super::{session::now_ms, *};
++use std::io::Write;
++
++/// A song counts after this time, a short one after half of it.
++const COUNTS: u64 = 30_000;
++const TOP: usize = 10;
++
++#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
++pub struct Heard {
++    /// Unix time in seconds at the end.
++    at: i64,
++    /// Time it was audible.
++    ms: u64,
++    uri: String,
++    title: String,
++    artists: Vec<ArtistRef>,
++    artist_names: String,
++    art: ImageSet,
++}
++
++/// Measures how long the current song has been audible.
++#[derive(Default)]
++pub struct Listener {
++    /// The song, its length and the serial that changes when it repeats.
++    song: Option<(Heard, u64, u64)>,
++    tick: Option<Instant>,
++    playing: bool,
++}
++impl Listener {
++    /// Returns the previous song once another one starts, if it counts.
++    pub fn observe(&mut self, s: &PlayerState, now: Instant, unix: i64) -> Option<Heard> {
++        let last = self.tick.replace(now);
++        if let (Some((song, ..)), Some(last), true) = (&mut self.song, last, self.playing) {
++            // Longer gaps mean that the computer slept.
++            song.ms += now.duration_since(last).min(Duration::from_secs(10)).as_millis() as u64;
++        }
++        self.playing = s.is_playing() && !s.audio_loading;
++        let track = s.now_playing.as_ref().filter(|t| {
++            t.narration.is_none()
++                && (t.uri.starts_with("spotify:track:") || local_files::is_local_uri(&t.uri))
++        });
++        let same = match (&self.song, track) {
++            (Some((song, _, serial)), Some(t)) => {
++                song.uri == t.uri && *serial == s.finished_serial
++            }
++            (None, None) => true,
++            _ => false,
++        };
++        if same {
++            return None;
++        }
++        let before = self.finish(unix);
++        self.song = track.map(|t| {
++            let art = t.art.pick(300).map(|url| ImageSource { url, width: None, height: None });
++            let song = Heard {
++                at: 0,
++                ms: 0,
++                uri: t.uri.clone(),
++                title: t.title.clone(),
++                artists: t.artists.clone(),
++                artist_names: t.artist_names.clone(),
++                art: ImageSet { sources: art.into_iter().collect() },
++            };
++            (song, t.duration_ms, s.finished_serial)
++        });
++        before
++    }
++    pub fn finish(&mut self, unix: i64) -> Option<Heard> {
++        let (mut song, length, _) = self.song.take()?;
++        song.at = unix;
++        (song.ms >= COUNTS || length > 0 && song.ms * 2 >= length).then_some(song)
++    }
++}
++
++fn append(path: &std::path::Path, song: &Heard) -> std::io::Result<()> {
++    let mut line = serde_json::to_string(song)?;
++    line.push('\n');
++    std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open(path)?
++        .write_all(line.as_bytes())
++}
++/// Skips lines that were cut off, for example by a crash.
++fn read(path: &std::path::Path) -> Vec<Heard> {
++    let text = std::fs::read(path).unwrap_or_default();
++    text.split(|b| *b == b'\n')
++        .filter_map(|line| serde_json::from_slice(line).ok())
++        .collect()
++}
++fn path() -> PathBuf {
++    user_data::data_dir().join("listening.jsonl")
++}
++
++#[derive(Clone, Debug, Default)]
++struct Entry {
++    uri: String,
++    name: String,
++    detail: String,
++    art: ImageSet,
++    plays: u64,
++    ms: u64,
++}
++#[derive(Clone, Debug, Default)]
++pub struct Summary {
++    songs: Vec<Entry>,
++    artists: Vec<Entry>,
++    plays: u64,
++    ms: u64,
++}
++fn summary(list: &[Heard], since: i64) -> Summary {
++    let mut out = Summary::default();
++    let mut songs: HashMap<(String, String), Entry> = HashMap::new();
++    let mut artists: HashMap<String, Entry> = HashMap::new();
++    for h in list.iter().filter(|h| h.at >= since) {
++        out.plays += 1;
++        out.ms += h.ms;
++        let add = |e: &mut Entry, uri: &str, name: &str, detail: &str| {
++            if e.plays == 0 {
++                (e.uri, e.name, e.detail) = (uri.into(), name.into(), detail.into());
++                e.art = h.art.clone();
++            }
++            e.plays += 1;
++            e.ms += h.ms;
++        };
++        let key = (h.title.to_lowercase(), h.artist_names.to_lowercase());
++        add(songs.entry(key).or_default(), &h.uri, &h.title, &h.artist_names);
++        if h.artists.is_empty() && !h.artist_names.is_empty() {
++            add(artists.entry(h.artist_names.to_lowercase()).or_default(), "", &h.artist_names, "");
++        }
++        for a in &h.artists {
++            add(artists.entry(a.name.to_lowercase()).or_default(), &a.uri, &a.name, "");
++        }
++    }
++    let top = |map: Vec<Entry>| {
++        let mut list = map;
++        list.sort_by(|a, b| (b.plays, b.ms, &a.name).cmp(&(a.plays, a.ms, &b.name)));
++        list.truncate(TOP);
++        list
++    };
++    out.songs = top(songs.into_values().collect());
++    out.artists = top(artists.into_values().collect());
++    out
++}
++
++impl Desk {
++    /// Counts what plays on this computer, also while the window is hidden.
++    pub fn count_listening(&mut self) {
++        let done = self.listener.observe(&self.local, Instant::now(), now_ms() as i64 / 1000);
++        self.record(done)
++    }
++    pub fn stop_counting(&mut self) {
++        let done = self.listener.finish(now_ms() as i64 / 1000);
++        self.record(done)
++    }
++    fn record(&mut self, song: Option<Heard>) {
++        if let Some(song) = song.filter(|_| !cfg!(test)) {
++            let _ = append(&path(), &song);
++            self.v.stats = None
++        }
++    }
++    pub fn statistics(&mut self, ui: &mut Ui) {
++        let mut period = self.v.stats_period;
++        let labels = [tr("7 days"), tr("30 days"), tr("All time")];
++        if ui.add(Segmented::new(&mut period, &labels).width(330.)).changed() {
++            self.v.stats_period = period;
++            self.v.stats = None
++        }
++        // shortcut: reads the whole file here, move it to a worker once that takes noticeable time.
++        let s = self.v.stats.get_or_insert_with(|| {
++            let days = [7, 30][..].get(period).copied();
++            let since = days.map_or(0, |d: i64| now_ms() as i64 / 1000 - d * 86_400);
++            summary(&read(&path()), since)
++        });
++        let s = s.clone();
++        if s.plays == 0 {
++            return empty(
++                ui,
++                Icon::Clock,
++                tr("Nothing counted yet"),
++                tr("Songs count after 30 seconds on this computer."),
++            );
++        }
++        para(
++            ui,
++            &format!("{}   ·   {}", pages::song_count(s.plays), format_duration_long(s.ms)),
++        );
++        heading(ui, tr("Most played songs"));
++        self.ranking(ui, "songs", &s.songs, false);
++        heading(ui, tr("Most played artists"));
++        self.ranking(ui, "artists", &s.artists, true);
++        para(ui, tr("The statistics stay on this computer."))
++    }
++    fn ranking(&mut self, ui: &mut Ui, key: &str, list: &[Entry], round: bool) {
++        for (n, e) in list.iter().enumerate() {
++            let a = row(ui, 63.);
++            if !a.intersects(&ui.clip) {
++                continue;
++            }
++            let link = e.uri.starts_with("spotify:");
++            let (r, h) = hit(ui, (key, n), a, &e.name);
++            if link {
++                ui.painter().fill(a, 14., Color::white(0.08 * h));
++            }
++            let place = (n + 1).to_string();
++            center(ui, sub(a, 0., 0., 40., 63.), &place, 16., Weight::Bold, MUTED);
++            self.cover(ui, sub(a, 46., 6., 51., 51.), &e.art, round, Icon::Music);
++            let w = a.width() - 300.;
++            let y = if e.detail.is_empty() { 17. } else { 4. };
++            text(ui, sub(a, 112., y, w, 28.), &e.name, 16., Weight::Semibold, WHITE);
++            text(ui, sub(a, 112., 32., w, 22.), &e.detail, 14., Weight::Regular, MUTED);
++            let plays = format!("{} ×", e.plays);
++            let right = a.width() - 170.;
++            center(ui, sub(a, right, 0., 60., 63.), &plays, 16., Weight::Bold, accent_color());
++            let time = format_duration_long(e.ms);
++            center(ui, sub(a, right + 66., 0., 96., 63.), &time, 13., Weight::Medium, MUTED);
++            if link && r.clicked() {
++                self.open(ui.ctx, &e.uri)
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++pub fn demo() -> Summary {
++    let song = |n: i64| Heard {
++        at: 0,
++        ms: 200_000,
++        uri: format!("spotify:track:demo{n}"),
++        title: format!("Demo Song {n}"),
++        artists: vec![ArtistRef { uri: format!("spotify:artist:{}", n % 3), name: format!("Demo Artist {}", n % 3) }],
++        artist_names: format!("Demo Artist {}", n % 3),
++        art: ImageSet::default(),
++    };
++    let list: Vec<Heard> = (1..=12).flat_map(|n| vec![song(n); 13 - n as usize]).collect();
++    summary(&list, 0)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn state(uri: &str, playing: bool, serial: u64) -> PlayerState {
++        PlayerState {
++            now_playing: Some(Track {
++                uri: uri.into(),
++                title: uri.into(),
++                artist_names: "A".into(),
++                duration_ms: 200_000,
++                ..Default::default()
++            }),
++            playing,
++            finished_serial: serial,
++            ..Default::default()
++        }
++    }
++
++    #[test]
++    fn only_audible_time_counts() {
++        let start = Instant::now();
++        let at = |s: u64| start + Duration::from_secs(s);
++        let mut l = Listener::default();
++        let a = state("spotify:track:a", true, 0);
++        assert!(l.observe(&a, at(0), 0).is_none());
++        for s in 1..=20 {
++            assert!(l.observe(&a, at(s), 0).is_none());
++        }
++        // A pause and a sleeping computer add (almost) nothing.
++        l.observe(&state("spotify:track:a", false, 0), at(21), 0);
++        l.observe(&a, at(500), 0);
++        l.observe(&a, at(5000), 0);
++        let done = l.observe(&state("spotify:track:b", true, 0), at(5001), 77).unwrap();
++        assert_eq!((done.ms, done.at, done.uri.as_str()), (32_000, 77, "spotify:track:a"));
++        // Skipped after a moment.
++        assert!(l.observe(&a, at(5005), 0).is_none());
++        // On repeat the serial changes, and each round counts.
++        for s in 5006..5050 {
++            assert!(l.observe(&a, at(s), 0).is_none());
++        }
++        assert!(l.observe(&state("spotify:track:a", true, 1), at(5050), 0).is_some());
++        // Podcasts do not count.
++        l.observe(&state("spotify:episode:x", true, 1), at(5051), 0);
++        l.observe(&state("spotify:episode:x", true, 1), at(5061), 0);
++        assert!(l.finish(0).is_none());
++    }
++
++    #[test]
++    fn file_survives_a_cut_off_line_and_sums_up() {
++        let dir = std::env::temp_dir().join(format!("rustify-stats-{}", std::process::id()));
++        std::fs::create_dir_all(&dir).unwrap();
++        let file = dir.join("listening.jsonl");
++        let song = |at, title: &str, artist: &str| Heard {
++            at,
++            ms: 60_000,
++            uri: format!("spotify:track:{title}{at}"),
++            title: title.into(),
++            artists: vec![ArtistRef { uri: String::new(), name: artist.into() }],
++            artist_names: artist.into(),
++            art: ImageSet::default(),
++        };
++        for h in [song(10, "One", "X"), song(20, "Two", "X"), song(30, "one", "x")] {
++            append(&file, &h).unwrap();
++        }
++        std::fs::OpenOptions::new().append(true).open(&file).unwrap().write_all(b"{\"at\":4").unwrap();
++        let list = read(&file);
++        std::fs::remove_dir_all(&dir).unwrap();
++        assert_eq!(list.len(), 3);
++        let all = summary(&list, 0);
++        assert_eq!((all.plays, all.ms), (3, 180_000));
++        assert_eq!((all.songs[0].name.as_str(), all.songs[0].plays), ("One", 2));
++        assert_eq!((all.artists.len(), all.artists[0].plays), (1, 3));
++        assert_eq!(summary(&list, 15).plays, 2);
++        assert!(read(&file).is_empty());
++    }
++}
 diff --git a/crates/rustify/src/tray.rs b/crates/rustify/src/tray.rs
 index 0e50790..adcb500 100644
 --- a/crates/rustify/src/tray.rs
@@ -5352,7 +7529,7 @@ index 7cdd666..b3ff67a 100644
                      }
                      ui.space(tail);
 diff --git a/crates/rustify/src/worker.rs b/crates/rustify/src/worker.rs
-index a10c7d0..1532180 100644
+index a10c7d0..445b515 100644
 --- a/crates/rustify/src/worker.rs
 +++ b/crates/rustify/src/worker.rs
 @@ -10,6 +10,7 @@ pub enum Event {
@@ -5363,7 +7540,16 @@ index a10c7d0..1532180 100644
      Canvas(String, u64, Result<Option<canvas::CanvasInfo>, ()>),
      Movie(String, u64, Vec<Arc<Vec<u8>>>),
      History(Option<Vec<RecentItem>>),
-@@ -192,6 +193,32 @@ impl Jobs {
+@@ -21,6 +22,8 @@ pub enum Event {
+     DjAccess(Option<bool>),
+     Radio(String, String, Result<Vec<Track>, &'static str>),
+     LibraryFolder(String, u64, Result<Vec<LibraryItem>, &'static str>),
++    /// A song and playlists that already contain it.
++    Containing(String, Vec<String>),
+     Credits(String, Result<TrackCredits, &'static str>),
+     ConnectTracks(Vec<String>, Vec<Track>),
+ }
+@@ -192,6 +195,32 @@ impl Jobs {
              j.send(Event::Art(url, img));
          });
      }
@@ -5396,6 +7582,22 @@ index a10c7d0..1532180 100644
      pub fn outputs(&self) {
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Outputs(Player::outputs())));
+@@ -296,6 +325,15 @@ impl Jobs {
+             j.send(Event::LibraryFolder(folder, request, result));
+         });
+     }
++    /// The marks in the picker are a hint only, so a failure stays silent.
++    pub fn containing(&self, uri: String, folder: Option<String>) {
++        let j = self.clone();
++        tokio::spawn(async move {
++            if let Ok(list) = actions::playlists_containing(&j.api, &uri, folder.as_deref()).await {
++                j.send(Event::Containing(uri, list))
++            }
++        });
++    }
+     pub fn credits(&self, uri: String) {
+         let j = self.clone();
+         tokio::spawn(async move {
 diff --git a/scripts/package-windows.ps1 b/scripts/package-windows.ps1
 index b66cfd4..01ba59d 100644
 --- a/scripts/package-windows.ps1
