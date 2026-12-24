@@ -15,6 +15,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
 - Resizable panels: drag the edge of the library, the side panel or the player. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
 - The window opens in the size it had when you closed Rustify
+- A slim volume slider that shows the value in percent. When there is no room for it, it slides up from the speaker button.
 - Hotkeys that work everywhere in Windows (see below)
 - An overlay with the current song on top of other windows (see below)
 - The same look for sign-in and the Windows setup window

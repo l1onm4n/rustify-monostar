@@ -2973,7 +2973,7 @@ index 1e64890..b46bb9f 100644
          .ctx
          .input
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..9de346c 100644
+index 90428e6..7e111b1 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
 @@ -195,13 +195,15 @@ impl Desk {
@@ -3038,35 +3038,65 @@ index 90428e6..9de346c 100644
          let (speaker, label) = if v == 0.0 {
              (Icon::VolumeX, tr("Unmute  ·  M"))
          } else if v < 0.5 {
-@@ -271,21 +264,21 @@ impl Desk {
+@@ -270,58 +263,68 @@ impl Desk {
+         } else {
              (Icon::Volume, tr("Mute  ·  M"))
          };
-         let mute = ui.add_enabled(!locked, |ui| {
+-        let mute = ui.add_enabled(!locked, |ui| {
 -            icon(ui, "mute", sub(a, 0., 0., 34., 34.), speaker, label, false)
-+            icon(ui, "mute", sub(a, 0., 0., 34. * k, 34. * k), speaker, label, false)
++        let speaker_at = sub(a, 0., 0., 34. * k, 34. * k);
++        let folded = a.width() < VOLUME_MIN * k;
++        let (mute, over) = ui.add_enabled(!locked, |ui| {
++            if folded {
++                // The slider opens where the tooltip would be.
++                let r = icon_quiet(ui, "mute", speaker_at, speaker, label, false);
++                (r.clicked, r.hovered)
++            } else {
++                (icon(ui, "mute", speaker_at, speaker, label, false), false)
++            }
          });
          if mute {
              self.mute()
          }
 -        if a.width() <= 81. {
-+        if a.width() <= 81. * k {
-             return;
+-            return;
++        let mut changed = false;
++        if !locked {
++            let wheel = ui.scroll_wheel(ui.make_id("volume-wheel"), a, false, true);
++            changed |= turn_volume(&mut v, wheel.y);
++        }
++        if folded {
++            changed |= volume_popup(ui, speaker_at, over && !locked, &mut v, k);
++        } else {
++            let b = sub(a, 40. * k, k, a.width() - 46. * k, 32. * k);
++            let id = ui.make_id("volume");
++            changed |= ui.add_enabled(!locked, |ui| volume_slider(ui, id, b, &mut v, k));
          }
 -        let b = sub(a, 36., 1., a.width() - 36., 32.);
-+        let b = sub(a, 36. * k, 17. * k - 16., a.width() - 36. * k, 32.);
-         let changed = ui.in_rect("volume", b, |ui| {
-             let mut changed = ui
-                 .add_enabled(!locked, |ui| {
-                     ui.add(
-                         Slider::new(&mut v, 0.0..=1.0)
+-        let changed = ui.in_rect("volume", b, |ui| {
+-            let mut changed = ui
+-                .add_enabled(!locked, |ui| {
+-                    ui.add(
+-                        Slider::new(&mut v, 0.0..=1.0)
 -                            .scale(0.59)
-+                            .scale(0.59 * k)
-                             .width(b.width())
-                             .tint(WHITE)
-                             .track_color(Color::white(0.18)),
-@@ -305,23 +298,41 @@ impl Desk {
-             changed
-         });
+-                            .width(b.width())
+-                            .tint(WHITE)
+-                            .track_color(Color::white(0.18)),
+-                    )
+-                })
+-                .changed();
+-            if !locked {
+-                let wheel = ui.scroll_wheel(ui.make_id("volume-wheel"), b, false, true);
+-                if wheel.y != 0.0 {
+-                    let next = (v + wheel.y / 56.0 * 0.05).clamp(0.0, 1.0);
+-                    if next != v {
+-                        v = next;
+-                        changed = true;
+-                    }
+-                }
+-            }
+-            changed
+-        });
          if changed {
 -            if let Some(target) = remote {
 -                let now = ui.ctx.time;
@@ -3121,7 +3151,7 @@ index 90428e6..9de346c 100644
          }
      }
      fn expand_player(&mut self, now: f64) {
-@@ -339,12 +350,14 @@ impl Desk {
+@@ -339,12 +342,14 @@ impl Desk {
      }
      pub fn bar(&mut self, ui: &mut Ui, a: Rect) {
          let audio = self.audio.clone();
@@ -3140,7 +3170,7 @@ index 90428e6..9de346c 100644
          if let Some(t) = &audio.now_playing {
              let old = self.v.bar_old.clone();
              let sign = self.v.bar_sign;
-@@ -407,9 +420,9 @@ impl Desk {
+@@ -407,9 +412,9 @@ impl Desk {
              if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
                  self.expand_player(ui.ctx.time)
              }
@@ -3153,7 +3183,7 @@ index 90428e6..9de346c 100644
              let mut secondary = false;
              if sliding {
                  let clip = ui.clip;
-@@ -425,7 +438,7 @@ impl Desk {
+@@ -425,7 +430,7 @@ impl Desk {
                          ui,
                          title.translate(vec2(dx_old, 0.)),
                          &old.title,
@@ -3162,7 +3192,7 @@ index 90428e6..9de346c 100644
                          Weight::Semibold,
                          WHITE,
                      );
-@@ -435,7 +448,7 @@ impl Desk {
+@@ -435,7 +440,7 @@ impl Desk {
                      ui,
                      title.translate(vec2(dx_new, 0.)),
                      &t.title,
@@ -3171,7 +3201,7 @@ index 90428e6..9de346c 100644
                      Weight::Semibold,
                      WHITE,
                  );
-@@ -446,7 +459,7 @@ impl Desk {
+@@ -446,7 +451,7 @@ impl Desk {
                          ui,
                          ar.translate(vec2(dx_old, 0.)),
                          &old.artist_names,
@@ -3180,7 +3210,7 @@ index 90428e6..9de346c 100644
                          Weight::Regular,
                          MUTED,
                      );
-@@ -456,7 +469,7 @@ impl Desk {
+@@ -456,7 +461,7 @@ impl Desk {
                      ui,
                      ar.translate(vec2(dx_new, 0.)),
                      &t.artist_names,
@@ -3189,7 +3219,7 @@ index 90428e6..9de346c 100644
                      Weight::Regular,
                      MUTED,
                  );
-@@ -468,9 +481,9 @@ impl Desk {
+@@ -468,9 +473,9 @@ impl Desk {
                      ui,
                      title,
                      &t.title,
@@ -3201,7 +3231,7 @@ index 90428e6..9de346c 100644
                  );
                  if r.clicked() {
                      self.expand_player(ui.ctx.time)
-@@ -491,7 +504,7 @@ impl Desk {
+@@ -491,7 +496,7 @@ impl Desk {
                      bar_artists,
                      &t.artists,
                      &t.artist_names,
@@ -3210,7 +3240,7 @@ index 90428e6..9de346c 100644
                      Weight::Regular,
                      MUTED,
                      &mut artist_targets,
-@@ -522,7 +535,7 @@ impl Desk {
+@@ -522,7 +527,7 @@ impl Desk {
                  && icon(
                      ui,
                      "fav",
@@ -3219,7 +3249,7 @@ index 90428e6..9de346c 100644
                      Icon::Heart,
                      tr("Like"),
                      self.saved(&t.uri),
-@@ -535,20 +548,20 @@ impl Desk {
+@@ -535,20 +540,20 @@ impl Desk {
              }
          } else {
              self.cover(ui, cover, &ImageSet::default(), false, Icon::Heart);
@@ -3245,7 +3275,7 @@ index 90428e6..9de346c 100644
                  Weight::Regular,
                  MUTED,
              );
-@@ -556,11 +569,11 @@ impl Desk {
+@@ -556,11 +561,11 @@ impl Desk {
                  self.go(Route::item(LIKED))
              }
          }
@@ -3259,7 +3289,7 @@ index 90428e6..9de346c 100644
              audio.is_playing(),
              audio.audio_loading || self.v.pending_play.is_some(),
          ) {
-@@ -592,7 +605,7 @@ impl Desk {
+@@ -592,7 +597,7 @@ impl Desk {
                      && icon(
                          ui,
                          "skip-dj",
@@ -3268,7 +3298,7 @@ index 90428e6..9de346c 100644
                          Icon::Music,
                          tr("Skip speech"),
                          false,
-@@ -602,7 +615,7 @@ impl Desk {
+@@ -602,7 +607,7 @@ impl Desk {
                  }
                  continue;
              }
@@ -3277,7 +3307,7 @@ index 90428e6..9de346c 100644
                  match i {
                      Icon::Shuffle => self.toggle_shuffle_active(),
                      Icon::Backward => self.skip(-1),
-@@ -611,16 +624,22 @@ impl Desk {
+@@ -611,16 +616,23 @@ impl Desk {
                  }
              }
          }
@@ -3301,14 +3331,15 @@ index 90428e6..9de346c 100644
 -        let start = xx - 6. - vol;
 -        self.dj_button(rect(start - 43., a.center().y - 19., 38., 38.));
 -        self.volume(ui, rect(start, a.top() + 30., vol, 34.));
-+        let vol = (xx - start - 50. * k).clamp(34. * k, 193. * k);
++        let vol = (xx - start - 50. * k).min(193. * k);
++        let vol = if vol < VOLUME_MIN * k { 34. * k } else { vol };
 +        let start = xx - 6. * k - vol;
 +        self.dj_button(rect(start - 43. * k, a.center().y - 19. * k, 38. * k, 38. * k));
 +        self.volume(ui, rect(start, a.top() + 30. * k, vol, 34. * k));
          for (i, s, on) in [
              (
                  Icon::TrackDetails,
-@@ -647,6 +666,10 @@ impl Desk {
+@@ -647,6 +659,10 @@ impl Desk {
              if i == Icon::TrackDetails && small {
                  continue;
              }
@@ -3319,7 +3350,7 @@ index 90428e6..9de346c 100644
              let b = rect(xx, a.center().y - step * 0.5, step, step);
              if icon(ui, s, b, i, s, on) {
                  match i {
-@@ -686,7 +709,7 @@ impl Desk {
+@@ -686,7 +702,7 @@ impl Desk {
                  label,
                  13.5,
                  Weight::Semibold,
@@ -3328,7 +3359,7 @@ index 90428e6..9de346c 100644
              );
              if clear
                  && self.remote_target().is_none()
-@@ -800,8 +823,9 @@ impl Desk {
+@@ -800,8 +816,9 @@ impl Desk {
              .presence(pane_t)
              .order(Order::Window)
              .padding(17.)
@@ -3339,7 +3370,7 @@ index 90428e6..9de346c 100644
                  ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                  let b = row(ui, 40.);
                  if pane == Pane::Queue {
-@@ -880,7 +904,7 @@ impl Desk {
+@@ -880,7 +897,7 @@ impl Desk {
                              tr("NOW PLAYING"),
                              10.5,
                              Weight::Bold,
@@ -3582,7 +3613,7 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..36da9ef 100644
+index 384c3de..432c981 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -78,6 +78,17 @@ impl Desk {
@@ -3826,7 +3857,7 @@ index 384c3de..36da9ef 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
-@@ -1018,3 +1145,78 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+@@ -1018,3 +1145,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
      }
      r.clicked()
  }
@@ -3882,31 +3913,17 @@ index 384c3de..36da9ef 100644
 +        return None;
 +    }
 +    let screen = ui.ctx.screen;
-+    let tag = Rect::from_center_size(
-+        if upright {
-+            vec2(at.x.clamp(50., screen.right() - 50.), at.y - 34.)
-+        } else {
-+            vec2(at.x.clamp(50., screen.right() - 50.), r.top() - 24.)
-+        },
-+        vec2(76., 30.),
-+    );
-+    let layer = ui.ctx.layer(id.with("tag"), Order::Popup);
-+    let mut ui = Ui::new(ui.ctx, layer, id.with("tag"), tag);
-+    ui.painter()
-+        .fill(tag, 10., Color::hex(0x101014).fade(0.94));
-+    ui.painter().stroke(tag, 10., 1., Color::white(0.18));
-+    center(
-+        &mut ui,
-+        tag,
-+        &format!("{size:.0} px"),
-+        13.,
-+        Weight::Semibold,
-+        WHITE,
-+    );
++    let y = if upright {
++        at.y - 34.
++    } else {
++        r.top() - 24.
++    };
++    let at = vec2(at.x.clamp(50., screen.right() - 50.), y);
++    value_tag(ui.ctx, id, at, &format!("{size:.0} px"));
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..01fd84e 100644
+index 1e2bf12..c1ecd29 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -3917,7 +3934,7 @@ index 1e2bf12..01fd84e 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let save = |h: &Headless, name: &str| {
-@@ -687,3 +688,227 @@ async fn live_search_scroll() {
+@@ -687,3 +688,265 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -4083,6 +4100,44 @@ index 1e2bf12..01fd84e 100644
 +    }
 +    assert_eq!(app.0.extra.bar_height, None);
 +    app.0.extra.side_width = None;
++    // Volume: a slider beside the speaker, or above it when there is no room.
++    app.0.v.pane = Pane::None;
++    host.settle(&mut app, 1.);
++    let level = |app: &Scene| app.0.player.snapshot().volume;
++    grab(&mut host, &mut app, vec2(1040., 783.), vec2(1090., 783.), "volume.png");
++    let wide = level(&app);
++    grab(&mut host, &mut app, vec2(1090., 783.), vec2(1010., 783.), "volume-low.png");
++    assert!(level(&app) < wide, "{} {wide}", level(&app));
++    // As little room as in the smallest window.
++    app.0.extra.zoom = 3;
++    app.0.extra.bar_height = Some(140.);
++    host.settle(&mut app, 1.);
++    save(&host, "volume-folded.png");
++    let speaker = vec2(1025., 742.);
++    host.step(&mut app, 0.02, &[E::PointerMoved(speaker)]);
++    host.settle(&mut app, 1.);
++    save(&host, "volume-open.png");
++    // The wheel works on the speaker and on the slider above it.
++    for at in [speaker, vec2(speaker.x, 580.)] {
++        app.0.player.set_volume(0.);
++        host.step(&mut app, 0.02, &[E::PointerMoved(at)]);
++        host.step(&mut app, 0.02, &[E::Scroll(vec2(0., 56.))]);
++        host.settle(&mut app, 0.3);
++        assert!(level(&app) > 0.5, "wheel at {at:?}: {}", level(&app));
++    }
++    let x = speaker.x;
++    grab(&mut host, &mut app, vec2(x, 640.), vec2(x, 520.), "volume-up.png");
++    let up = level(&app);
++    grab(&mut host, &mut app, vec2(x, 520.), vec2(x, 640.), "volume-down.png");
++    assert!(up > 0.5 && level(&app) < up - 0.3, "{up} {}", level(&app));
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(500., 300.))]);
++    host.settle(&mut app, 1.);
++    save(&host, "volume-closed.png");
++    let before = level(&app);
++    grab(&mut host, &mut app, vec2(x, 520.), vec2(x, 560.), "volume-gone.png");
++    assert_eq!(level(&app), before, "the closed slider still reacts");
++    app.0.extra.zoom = 0;
++    app.0.extra.bar_height = None;
 +    app.0.go(Route::Settings);
 +    host.settle(&mut app, 1.);
 +    for _ in 0..5 {
@@ -4307,7 +4362,7 @@ index 0e50790..adcb500 100644
          if raw != 0 {
              let _ = unsafe { PostMessageW(Some(hwnd(raw)), QUIT, WPARAM(0), LPARAM(0)) };
 diff --git a/crates/rustify/src/ui_kit.rs b/crates/rustify/src/ui_kit.rs
-index 50488e9..3c0449b 100644
+index 50488e9..f876660 100644
 --- a/crates/rustify/src/ui_kit.rs
 +++ b/crates/rustify/src/ui_kit.rs
 @@ -22,6 +22,18 @@ pub fn faint_color() -> Color {
@@ -4338,7 +4393,29 @@ index 50488e9..3c0449b 100644
      draw_text(ui, b, label, size, weight, c, false);
      if h > 0.01 {
          let y = a.center().y + size * 0.52 + 1.;
-@@ -621,13 +633,13 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
+@@ -586,6 +598,21 @@ pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
+     p.stroke(a, r, 1., border)
+ }
+ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool) -> bool {
++    let r = icon_quiet(ui, key, a, i, label, on);
++    if r.hovered && !label.is_empty() {
++        tooltip(ui.ctx, r.id, r.rect, label)
++    }
++    r.clicked()
++}
++/// An icon button without a tooltip.
++pub fn icon_quiet(
++    ui: &mut Ui,
++    key: impl Hash,
++    a: Rect,
++    i: Icon,
++    label: &str,
++    on: bool,
++) -> Response {
+     let (r, h) = hit(ui, key, a, label);
+     let d = press(ui, &r);
+     let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SMOOTH);
+@@ -621,20 +648,166 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
          | Icon::ArrowsOut
          | Icon::ArrowsIn => {
              if a.width() >= 37. {
@@ -4356,7 +4433,163 @@ index 50488e9..3c0449b 100644
          _ => side * (0.56 + 0.035 * h),
      };
      p.icon(a.center(), size, i, mut_c.lerp(txt, h).lerp(c, t));
-@@ -1060,7 +1072,7 @@ impl Desk {
+-    if r.hovered && !label.is_empty() {
+-        tooltip(ui.ctx, r.id, r.rect, label)
++    r
++}
++/// A small label that floats over everything, such as a value while dragging.
++pub fn value_tag(ctx: &mut Context, id: Id, at: Vec2, label: &str) {
++    let tag = Rect::from_center_size(at, vec2(76., 30.));
++    let layer = ctx.layer(id.with("tag"), Order::Popup);
++    let mut ui = Ui::new(ctx, layer, id.with("tag"), tag);
++    ui.painter()
++        .fill(tag, 10., Color::hex(0x101014).fade(0.94));
++    ui.painter().stroke(tag, 10., 1., Color::white(0.18));
++    center(&mut ui, tag, label, 13., Weight::Semibold, WHITE);
++}
++/// Narrowest volume control with a slider beside the speaker. Below that the
++/// slider opens above it.
++pub const VOLUME_MIN: f32 = 116.;
++/// Applies wheel movement to the volume and tells if it changed.
++pub fn turn_volume(v: &mut f32, wheel: f32) -> bool {
++    let next = (*v + wheel / 56. * 0.05).clamp(0., 1.);
++    std::mem::replace(v, next) != next
++}
++/// Slim volume slider along the longer side of `a`, louder to the right or up.
++pub fn volume_slider(ui: &mut Ui, id: Id, a: Rect, v: &mut f32, k: f32) -> bool {
++    let upright = a.height() > a.width();
++    let r = ui.interact(id, a, Sense::Drag);
++    ui.ctx.focusable(id);
++    let before = *v;
++    let pad = 7. * k;
++    let run = a.width().max(a.height()) - 2. * pad;
++    if let (true, Some(p)) = (r.held || r.released, r.pointer) {
++        let along = if upright {
++            a.bottom() - p.y
++        } else {
++            p.x - a.left()
++        };
++        *v = ((along - pad) / run.max(1.)).clamp(0., 1.);
+     }
+-    r.clicked()
++    if r.focused {
++        let up = ui.ctx.input.take_key(Key::Right) || ui.ctx.input.take_key(Key::Up);
++        let down = ui.ctx.input.take_key(Key::Left) || ui.ctx.input.take_key(Key::Down);
++        *v = (*v + 0.05 * (up as i32 - down as i32) as f32).clamp(0., 1.);
++    }
++    if let Some(n) = ui.ctx.take_access_number(id) {
++        *v = (n as f32).clamp(0., 1.)
++    }
++    if let Some(n) = ui.access(id, rust_glass::accessibility::Role::Slider, a) {
++        n.label(tr("Volume"));
++        n.numeric(*v as f64, 0., 1., None);
++    }
++    let over = r.hovered || r.held;
++    if over {
++        ui.ctx.cursor = rust_glass::context::Cursor::Pointer
++    }
++    let t = ui
++        .ctx
++        .animate_bool(id.with("over"), over, Tuning::SNAP)
++        .clamp(0., 1.);
++    let eased = ui.ctx.animate(id.with("at"), *v, Tuning::SNAP);
++    let shown = if r.held { *v } else { eased.clamp(0., 1.) };
++    let thick = (4. + 2. * t) * k;
++    let (c, end) = (a.center(), pad + run * shown);
++    let (track, fill, knob) = if upright {
++        let x = c.x - thick * 0.5;
++        (
++            rect(x, a.top() + pad, thick, run),
++            rect(x, a.bottom() - end, thick, end - pad),
++            vec2(c.x, a.bottom() - end),
++        )
++    } else {
++        let y = c.y - thick * 0.5;
++        (
++            rect(a.left() + pad, y, run, thick),
++            rect(a.left() + pad, y, end - pad, thick),
++            vec2(a.left() + end, c.y),
++        )
++    };
++    let size = Vec2::splat((9. + 5. * t) * k);
++    let knob = Rect::from_center_size(knob, size);
++    let accent = accent_color();
++    let mut p = ui.painter();
++    p.fill(track, Corner::Capsule, Color::white(0.14 + 0.06 * t));
++    if shown > 0.005 {
++        p.fill(fill, Corner::Capsule, accent.fade(0.85 + 0.15 * t));
++    }
++    p.shadow(knob, Corner::Capsule, 6. * k, Color::black(0.4));
++    p.fill(knob, Corner::Capsule, WHITE);
++    ui.focus_ring(id, knob.expand(2.), Corner::Capsule);
++    if r.held && !upright {
++        let at = vec2(knob.center().x, a.top() - 20.);
++        value_tag(ui.ctx, id, at, &format!("{:.0} %", *v * 100.));
++    }
++    *v != before
++}
++/// Volume slider that slides up from the speaker button at `from` while the
++/// mouse is on either of them.
++pub fn volume_popup(ui: &mut Ui, from: Rect, over: bool, v: &mut f32, k: f32) -> bool {
++    let id = ui.make_id("volume-popup");
++    let slider = id.with("slider");
++    let size = vec2(46., 168.) * k;
++    let full = rect(
++        from.center().x - size.x * 0.5,
++        from.top() - 4. - size.y,
++        size.x,
++        size.y,
++    );
++    let was: bool = ui.ctx.get(id);
++    let near = ui
++        .ctx
++        .input
++        .pointer
++        .is_some_and(|p| from.union(full).expand(8.).contains(p));
++    let open = over || was && near || ui.ctx.is_active(slider);
++    ui.ctx.set(id, open);
++    let t = ui
++        .ctx
++        .animate_bool(id.with("open"), open, Tuning::SMOOTH)
++        .clamp(0., 1.);
++    if t < 0.01 {
++        return false;
++    }
++    let shown = rect(
++        full.left(),
++        full.bottom() - size.y * t,
++        size.x,
++        size.y * t,
++    );
++    let radius = panel_radius(16.);
++    Panel::new(id, shown)
++        .presence(t)
++        .order(Order::Popover)
++        .padding(0.)
++        .corner(radius)
++        .show(ui.ctx, |ui| {
++            panel_fill(ui, shown, 16.);
++            ui.painter()
++                .stroke(shown, radius, 1., Color::white(0.12));
++            ui.clip = shown;
++            let wheel = ui.scroll_wheel(id.with("wheel"), full, false, true);
++            let turned = turn_volume(v, wheel.y);
++            let bar = sub(full, 0., 34. * k, size.x, size.y - 42. * k);
++            let changed = volume_slider(ui, slider, bar, v, k) || turned;
++            center(
++                ui,
++                sub(full, 0., 8. * k, size.x, 24. * k),
++                &format!("{:.0} %", *v * 100.),
++                12. * k,
++                Weight::Semibold,
++                WHITE,
++            );
++            changed
++        })
+ }
+ pub fn play(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool) -> bool {
+     let (r, h) = hit(ui, key, a, if on { tr("Pause") } else { tr("Play") });
+@@ -1060,7 +1233,7 @@ impl Desk {
          let corner = if round {
              Corner::Capsule
          } else {
@@ -4365,7 +4598,7 @@ index 50488e9..3c0449b 100644
          };
          let big = a.width() > 90.;
          let url = art.pick(if a.width() > 230. {
-@@ -1169,7 +1181,7 @@ impl Desk {
+@@ -1169,7 +1342,7 @@ impl Desk {
          let corner = if round {
              Corner::Capsule
          } else {
