@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..879b9c6 100644
+index 1278600..1891519 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..879b9c6 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.7"
++version = "0.1.8-monostar.8"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -16,7 +16,7 @@ index 1278600..879b9c6 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.7"
++version = "0.1.8-monostar.8"
  dependencies = [
   "claxon",
   "cpal",
@@ -25,7 +25,7 @@ index 1278600..879b9c6 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.7"
++version = "0.1.8-monostar.8"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -34,7 +34,7 @@ index 1278600..879b9c6 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.7"
++version = "0.1.8-monostar.8"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -43,7 +43,7 @@ index 1278600..879b9c6 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.7"
++version = "0.1.8-monostar.8"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -52,12 +52,12 @@ index 1278600..879b9c6 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.7"
++version = "0.1.8-monostar.8"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..8e5e40c 100644
+index e6efcda..9ce46ae 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -65,26 +65,25 @@ index e6efcda..8e5e40c 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.7"
++version = "0.1.8-monostar.8"
  edition = "2021"
  license = "MIT"
  
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..839a062 100644
+index b8ca7d7..a55915b 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,10 @@
+@@ -1,10 +1,9 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.7
++# Rustify 0.1.8-monostar.8
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Updates come only from the Rustify Monostar repository.
-+- Search inside a playlist by title, artist or album.
-+- Find songs that appear more than once in a playlist.
++- Accents and the night sky take the color of the current cover.
++- The plus button in the player adds the song to a playlist.
  
  ## Updating from 0.1.7
  
@@ -308,9 +307,18 @@ index 37d4f8c..64245a1 100644
                                      WHITE
                                  };
 diff --git a/crates/rustify/src/css.rs b/crates/rustify/src/css.rs
-index 5119b4d..325cfce 100644
+index 5119b4d..9678f54 100644
 --- a/crates/rustify/src/css.rs
 +++ b/crates/rustify/src/css.rs
+@@ -1,7 +1,7 @@
+ use rust_glass::{prelude::*, winit::window::Window};
+ use rustify_core::user_data;
+ use std::{
+-    cell::RefCell,
++    cell::{Cell, RefCell},
+     collections::HashMap,
+     path::{Path, PathBuf},
+     sync::{
 @@ -49,6 +49,16 @@ pub struct CustomTheme {
      pub glass_tint: Option<f32>,
      pub glass_opacity: Option<f32>,
@@ -328,7 +336,44 @@ index 5119b4d..325cfce 100644
  }
  
  impl CustomTheme {
-@@ -87,54 +97,8 @@ pub fn default_css_path() -> PathBuf {
+@@ -59,10 +69,35 @@ impl CustomTheme {
+ 
+ thread_local! {
+     static ACTIVE_THEME: RefCell<CustomTheme> = RefCell::new(CustomTheme::default());
++    static COVER_TINT: Cell<[f32; 3]> = const { Cell::new([0.; 3]) };
+ }
+ 
+ pub fn active() -> CustomTheme {
+-    ACTIVE_THEME.with(|cell| *cell.borrow())
++    let mut theme = ACTIVE_THEME.with(|cell| *cell.borrow());
++    if COVER_TINT.get() != [0.; 3] {
++        theme.accent = Some(cover_tinted(theme.accent.unwrap_or(crate::ACCENT), 1.));
++    }
++    theme
++}
++
++/// How far the accent moves towards the color of the current cover.
++pub fn set_cover_tint(shift: [f32; 3]) {
++    COVER_TINT.set(shift);
++}
++
++/// `color`, moved by a share of the cover tint.
++pub fn cover_tinted(color: Color, share: f32) -> Color {
++    let [r, g, b] = COVER_TINT.get();
++    let add = |v: f32, d: f32| (v + d * share).clamp(0., 1.);
++    Color::rgba(add(color.r, r), add(color.g, g), add(color.b, b), color.a)
++}
++
++/// A light accent with the hue of a cover; gray covers stay gray.
++pub fn cover_accent(cover: u32) -> Color {
++    let (hue, saturation, value) = Color::hex(cover).to_hsv();
++    // Nearly black covers have a random hue.
++    let saturation = saturation * (value / 0.15).min(1.);
++    Color::from_hsv(hue, saturation.min(0.42), 0.95)
+ }
+ 
+ pub fn set_active(theme: CustomTheme) {
+@@ -87,54 +122,8 @@ pub fn default_css_path() -> PathBuf {
      user_data::data_dir().join("custom.css")
  }
  
@@ -385,7 +430,7 @@ index 5119b4d..325cfce 100644
  
  pub fn ensure_template(path: &Path) {
      if !path.exists() {
-@@ -758,6 +722,41 @@ fn apply_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
+@@ -758,6 +747,41 @@ fn apply_var(t: &mut CustomTheme, name: &str, val: &str) -> bool {
                  return true;
              }
          }
@@ -427,7 +472,7 @@ index 5119b4d..325cfce 100644
          _ => {}
      }
      false
-@@ -1230,6 +1229,22 @@ mod tests {
+@@ -1230,6 +1254,22 @@ mod tests {
          (a - b).abs() < 0.02
      }
  
@@ -877,7 +922,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..7de377d 100644
+index 69ab775..3227653 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -889,7 +934,7 @@ index 69ab775..7de377d 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,45 @@
+@@ -341,5 +343,46 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -934,7 +979,8 @@ index 69ab775..7de377d 100644
 +  "Duplicates": "Doppelte",
 +  "No duplicates": "Keine doppelten Songs",
 +  "Every song appears only once in this playlist.": "Jeder Song kommt in dieser Playlist nur einmal vor.",
-+  "Try another title, artist or album.": "Versuche einen anderen Titel, Künstler oder ein anderes Album."
++  "Try another title, artist or album.": "Versuche einen anderen Titel, Künstler oder ein anderes Album.",
++  "Colors from the cover": "Farben vom Cover"
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -949,7 +995,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..253c801 100644
+index 56dacb0..d5803de 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -961,7 +1007,7 @@ index 56dacb0..253c801 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,45 @@
+@@ -341,5 +343,46 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -1006,7 +1052,8 @@ index 56dacb0..253c801 100644
 +  "Duplicates": "Duplicados",
 +  "No duplicates": "Sin duplicados",
 +  "Every song appears only once in this playlist.": "Cada canción aparece solo una vez en esta lista de reproducción.",
-+  "Try another title, artist or album.": "Prueba con otro título, artista o álbum."
++  "Try another title, artist or album.": "Prueba con otro título, artista o álbum.",
++  "Colors from the cover": "Colores de la portada"
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -1021,7 +1068,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..0489171 100644
+index f396a4d..d6000fe 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -1033,7 +1080,7 @@ index f396a4d..0489171 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,45 @@
+@@ -341,5 +343,46 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -1078,7 +1125,8 @@ index f396a4d..0489171 100644
 +  "Duplicates": "Duplikaty",
 +  "No duplicates": "Brak duplikatów",
 +  "Every song appears only once in this playlist.": "Każdy utwór występuje na tej playliście tylko raz.",
-+  "Try another title, artist or album.": "Spróbuj innego tytułu, wykonawcy lub albumu."
++  "Try another title, artist or album.": "Spróbuj innego tytułu, wykonawcy lub albumu.",
++  "Colors from the cover": "Kolory z okładki"
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -1093,7 +1141,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..ab53c88 100644
+index 4d51c12..a015cc3 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -1105,7 +1153,7 @@ index 4d51c12..ab53c88 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,45 @@
+@@ -341,5 +343,46 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -1150,7 +1198,8 @@ index 4d51c12..ab53c88 100644
 +  "Duplicates": "Дубликаты",
 +  "No duplicates": "Нет дубликатов",
 +  "Every song appears only once in this playlist.": "Каждый трек встречается в этом плейлисте только один раз.",
-+  "Try another title, artist or album.": "Попробуйте другое название, исполнителя или альбом."
++  "Try another title, artist or album.": "Попробуйте другое название, исполнителя или альбом.",
++  "Colors from the cover": "Цвета обложки"
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..902fa14 100644
@@ -1165,7 +1214,7 @@ index f4ed753..902fa14 100644
              if IsIconic(hwnd).as_bool() {
                  let _ = ShowWindow(hwnd, SW_RESTORE);
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..95d33c4 100644
+index 1a6d32c..610d2d6 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -1482,7 +1531,7 @@ index 1a6d32c..95d33c4 100644
          }
      }
      pub fn settings(&mut self, ui: &mut Ui) {
-@@ -814,6 +817,8 @@ impl Desk {
+@@ -814,10 +817,15 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
@@ -1491,7 +1540,14 @@ index 1a6d32c..95d33c4 100644
          heading(ui, tr("Appearance"));
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
              self.extra.plain ^= true
-@@ -866,6 +871,71 @@ impl Desk {
+         }
++        if self.setting_switch(ui, tr("Colors from the cover"), !self.extra.no_cover_colors) {
++            self.extra.no_cover_colors ^= true
++        }
+         let b = self.setting(ui, tr("Frame rate limit"));
+         let mut limit = match self.extra.fps_limit {
+             FpsLimit::Fps60 => 0,
+@@ -866,6 +874,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -1563,7 +1619,7 @@ index 1a6d32c..95d33c4 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1046,6 +1116,112 @@ impl Desk {
+@@ -1046,6 +1119,112 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -1676,7 +1732,7 @@ index 1a6d32c..95d33c4 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,6 +1257,7 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,6 +1260,7 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -1815,8 +1871,84 @@ index fcd2d86..8090a56 100644
 +    overlay: overlay::Overlay,
      v: View,
  }
+diff --git a/crates/rustify/src/menus.rs b/crates/rustify/src/menus.rs
+index c9281a6..0fc7f2a 100644
+--- a/crates/rustify/src/menus.rs
++++ b/crates/rustify/src/menus.rs
+@@ -28,6 +28,8 @@ pub enum Menu {
+     Library(LibraryItem),
+     Details(String, String, bool),
+     Move(String),
++    /// Only the playlist picker, which is the submenu.
++    Pick(Box<Track>),
+ }
+ impl Menu {
+     pub fn track(t: Track, src: Option<(String, String)>) -> Self {
+@@ -65,6 +67,7 @@ impl Menu {
+             Edit { uri, folder, .. } => format!("edit:{uri}:{folder}"),
+             Delete(u, _) => format!("delete:{u}"),
+             Move(u) => format!("move:{u}"),
++            Pick(t) => format!("pick:{}", t.uri),
+             Logout => "logout".into(),
+             Clear => "clear".into(),
+         }
+@@ -228,9 +231,19 @@ impl Desk {
+         ctx.request_repaint()
+     }
+ 
++    /// Opens the playlist picker for `track` above `anchor`.
++    pub fn pick_playlist(&mut self, ctx: &mut Context, track: &Track, anchor: Rect) {
++        self.popup(ctx, Pick(Box::new(track.clone())));
++        let sub = Submenu::Pick(PickState::new(track.clone()));
++        let size = self.submenu_size(ctx, &sub);
++        self.v.submenu_pos = vec2(anchor.center().x - size.x * 0.5, anchor.top() - 8. - size.y);
++        self.v.submenu = Some(sub);
++    }
++
+     fn options(&self, m: &Menu, ctx: &Context) -> Vec<Entry> {
+         let mut list = Vec::new();
+         match m {
++            Pick(_) => {}
+             Create => {
+                 for folder in [false, true] {
+                     list.push(Entry::new(
+@@ -819,7 +832,8 @@ impl Desk {
+             }
+             return;
+         }
+-        if !closing && escape && self.v.submenu.is_some() {
++        let picker = matches!(m, Pick(_));
++        if !closing && escape && self.v.submenu.is_some() && !picker {
+             self.v.submenu = None;
+             self.v.submenu_time = ctx.time;
+             escape = false;
+@@ -830,6 +844,8 @@ impl Desk {
+         let (w, h, pad) = self.menu_dims(ctx, &m, &entries);
+         let area = if dialog {
+             Rect::from_center_size(ctx.screen.center(), vec2(w, h))
++        } else if picker {
++            Rect::from_min_size(self.v.menu_pos, Vec2::ZERO)
+         } else {
+             Rect::from_min_size(self.v.menu_pos, vec2(w, h)).clamp_inside(ctx.screen.shrink(12.))
+         };
+@@ -866,6 +882,7 @@ impl Desk {
+         let mut plain_hover = false;
+         let offset = 1. - presence;
+         let panel_rect = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
++        if !picker {
+         Panel::new(("options", self.v.menu_time.to_bits()), panel_rect)
+             .presence(1. - offset)
+             .order(Order::Popup)
+@@ -1056,6 +1073,7 @@ impl Desk {
+                     }
+                 }
+             });
++        }
+         if let Some((kind, anchor)) = open_sub {
+             if !submenu
+                 .as_ref()
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..c72dd37 100644
+index ad2b6f4..5318786 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
 @@ -304,6 +304,42 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
@@ -1862,7 +1994,7 @@ index ad2b6f4..c72dd37 100644
  #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
  #[serde(default)]
  pub struct Extras {
-@@ -314,6 +350,16 @@ pub struct Extras {
+@@ -314,15 +350,29 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
@@ -1879,7 +2011,11 @@ index ad2b6f4..c72dd37 100644
      pub eco: bool,
      pub fps_limit: FpsLimit,
      pub close_behavior: CloseBehavior,
-@@ -323,6 +369,8 @@ pub struct Extras {
+     pub plain: bool,
++    /// Keep the accent of the theme instead of the color of the cover.
++    pub no_cover_colors: bool,
+     pub output: Option<String>,
+     pub audio_quality: AudioQuality,
      #[serde(default)]
      pub language: Option<Language>,
      pub no_keys: bool,
@@ -1888,7 +2024,7 @@ index ad2b6f4..c72dd37 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +410,33 @@ pub struct Extras {
+@@ -362,6 +412,33 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -1922,7 +2058,7 @@ index ad2b6f4..c72dd37 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +501,7 @@ impl Extras {
+@@ -426,6 +503,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -1930,7 +2066,7 @@ index ad2b6f4..c72dd37 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -441,6 +517,8 @@ pub struct View {
+@@ -441,6 +519,8 @@ pub struct View {
      pub editing: bool,
      pub filter: usize,
      pub local_filter: String,
@@ -1939,7 +2075,7 @@ index ad2b6f4..c72dd37 100644
      pub pane: Pane,
      pub last_pane: Pane,
      pub expanded: bool,
-@@ -457,6 +535,8 @@ pub struct View {
+@@ -457,6 +537,8 @@ pub struct View {
      pub right_targets: Vec<(Rect, menus::Menu)>,
      pub create_add_track: Option<Track>,
      pub sleep: Option<SleepTimer>,
@@ -1948,7 +2084,7 @@ index ad2b6f4..c72dd37 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -508,7 +588,7 @@ pub struct View {
+@@ -508,7 +590,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -1957,7 +2093,7 @@ index ad2b6f4..c72dd37 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -898,6 +978,33 @@ mod tests {
+@@ -898,6 +980,33 @@ mod tests {
          );
      }
      #[test]
@@ -1991,7 +2127,7 @@ index ad2b6f4..c72dd37 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1033,33 @@ mod tests {
+@@ -926,3 +1035,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -2027,7 +2163,7 @@ index ad2b6f4..c72dd37 100644
 +}
 diff --git a/crates/rustify/src/monostar.rs b/crates/rustify/src/monostar.rs
 new file mode 100644
-index 0000000..7725438
+index 0000000..dc3ae85
 --- /dev/null
 +++ b/crates/rustify/src/monostar.rs
 @@ -0,0 +1,360 @@
@@ -2199,8 +2335,8 @@ index 0000000..7725438
 +        let base = 0.5 + energy * 0.5;
 +        let pulse = if still { 0. } else { self.beat.pulse };
 +        let shine = strength * (base + (1.15 - base) * pulse).min(1.);
-+        let (light, misc) = (accent_color(), faint_color());
-+        let tones = [Color::WHITE, Color::WHITE, text_color(), misc];
++        let (light, misc) = (accent_color(), css::cover_tinted(faint_color(), 0.7));
++        let tones = [Color::WHITE, Color::WHITE, css::cover_tinted(text_color(), 0.7), misc];
 +
 +        let mut p = ctx.background();
 +        let (w, h) = (s.width(), s.height());
@@ -3343,7 +3479,7 @@ index 1e64890..fa69bea 100644
          .ctx
          .input
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..7e111b1 100644
+index 90428e6..fe38d8c 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
 @@ -195,13 +195,15 @@ impl Desk {
@@ -3540,20 +3676,22 @@ index 90428e6..7e111b1 100644
          if let Some(t) = &audio.now_playing {
              let old = self.v.bar_old.clone();
              let sign = self.v.bar_sign;
-@@ -407,9 +412,9 @@ impl Desk {
+@@ -407,9 +412,11 @@ impl Desk {
              if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
                  self.expand_player(ui.ctx.time)
              }
 -            let tw = edge - a.left() - if small { 95. } else { 141. };
 -            let title = sub(a, 92., 17., tw, 28.);
 -            let ar = sub(a, 92., 45., tw, 26.);
-+            let tw = edge - a.left() - k * if small { 95. } else { 141. };
++            // The menu of the song still adds it to a playlist in a narrow player.
++            let plus = w >= 1000.;
++            let tw = edge - a.left() - k * if small { 95. } else if plus { 179. } else { 141. };
 +            let title = sub(a, 92. * k, 17. * k, tw, 28. * k);
 +            let ar = sub(a, 92. * k, 45. * k, tw, 26. * k);
              let mut secondary = false;
              if sliding {
                  let clip = ui.clip;
-@@ -425,7 +430,7 @@ impl Desk {
+@@ -425,7 +432,7 @@ impl Desk {
                          ui,
                          title.translate(vec2(dx_old, 0.)),
                          &old.title,
@@ -3562,7 +3700,7 @@ index 90428e6..7e111b1 100644
                          Weight::Semibold,
                          WHITE,
                      );
-@@ -435,7 +440,7 @@ impl Desk {
+@@ -435,7 +442,7 @@ impl Desk {
                      ui,
                      title.translate(vec2(dx_new, 0.)),
                      &t.title,
@@ -3571,7 +3709,7 @@ index 90428e6..7e111b1 100644
                      Weight::Semibold,
                      WHITE,
                  );
-@@ -446,7 +451,7 @@ impl Desk {
+@@ -446,7 +453,7 @@ impl Desk {
                          ui,
                          ar.translate(vec2(dx_old, 0.)),
                          &old.artist_names,
@@ -3580,7 +3718,7 @@ index 90428e6..7e111b1 100644
                          Weight::Regular,
                          MUTED,
                      );
-@@ -456,7 +461,7 @@ impl Desk {
+@@ -456,7 +463,7 @@ impl Desk {
                      ui,
                      ar.translate(vec2(dx_new, 0.)),
                      &t.artist_names,
@@ -3589,7 +3727,7 @@ index 90428e6..7e111b1 100644
                      Weight::Regular,
                      MUTED,
                  );
-@@ -468,9 +473,9 @@ impl Desk {
+@@ -468,9 +475,9 @@ impl Desk {
                      ui,
                      title,
                      &t.title,
@@ -3601,7 +3739,7 @@ index 90428e6..7e111b1 100644
                  );
                  if r.clicked() {
                      self.expand_player(ui.ctx.time)
-@@ -491,7 +496,7 @@ impl Desk {
+@@ -491,7 +498,7 @@ impl Desk {
                      bar_artists,
                      &t.artists,
                      &t.artist_names,
@@ -3610,7 +3748,7 @@ index 90428e6..7e111b1 100644
                      Weight::Regular,
                      MUTED,
                      &mut artist_targets,
-@@ -522,7 +527,7 @@ impl Desk {
+@@ -522,7 +529,7 @@ impl Desk {
                  && icon(
                      ui,
                      "fav",
@@ -3619,7 +3757,20 @@ index 90428e6..7e111b1 100644
                      Icon::Heart,
                      tr("Like"),
                      self.saved(&t.uri),
-@@ -535,20 +540,20 @@ impl Desk {
+@@ -530,25 +537,33 @@ impl Desk {
+             {
+                 self.like(ui.ctx, t)
+             }
++            let b = rect(edge - 82. * k, a.top() + 28. * k, 38. * k, 38. * k);
++            if plus
++                && t.narration.is_none()
++                && !local_files::is_local_uri(&t.uri)
++                && icon(ui, "add", b, Icon::Plus, tr("Add to playlist"), false)
++            {
++                self.pick_playlist(ui.ctx, t, b)
++            }
+             if secondary && t.narration.is_none() {
+                 self.popup(ui.ctx, Menu::track(t.clone(), None))
              }
          } else {
              self.cover(ui, cover, &ImageSet::default(), false, Icon::Heart);
@@ -3645,7 +3796,7 @@ index 90428e6..7e111b1 100644
                  Weight::Regular,
                  MUTED,
              );
-@@ -556,11 +561,11 @@ impl Desk {
+@@ -556,11 +571,11 @@ impl Desk {
                  self.go(Route::item(LIKED))
              }
          }
@@ -3659,7 +3810,7 @@ index 90428e6..7e111b1 100644
              audio.is_playing(),
              audio.audio_loading || self.v.pending_play.is_some(),
          ) {
-@@ -592,7 +597,7 @@ impl Desk {
+@@ -592,7 +607,7 @@ impl Desk {
                      && icon(
                          ui,
                          "skip-dj",
@@ -3668,7 +3819,7 @@ index 90428e6..7e111b1 100644
                          Icon::Music,
                          tr("Skip speech"),
                          false,
-@@ -602,7 +607,7 @@ impl Desk {
+@@ -602,7 +617,7 @@ impl Desk {
                  }
                  continue;
              }
@@ -3677,7 +3828,7 @@ index 90428e6..7e111b1 100644
                  match i {
                      Icon::Shuffle => self.toggle_shuffle_active(),
                      Icon::Backward => self.skip(-1),
-@@ -611,16 +616,23 @@ impl Desk {
+@@ -611,16 +626,23 @@ impl Desk {
                  }
              }
          }
@@ -3709,7 +3860,7 @@ index 90428e6..7e111b1 100644
          for (i, s, on) in [
              (
                  Icon::TrackDetails,
-@@ -647,6 +659,10 @@ impl Desk {
+@@ -647,6 +669,10 @@ impl Desk {
              if i == Icon::TrackDetails && small {
                  continue;
              }
@@ -3720,7 +3871,7 @@ index 90428e6..7e111b1 100644
              let b = rect(xx, a.center().y - step * 0.5, step, step);
              if icon(ui, s, b, i, s, on) {
                  match i {
-@@ -686,7 +702,7 @@ impl Desk {
+@@ -686,7 +712,7 @@ impl Desk {
                  label,
                  13.5,
                  Weight::Semibold,
@@ -3729,7 +3880,7 @@ index 90428e6..7e111b1 100644
              );
              if clear
                  && self.remote_target().is_none()
-@@ -800,8 +816,9 @@ impl Desk {
+@@ -800,8 +826,9 @@ impl Desk {
              .presence(pane_t)
              .order(Order::Window)
              .padding(17.)
@@ -3740,7 +3891,7 @@ index 90428e6..7e111b1 100644
                  ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                  let b = row(ui, 40.);
                  if pane == Pane::Queue {
-@@ -880,7 +897,7 @@ impl Desk {
+@@ -880,7 +907,7 @@ impl Desk {
                              tr("NOW PLAYING"),
                              10.5,
                              Weight::Bold,
@@ -3992,7 +4143,7 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..432c981 100644
+index 384c3de..d915f82 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -78,6 +78,17 @@ impl Desk {
@@ -4035,7 +4186,26 @@ index 384c3de..432c981 100644
          self.v.right_targets.clear();
          let show_news = self.news.as_ref().is_some_and(|news| {
              news.visible()
-@@ -173,20 +198,29 @@ impl Desk {
+@@ -147,6 +172,18 @@ impl Desk {
+             .now_playing
+             .as_ref()
+             .and_then(|t| t.color.or_else(|| self.art.color(&t.art)));
++        css::set_cover_tint([0.; 3]);
++        let base = accent_color();
++        let goal = color
++            .filter(|_| !self.extra.no_cover_colors)
++            .map_or(base, css::cover_accent);
++        let shift = [goal.r - base.r, goal.g - base.g, goal.b - base.b];
++        let mut i = 0;
++        css::set_cover_tint(shift.map(|d| {
++            i += 1;
++            let v = ctx.animate(Id::new(("cover-tint", i)), d, Tuning::new(0.9, 1.0));
++            if v.abs() < 0.002 { 0. } else { v }
++        }));
+         let hint = p.as_deref().and_then(Page::color);
+         let wall = self
+             .audio
+@@ -173,20 +210,29 @@ impl Desk {
              g,
              hint.or(color).unwrap_or(0x9a60ac),
          );
@@ -4068,7 +4238,7 @@ index 384c3de..432c981 100644
          let side = rect(16., top, sw, bar.top() - top - 14.);
          let left = side.right() + 24.;
          let main = rect(left, top + 59., w - left - 26., h - top - 59.);
-@@ -315,9 +349,22 @@ impl Desk {
+@@ -315,9 +361,22 @@ impl Desk {
          };
          let lang_alpha = lang_ease.unwrap_or(1.);
          let lang_slide = lang_ease.map_or(0., |e| 8. * (1. - e));
@@ -4091,7 +4261,7 @@ index 384c3de..432c981 100644
                  ui.clip = clip;
                  if let Some((_, _, inn, _)) = slide {
                      if old_a > 0.001 {
-@@ -382,8 +429,9 @@ impl Desk {
+@@ -382,8 +441,9 @@ impl Desk {
              Panel::new("sidebar", side)
                  .presence(chrome)
                  .padding(11.)
@@ -4102,7 +4272,7 @@ index 384c3de..432c981 100644
                      let opacity = ui.opacity;
                      ui.opacity = opacity * lang_alpha;
                      self.side(ui, narrow);
-@@ -403,13 +451,15 @@ impl Desk {
+@@ -403,13 +463,15 @@ impl Desk {
          self.search_history(ctx, bar.top());
          Panel::new("player", bar)
              .padding(0.)
@@ -4119,7 +4289,7 @@ index 384c3de..432c981 100644
          self.dj_panel(ctx);
          self.menu(ctx);
          self.credits_modal(ctx);
-@@ -424,6 +474,50 @@ impl Desk {
+@@ -424,6 +486,50 @@ impl Desk {
          }
          self.dj_dismiss(ctx);
      }
@@ -4170,7 +4340,7 @@ index 384c3de..432c981 100644
      fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
          let mut allowed = self.v.search_history_open
              && !self.v.expanded
-@@ -877,14 +971,37 @@ impl Desk {
+@@ -877,14 +983,37 @@ impl Desk {
          ui.painter()
              .fill(rect(x + 7., y, w - 14., 1.), 0., Color::white(0.1));
          if !narrow {
@@ -4211,7 +4381,7 @@ index 384c3de..432c981 100644
          }
          if icon(
              ui,
-@@ -896,12 +1013,22 @@ impl Desk {
+@@ -896,12 +1025,22 @@ impl Desk {
          ) {
              self.popup(ui.ctx, Menu::Create)
          }
@@ -4236,7 +4406,7 @@ index 384c3de..432c981 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
-@@ -1018,3 +1145,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+@@ -1018,3 +1157,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
      }
      r.clicked()
  }
@@ -4302,7 +4472,7 @@ index 384c3de..432c981 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..b8811af 100644
+index 1e2bf12..c65df01 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -4313,7 +4483,7 @@ index 1e2bf12..b8811af 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let save = |h: &Headless, name: &str| {
-@@ -687,3 +688,302 @@ async fn live_search_scroll() {
+@@ -687,3 +688,326 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -4593,6 +4763,30 @@ index 1e2bf12..b8811af 100644
 +    // The sidebar still opens items directly.
 +    click(&mut host, &mut app, 100., 517.);
 +    assert!(app.0.route == Route::item("spotify:album:demo1"));
++    // The accent takes the hue of the cover, unless the setting is off.
++    let accent = |app: &mut Scene, host: &mut Headless| {
++        host.settle(app, 3.);
++        accent_color().to_hsv()
++    };
++    app.0.go(Route::item("spotify:playlist:demo"));
++    let (hue, saturation, _) = accent(&mut app, &mut host);
++    let goal = css::cover_accent(0x7a5cff).to_hsv();
++    assert!((hue - goal.0).abs() < 0.02 && saturation > 0.3, "{hue} {saturation}");
++    save(&host, "cover-colors.png");
++    // The picker opens above its button and Escape closes it at once.
++    click(&mut host, &mut app, 365., 783.);
++    assert!(app.0.v.submenu.is_some(), "no playlist picker");
++    save(&host, "picker.png");
++    host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
++    host.settle(&mut app, 1.);
++    assert!(app.0.v.menu.is_none() && app.0.v.submenu.is_none());
++    click(&mut host, &mut app, 365., 783.);
++    click(&mut host, &mut app, 900., 300.);
++    assert!(app.0.v.menu.is_none() && app.0.v.submenu.is_none());
++    app.0.extra.no_cover_colors = true;
++    assert!(accent(&mut app, &mut host).1 < 0.02);
++    save(&host, "cover-colors-off.png");
++    app.0.extra.no_cover_colors = false;
 +    // Type into the playlist search and play a match: the whole list plays on.
 +    app.0.go(Route::item("spotify:playlist:demo"));
 +    host.settle(&mut app, 1.);
@@ -5024,7 +5218,7 @@ index 50488e9..f876660 100644
          let target_url = art.pick(if a.width() > 230. {
              520
 diff --git a/crates/rustify/src/updater.rs b/crates/rustify/src/updater.rs
-index d3c884d..6a4ac83 100644
+index d3c884d..cafcbbc 100644
 --- a/crates/rustify/src/updater.rs
 +++ b/crates/rustify/src/updater.rs
 @@ -12,7 +12,8 @@ use std::sync::Arc;
@@ -5069,6 +5263,29 @@ index d3c884d..6a4ac83 100644
      }
  
      #[test]
+@@ -1397,6 +1405,22 @@ mod tests {
+         assert_eq!(checksum_from_sums("nothex  x", "x"), None);
+     }
+ 
++    /// Works only while the version in Cargo.toml is older than the release.
++    #[test]
++    #[ignore = "downloads the latest release"]
++    fn downloads_a_newer_release() {
++        let release = fetch_latest().unwrap().expect("no newer release");
++        let part = std::env::temp_dir().join(format!("rustify-part-{}", unique_suffix()));
++        let progress = DownloadProgress {
++            bytes: AtomicU64::new(0),
++            paused: AtomicBool::new(false),
++            cancel: AtomicBool::new(false),
++        };
++        download_to_part(&release, &part, &progress).unwrap();
++        println!("{} {} {}", release.version, release.asset, release.sha256);
++        fs::remove_file(part).unwrap();
++    }
++
+     #[test]
+     fn asset_name_has_release_version() {
+         let n = asset_name("0.2.0");
 diff --git a/crates/rustify/src/verse.rs b/crates/rustify/src/verse.rs
 index 7cdd666..b3ff67a 100644
 --- a/crates/rustify/src/verse.rs

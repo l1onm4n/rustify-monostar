@@ -7,6 +7,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 ## What it adds
 
 - Night sky with stars, twinkles and shooting stars that react to the music
+- Accents and the night sky take the color of the current cover. Settings → Appearance → Colors from the cover turns it off.
 - Lyrics that fill while they are sung, with a glow on the current line
 - Flat dark cards, light grey accents and smaller corner radii
 - Stronger text that stays readable on the dark background
@@ -16,6 +17,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Resizable panels: drag the edge of the library, the side panel or the player. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
 - The window opens in the size it had when you closed Rustify
 - A slim volume slider that shows the value in percent. When there is no room for it, it slides up from the speaker button.
+- A plus button in the player adds the current song to a playlist
 - A search field in every playlist for title, artist and album. A match you play continues with the whole playlist.
 - "Duplicates" next to it shows only the songs that are in the playlist more than once
 - Updates inside the app come only from this repository, so the normal Rustify does not replace this edit
@@ -24,6 +26,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - The same look for sign-in and the Windows setup window
 
 ![Saved items with invented names](preview-library.png)
+
+![Accents in the color of a purple cover](preview-colors.png)
 
 ![Enlarged player while its edge is dragged](preview-sizes.png)
 
