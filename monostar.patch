@@ -1,3 +1,93 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 1278600..879b9c6 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -3048,7 +3048,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "rustify"
+-version = "0.1.8"
++version = "0.1.8-monostar.7"
+ dependencies = [
+  "base64 0.22.1",
+  "block2 0.6.2",
+@@ -3080,7 +3080,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "rustify-audio"
+-version = "0.1.8"
++version = "0.1.8-monostar.7"
+ dependencies = [
+  "claxon",
+  "cpal",
+@@ -3090,7 +3090,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "rustify-cli"
+-version = "0.1.8"
++version = "0.1.8-monostar.7"
+ dependencies = [
+  "rustify-audio",
+  "rustify-core",
+@@ -3102,7 +3102,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "rustify-core"
+-version = "0.1.8"
++version = "0.1.8-monostar.7"
+ dependencies = [
+  "base64 0.22.1",
+  "flate2",
+@@ -3120,7 +3120,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "rustify-player"
+-version = "0.1.8"
++version = "0.1.8-monostar.7"
+ dependencies = [
+  "rustify-audio",
+  "rustify-core",
+@@ -3131,7 +3131,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "rustify-proto"
+-version = "0.1.8"
++version = "0.1.8-monostar.7"
+ dependencies = [
+  "serde",
+  "serde_json",
+diff --git a/Cargo.toml b/Cargo.toml
+index e6efcda..8e5e40c 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -10,7 +10,7 @@ members = [
+ ]
+ 
+ [workspace.package]
+-version = "0.1.8"
++version = "0.1.8-monostar.7"
+ edition = "2021"
+ license = "MIT"
+ 
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index b8ca7d7..839a062 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,10 +1,10 @@
+-# Rustify 0.1.8
++# Rustify 0.1.8-monostar.7
+ 
+ ## What’s new
+ 
+-- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
+-- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
+-- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
++- Updates come only from the Rustify Monostar repository.
++- Search inside a playlist by title, artist or album.
++- Find songs that appear more than once in a playlist.
+ 
+ ## Updating from 0.1.7
+ 
 diff --git a/assets/monostar.css b/assets/monostar.css
 new file mode 100644
 index 0000000..0d3cbba
@@ -787,7 +877,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..4fe16fc 100644
+index 69ab775..7de377d 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -799,7 +889,7 @@ index 69ab775..4fe16fc 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,40 @@
+@@ -341,5 +343,45 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -839,7 +929,12 @@ index 69ab775..4fe16fc 100644
 +  "Player height": "Höhe des Players",
 +  "Smaller": "Kleiner",
 +  "Larger": "Größer",
-+  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Oder ziehe an den Rändern der Bereiche. Ein Klick auf die Größe oder ein Doppelklick auf den Rand stellt den Standard wieder her."
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Oder ziehe an den Rändern der Bereiche. Ein Klick auf die Größe oder ein Doppelklick auf den Rand stellt den Standard wieder her.",
++  "Search in playlist": "In Playlist suchen",
++  "Duplicates": "Doppelte",
++  "No duplicates": "Keine doppelten Songs",
++  "Every song appears only once in this playlist.": "Jeder Song kommt in dieser Playlist nur einmal vor.",
++  "Try another title, artist or album.": "Versuche einen anderen Titel, Künstler oder ein anderes Album."
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -854,7 +949,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..170d2ef 100644
+index 56dacb0..253c801 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -866,7 +961,7 @@ index 56dacb0..170d2ef 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,40 @@
+@@ -341,5 +343,45 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -906,7 +1001,12 @@ index 56dacb0..170d2ef 100644
 +  "Player height": "Altura del reproductor",
 +  "Smaller": "Más pequeño",
 +  "Larger": "Más grande",
-+  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "O arrastra los bordes de los paneles. Haz clic en un tamaño o doble clic en un borde para volver al valor predeterminado."
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "O arrastra los bordes de los paneles. Haz clic en un tamaño o doble clic en un borde para volver al valor predeterminado.",
++  "Search in playlist": "Buscar en la lista de reproducción",
++  "Duplicates": "Duplicados",
++  "No duplicates": "Sin duplicados",
++  "Every song appears only once in this playlist.": "Cada canción aparece solo una vez en esta lista de reproducción.",
++  "Try another title, artist or album.": "Prueba con otro título, artista o álbum."
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -921,7 +1021,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..2aa3d0e 100644
+index f396a4d..0489171 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -933,7 +1033,7 @@ index f396a4d..2aa3d0e 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,40 @@
+@@ -341,5 +343,45 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -973,7 +1073,12 @@ index f396a4d..2aa3d0e 100644
 +  "Player height": "Wysokość odtwarzacza",
 +  "Smaller": "Mniejszy",
 +  "Larger": "Większy",
-+  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Możesz też przeciągać krawędzie paneli. Kliknij rozmiar lub kliknij dwukrotnie krawędź, aby przywrócić domyślny."
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Możesz też przeciągać krawędzie paneli. Kliknij rozmiar lub kliknij dwukrotnie krawędź, aby przywrócić domyślny.",
++  "Search in playlist": "Szukaj na playliście",
++  "Duplicates": "Duplikaty",
++  "No duplicates": "Brak duplikatów",
++  "Every song appears only once in this playlist.": "Każdy utwór występuje na tej playliście tylko raz.",
++  "Try another title, artist or album.": "Spróbuj innego tytułu, wykonawcy lub albumu."
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -988,7 +1093,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..8cde256 100644
+index 4d51c12..ab53c88 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -1000,7 +1105,7 @@ index 4d51c12..8cde256 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,40 @@
+@@ -341,5 +343,45 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -1040,7 +1145,12 @@ index 4d51c12..8cde256 100644
 +  "Player height": "Высота плеера",
 +  "Smaller": "Меньше",
 +  "Larger": "Больше",
-+  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Или перетащите края панелей. Нажмите на размер или дважды щёлкните край, чтобы вернуть значение по умолчанию."
++  "Or drag the edges of the panels. Click a size or double-click an edge for the default.": "Или перетащите края панелей. Нажмите на размер или дважды щёлкните край, чтобы вернуть значение по умолчанию.",
++  "Search in playlist": "Поиск в плейлисте",
++  "Duplicates": "Дубликаты",
++  "No duplicates": "Нет дубликатов",
++  "Every song appears only once in this playlist.": "Каждый трек встречается в этом плейлисте только один раз.",
++  "Try another title, artist or album.": "Попробуйте другое название, исполнителя или альбом."
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..902fa14 100644
@@ -1055,7 +1165,7 @@ index f4ed753..902fa14 100644
              if IsIconic(hwnd).as_bool() {
                  let _ = ShowWindow(hwnd, SW_RESTORE);
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..dd1097a 100644
+index 1a6d32c..95d33c4 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -1298,7 +1408,15 @@ index 1a6d32c..dd1097a 100644
          if !any_visible {
              empty(
                  ui,
-@@ -260,7 +259,7 @@ impl Desk {
+@@ -242,6 +241,7 @@ impl Desk {
+         ts: &[Track],
+         editable: Option<&PlaylistPage>,
+         order: Option<&[usize]>,
++        rows: Option<&[usize]>,
+         limit: Option<usize>,
+     ) {
+         if ts.is_empty() {
+@@ -260,7 +260,7 @@ impl Desk {
                  .iter()
                  .take(30)
                  .any(|t| t.album.as_ref().is_some_and(|al| !al.name.is_empty()));
@@ -1307,7 +1425,28 @@ index 1a6d32c..dd1097a 100644
          let plays = has_plays && if album { w >= 900. } else { w >= 700. };
          let liked_page = u == LIKED || u == LIKED_SONGS_URI;
          let added = liked_page && w > 820.;
-@@ -365,7 +364,7 @@ impl Desk {
+@@ -329,15 +329,18 @@ impl Desk {
+             0.,
+             Color::white(0.1),
+         );
+-        let len = order.map_or(ts.len(), |o| o.len().min(ts.len()));
++        let len = rows.map_or(order.map_or(ts.len(), |o| o.len().min(ts.len())), <[usize]>::len);
+         let n = limit.unwrap_or(len).min(len);
+         let area = row(ui, 60. * n as f32);
+         let first = ((ui.clip.top() - area.top()) / 60.).floor().max(0.) as usize;
+         let last = (((ui.clip.bottom() - area.top()) / 60.).ceil().max(0.) as usize).min(n);
+         for i in first..last {
++            let y = 60. * i as f32;
++            // Place in the whole list, which also plays on after a filtered song.
++            let i = rows.map_or(i, |r| r[i]);
+             let src = order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
+             let t = &ts[src];
+-            let b = sub(area, 0., 60. * i as f32, w, 58.);
++            let b = sub(area, 0., y, w, 58.);
+             let id = ui.make_id(("track", limit, i, &t.uri));
+             let source = editable.and_then(|l| {
+                 l.uids
+@@ -365,7 +368,7 @@ impl Desk {
              ui.painter().fill(
                  b,
                  13.,
@@ -1316,7 +1455,7 @@ index 1a6d32c..dd1097a 100644
              );
              let index = sub(b, 0., 0., 39., 58.);
              let vis = hover.max(active).clamp(0., 1.);
-@@ -378,7 +377,7 @@ impl Desk {
+@@ -378,7 +381,7 @@ impl Desk {
                      } else {
                          Icon::Play
                      },
@@ -1325,7 +1464,7 @@ index 1a6d32c..dd1097a 100644
                  );
              }
              if vis < 0.99 {
-@@ -398,7 +397,7 @@ impl Desk {
+@@ -398,7 +401,7 @@ impl Desk {
                  item_title(&t.uri, &t.title),
                  15.5,
                  Weight::Semibold,
@@ -1334,7 +1473,16 @@ index 1a6d32c..dd1097a 100644
              );
              let artist_x = if t.explicit {
                  102. + explicit_badge(ui, sub(b, 102., 29., 17., 22.))
-@@ -814,6 +813,8 @@ impl Desk {
+@@ -616,7 +619,7 @@ impl Desk {
+                 tr("Add a music folder or adjust your search."),
+             )
+         } else {
+-            self.tracks(ui, tr("Local Files"), LOCAL, songs, None, None, None)
++            self.tracks(ui, tr("Local Files"), LOCAL, songs, None, None, None, None)
+         }
+     }
+     pub fn settings(&mut self, ui: &mut Ui) {
+@@ -814,6 +817,8 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
@@ -1343,7 +1491,7 @@ index 1a6d32c..dd1097a 100644
          heading(ui, tr("Appearance"));
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
              self.extra.plain ^= true
-@@ -866,6 +867,71 @@ impl Desk {
+@@ -866,6 +871,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -1415,7 +1563,7 @@ index 1a6d32c..dd1097a 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1046,6 +1112,112 @@ impl Desk {
+@@ -1046,6 +1116,112 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -1528,7 +1676,7 @@ index 1a6d32c..dd1097a 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,6 +1253,7 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,6 +1257,7 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -1668,10 +1816,53 @@ index fcd2d86..8090a56 100644
      v: View,
  }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..6dcd8c1 100644
+index ad2b6f4..c72dd37 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
-@@ -314,6 +314,16 @@ pub struct Extras {
+@@ -304,6 +304,42 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
+     });
+     order
+ }
++/// Positions in `order` that match the search text. With `duplicates`, only
++/// songs that appear more than once, each next to its copies.
++pub fn playlist_rows(
++    tracks: &[Track],
++    order: &[usize],
++    query: &str,
++    duplicates: bool,
++) -> Vec<usize> {
++    let mut rows: Vec<usize> = (0..order.len()).collect();
++    if duplicates {
++        // One song often has several URIs, such as the single and the album.
++        let mut groups: HashMap<(String, String), Vec<usize>> = HashMap::new();
++        for pos in rows {
++            let t = &tracks[order[pos]];
++            let title = if t.title.is_empty() { &t.uri } else { &t.title };
++            groups
++                .entry((title.to_lowercase(), t.artist_names.to_lowercase()))
++                .or_default()
++                .push(pos);
++        }
++        let mut groups: Vec<_> = groups.into_values().filter(|g| g.len() > 1).collect();
++        groups.sort();
++        rows = groups.concat();
++    }
++    let q = query.trim().to_lowercase();
++    if !q.is_empty() {
++        rows.retain(|&pos| {
++            let t = &tracks[order[pos]];
++            let album = t.album.as_ref().map_or("", |a| a.name.as_str());
++            [t.title.as_str(), t.artist_names.as_str(), album]
++                .iter()
++                .any(|s| s.to_lowercase().contains(&q))
++        });
++    }
++    rows
++}
+ #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+ #[serde(default)]
+ pub struct Extras {
+@@ -314,6 +350,16 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
@@ -1688,7 +1879,7 @@ index ad2b6f4..6dcd8c1 100644
      pub eco: bool,
      pub fps_limit: FpsLimit,
      pub close_behavior: CloseBehavior,
-@@ -323,6 +333,8 @@ pub struct Extras {
+@@ -323,6 +369,8 @@ pub struct Extras {
      #[serde(default)]
      pub language: Option<Language>,
      pub no_keys: bool,
@@ -1697,7 +1888,7 @@ index ad2b6f4..6dcd8c1 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +374,33 @@ pub struct Extras {
+@@ -362,6 +410,33 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -1731,7 +1922,7 @@ index ad2b6f4..6dcd8c1 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +465,7 @@ impl Extras {
+@@ -426,6 +501,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -1739,7 +1930,16 @@ index ad2b6f4..6dcd8c1 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -457,6 +497,8 @@ pub struct View {
+@@ -441,6 +517,8 @@ pub struct View {
+     pub editing: bool,
+     pub filter: usize,
+     pub local_filter: String,
++    pub playlist_filter: String,
++    pub duplicates: bool,
+     pub pane: Pane,
+     pub last_pane: Pane,
+     pub expanded: bool,
+@@ -457,6 +535,8 @@ pub struct View {
      pub right_targets: Vec<(Rect, menus::Menu)>,
      pub create_add_track: Option<Track>,
      pub sleep: Option<SleepTimer>,
@@ -1748,7 +1948,7 @@ index ad2b6f4..6dcd8c1 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -508,7 +550,7 @@ pub struct View {
+@@ -508,7 +588,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -1757,7 +1957,7 @@ index ad2b6f4..6dcd8c1 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -898,6 +940,33 @@ mod tests {
+@@ -898,6 +978,33 @@ mod tests {
          );
      }
      #[test]
@@ -1791,6 +1991,40 @@ index ad2b6f4..6dcd8c1 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
+@@ -926,3 +1033,33 @@ mod tests {
+         assert_eq!(x.history[0], "12");
+     }
+ }
++
++#[cfg(test)]
++mod playlist_rows_tests {
++    use super::*;
++
++    #[test]
++    fn finds_songs_and_duplicates() {
++        let song = |uri: &str, title: &str, artist: &str, album: &str| Track {
++            uri: uri.into(),
++            title: title.into(),
++            artist_names: artist.into(),
++            album: Some(AlbumRef { name: album.into(), ..Default::default() }),
++            ..Default::default()
++        };
++        let tracks = [
++            song("a", "Stars", "Nova", "First"),
++            song("b", "Rain", "Nova", "Second"),
++            song("c", "stars", "Nova", "Best of"),
++            song("d", "Stars", "Other", "First"),
++            song("b", "Rain", "Nova", "Second"),
++        ];
++        let order = [4, 3, 2, 1, 0];
++        assert_eq!(playlist_rows(&tracks, &order, " ", false), [0, 1, 2, 3, 4]);
++        assert_eq!(playlist_rows(&tracks, &order, "FIRST", false), [1, 4]);
++        assert_eq!(playlist_rows(&tracks, &order, "other", false), [1]);
++        assert_eq!(playlist_rows(&tracks, &order, "", true), [0, 3, 2, 4]);
++        assert_eq!(playlist_rows(&tracks, &order, "rain", true), [0, 3]);
++        assert!(playlist_rows(&tracks[..2], &[0, 1], "", true).is_empty());
++    }
++}
 diff --git a/crates/rustify/src/monostar.rs b/crates/rustify/src/monostar.rs
 new file mode 100644
 index 0000000..7725438
@@ -2885,7 +3119,7 @@ index 0000000..1b8d5ae
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..b46bb9f 100644
+index 1e64890..fa69bea 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
 @@ -86,11 +86,12 @@ impl Desk {
@@ -2902,7 +3136,127 @@ index 1e64890..b46bb9f 100644
                  .show(ui, |ui| {
                      ui.spacing = 10.;
                      self.page(ui, route, p)
-@@ -623,7 +624,7 @@ impl Desk {
+@@ -196,7 +197,7 @@ impl Desk {
+                         if !s.tracks.is_empty() {
+                             any = true;
+                             heading(ui, tr("Songs"));
+-                            self.tracks(ui, tr("Search"), "", &s.tracks, None, None, Some(5))
++                            self.tracks(ui, tr("Search"), "", &s.tracks, None, None, None, Some(5))
+                         }
+                         for (n, (label, cards)) in [
+                             (tr("Podcasts & shows"), &s.podcasts),
+@@ -219,7 +220,7 @@ impl Desk {
+                         if s.tracks.len() > 5 {
+                             heading(ui, tr("All songs"));
+                             self.v.search_list = Some((ListKind::Tracks, ui.next_pos().y));
+-                            self.tracks(ui, tr("Search"), "", &s.tracks, None, None, None);
++                            self.tracks(ui, tr("Search"), "", &s.tracks, None, None, None, None);
+                             self.search_more(ui, route, s, SearchGroup::Tracks)
+                         }
+                     }
+@@ -235,7 +236,7 @@ impl Desk {
+                             any = true;
+                             heading(ui, tr("Tracks"));
+                             self.v.search_list = Some((ListKind::Tracks, ui.next_pos().y));
+-                            self.tracks(ui, tr("Search"), "", &s.tracks, None, None, None);
++                            self.tracks(ui, tr("Search"), "", &s.tracks, None, None, None, None);
+                             self.search_more(ui, route, s, SearchGroup::Tracks)
+                         }
+                     }
+@@ -353,12 +354,55 @@ impl Desk {
+                     &l.art,
+                     l.owner == "You",
+                 );
+-                let picked = self.playlist_sort_control(ui, &l.uri, liked);
++                let bar = row(ui, 38.);
++                let picked = self.playlist_sort_control(ui, bar, &l.uri, liked);
+                 if picked != sort {
+                     sort = picked;
+                     order = playlist_sort_order(&l.tracks, sort);
+                 }
+-                let _ = sort;
++                let dup_w =
++                    (ui.ctx.measure(tr("Duplicates"), 14., Weight::Semibold).x + 34.).max(112.);
++                // The custom order has no direction button beside it.
++                let x = if sort.key == PlaylistSort::Custom { 250. } else { 288. };
++                let find = if bar.width() < 290. + dup_w + 190. {
++                    row(ui, 38.)
++                } else {
++                    sub(bar, x, 0., bar.width() - x, 38.)
++                };
++                let field = sub(find, 0., 2., (find.width() - dup_w - 10.).min(360.), 36.);
++                if pill(
++                    ui,
++                    "duplicates",
++                    sub(find, field.width() + 10., 2., dup_w, 36.),
++                    tr("Duplicates"),
++                    None,
++                    self.v.duplicates,
++                ) {
++                    self.v.duplicates = !self.v.duplicates
++                }
++                self.v.editing |= ui
++                    .in_rect(("playlist-filter", &l.uri), field, |ui| {
++                        ui.search_field(&mut self.v.playlist_filter, tr("Search in playlist"))
++                    })
++                    .focused;
++                let filtered = self.v.duplicates || !self.v.playlist_filter.trim().is_empty();
++                let rows = filtered.then(|| {
++                    playlist_rows(&l.tracks, &order, &self.v.playlist_filter, self.v.duplicates)
++                });
++                if rows.as_ref().is_some_and(Vec::is_empty) {
++                    let (head, detail) = if self.v.playlist_filter.trim().is_empty() {
++                        (
++                            tr("No duplicates"),
++                            tr("Every song appears only once in this playlist."),
++                        )
++                    } else {
++                        (
++                            tr("No results"),
++                            tr("Try another title, artist or album."),
++                        )
++                    };
++                    return empty(ui, Icon::Search, head, detail);
++                }
+                 self.tracks(
+                     ui,
+                     name,
+@@ -366,6 +410,7 @@ impl Desk {
+                     &l.tracks,
+                     (!liked && l.owner == "You").then_some(l),
+                     Some(&order),
++                    rows.as_deref(),
+                     None,
+                 )
+             }
+@@ -421,7 +466,7 @@ impl Desk {
+                         }
+                     }
+                 }
+-                self.tracks(ui, &a.title, &a.uri, &a.tracks, None, None, None);
++                self.tracks(ui, &a.title, &a.uri, &a.tracks, None, None, None, None);
+                 para(ui, &a.copyright)
+             }
+             Page::Artist(a) => {
+@@ -450,7 +495,7 @@ impl Desk {
+                     false,
+                 );
+                 heading(ui, tr("Popular"));
+-                self.tracks(ui, &a.name, &a.uri, &a.top_tracks, None, None, None);
++                self.tracks(ui, &a.name, &a.uri, &a.top_tracks, None, None, None, None);
+                 self.shelf(ui, tr("Albums"), &a.albums, 0);
+                 self.shelf(ui, tr("Singles & EPs"), &a.singles, 1);
+                 if !a.bio.is_empty() {
+@@ -479,7 +524,7 @@ impl Desk {
+                     &t.art,
+                     false,
+                 );
+-                self.tracks(ui, &t.title, &t.uri, std::slice::from_ref(t), None, None, None)
++                self.tracks(ui, &t.title, &t.uri, std::slice::from_ref(t), None, None, None, None)
+             }
+             Page::Show(s, tracks) => {
+                 let a = &s.show;
+@@ -623,7 +668,7 @@ impl Desk {
                      });
                      if self.current(&e.uri) {
                          let b = row(ui, 36.);
@@ -2911,7 +3265,7 @@ index 1e64890..b46bb9f 100644
                      }
                      if !e.playable {
                          para(
-@@ -734,7 +735,7 @@ impl Desk {
+@@ -734,7 +779,7 @@ impl Desk {
                  tr("PROFILE"),
                  12.,
                  Weight::Bold,
@@ -2920,7 +3274,7 @@ index 1e64890..b46bb9f 100644
              );
              let name = if p.display_name.is_empty() {
                  p.username.as_str()
-@@ -951,7 +952,7 @@ impl Desk {
+@@ -951,7 +996,7 @@ impl Desk {
              &kind.to_uppercase(),
              12.,
              Weight::Bold,
@@ -2929,7 +3283,23 @@ index 1e64890..b46bb9f 100644
          );
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
-@@ -1609,13 +1610,9 @@ impl Desk {
+@@ -986,6 +1031,7 @@ impl Desk {
+     fn playlist_sort_control(
+         &mut self,
+         ui: &mut Ui,
++        a: Rect,
+         uri: &str,
+         liked: bool,
+     ) -> PlaylistSortSetting {
+@@ -1003,7 +1049,6 @@ impl Desk {
+             .iter()
+             .position(|k| *k == current.key)
+             .unwrap_or(0);
+-        let a = row(ui, 38.);
+         let combo_w = 240.;
+         let combo = sub(a, 0., 2., combo_w, 34.);
+         let picked = ui.in_rect(("playlist-sort", uri), combo, |ui| {
+@@ -1609,13 +1654,9 @@ impl Desk {
          }
          f
      }
@@ -2945,7 +3315,7 @@ index 1e64890..b46bb9f 100644
          let on = self.playing(u);
          let busy = self.v.pending_play.as_ref().is_some_and(|r| r.uri() == u);
          let old = ui.opacity;
-@@ -1683,7 +1680,7 @@ impl Desk {
+@@ -1683,7 +1724,7 @@ impl Desk {
              ui,
              r.id,
              sub(a, a.width() - 53., a.height() * 0.5 - 17., 34., 34.),
@@ -2954,7 +3324,7 @@ index 1e64890..b46bb9f 100644
              h.max(0.82),
          ) {
              self.choose(ui.ctx, c, true)
-@@ -1885,7 +1882,7 @@ impl Desk {
+@@ -1885,7 +1926,7 @@ impl Desk {
              Weight::Medium,
              MUTED,
          );
@@ -2963,7 +3333,7 @@ index 1e64890..b46bb9f 100644
              self.choose(ui.ctx, c, true)
          }
          ui.opacity = opacity;
-@@ -1897,7 +1894,7 @@ impl Desk {
+@@ -1897,7 +1938,7 @@ impl Desk {
          }
      }
  }
@@ -3380,7 +3750,7 @@ index 90428e6..7e111b1 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..96afb77 100644
+index 42ec3c9..2aa36c9 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -3427,7 +3797,16 @@ index 42ec3c9..96afb77 100644
          self.movie.clear(ctx);
          self.art.clear(ctx);
          self.extra.history.clear();
-@@ -1320,6 +1333,63 @@ impl Desk {
+@@ -495,6 +508,8 @@ impl Desk {
+         self.v.video = 0;
+         self.v.search_at = None;
+         self.v.filter = 0;
++        self.v.playlist_filter.clear();
++        self.v.duplicates = false;
+         self.v.query = if let Route::Search(q) = &r {
+             q.clone()
+         } else {
+@@ -1320,6 +1335,63 @@ impl Desk {
          if self.v.loading_since.is_none() && self.loading.contains_key(&self.route) {
              self.v.loading_since = Some(ctx.time);
          }
@@ -3491,7 +3870,7 @@ index 42ec3c9..96afb77 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1406,9 @@ impl Desk {
+@@ -1336,14 +1408,9 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -3509,7 +3888,7 @@ index 42ec3c9..96afb77 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1576,7 @@ impl Desk {
+@@ -1511,6 +1578,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -3517,7 +3896,7 @@ index 42ec3c9..96afb77 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1626,48 +1692,6 @@ impl Desk {
+@@ -1626,48 +1694,6 @@ impl Desk {
                  }
              }
          }
@@ -3566,7 +3945,7 @@ index 42ec3c9..96afb77 100644
      }
      fn sync_canvas(&mut self, ctx: &mut Context) {
          let uri = self
-@@ -1732,6 +1756,10 @@ impl Desk {
+@@ -1732,6 +1758,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -3923,7 +4302,7 @@ index 384c3de..432c981 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..c1ecd29 100644
+index 1e2bf12..b8811af 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -3934,7 +4313,7 @@ index 1e2bf12..c1ecd29 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let save = |h: &Headless, name: &str| {
-@@ -687,3 +688,265 @@ async fn live_search_scroll() {
+@@ -687,3 +688,302 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -3958,7 +4337,7 @@ index 1e2bf12..c1ecd29 100644
 +    let mut host = Headless::new(w, h, 1.).unwrap();
 +    host.ctx.theme.dark = true;
 +    host.ctx.theme.focus_ring = false;
-+    let tracks: Vec<Track> = (1..=12)
++    let mut tracks: Vec<Track> = (1..=12)
 +        .map(|i| Track {
 +            uri: format!("spotify:track:demo{i}"),
 +            title: format!("Demo Song {i}"),
@@ -3970,6 +4349,7 @@ index 1e2bf12..c1ecd29 100644
 +            ..Default::default()
 +        })
 +        .collect();
++    tracks[7].title = tracks[1].title.clone();
 +    let song = tracks[2].clone();
 +    let mut desk = Desk::new(AuthSession::from_default().await.ok().expect("dummy token"));
 +    desk.v.restore = None;
@@ -4021,6 +4401,20 @@ index 1e2bf12..c1ecd29 100644
 +    host.step(&mut app, 0.02, &[E::Focus(true)]);
 +    host.settle(&mut app, 1.2);
 +    save(&host, "list.png");
++    // Search in the list and show songs that are in it twice.
++    app.0.v.playlist_filter = "song 1".into();
++    host.settle(&mut app, 1.);
++    save(&host, "list-search.png");
++    app.0.v.duplicates = true;
++    host.settle(&mut app, 1.);
++    save(&host, "list-search-none.png");
++    app.0.v.playlist_filter.clear();
++    host.settle(&mut app, 1.);
++    save(&host, "list-duplicates.png");
++    app.0.go(Route::Settings);
++    assert!(!app.0.v.duplicates);
++    app.0.go(Route::item("spotify:playlist:demo"));
++    host.settle(&mut app, 1.);
 +    app.0.v.pane = Pane::Lyrics;
 +    host.settle(&mut app, 1.);
 +    save(&host, "lyrics.png");
@@ -4199,6 +4593,28 @@ index 1e2bf12..c1ecd29 100644
 +    // The sidebar still opens items directly.
 +    click(&mut host, &mut app, 100., 517.);
 +    assert!(app.0.route == Route::item("spotify:album:demo1"));
++    // Type into the playlist search and play a match: the whole list plays on.
++    app.0.go(Route::item("spotify:playlist:demo"));
++    host.settle(&mut app, 1.);
++    click(&mut host, &mut app, 620., 453.);
++    host.step(&mut app, 0.02, &[E::Text("song 1".into())]);
++    assert_eq!(app.0.v.playlist_filter, "song 1");
++    click(&mut host, &mut app, 440., 598.);
++    let until = Instant::now() + Duration::from_secs(5);
++    loop {
++        let state = app.0.player.snapshot();
++        if (state.context_len, state.context_index) == (12, 9) {
++            break;
++        }
++        assert!(Instant::now() < until, "{} {}", state.context_len, state.context_index);
++        std::thread::sleep(Duration::from_millis(10));
++    }
++    app.0.player.stop();
++    app.0.v.playlist_filter.clear();
++    app.0.extra.zoom = 3;
++    app.0.extra.side_width = Some(480.);
++    host.settle(&mut app, 1.);
++    save(&host, "list-narrow.png");
 +}
 diff --git a/crates/rustify/src/stage.rs b/crates/rustify/src/stage.rs
 index 01a0099..9ca627b 100644
@@ -4607,6 +5023,52 @@ index 50488e9..f876660 100644
          };
          let target_url = art.pick(if a.width() > 230. {
              520
+diff --git a/crates/rustify/src/updater.rs b/crates/rustify/src/updater.rs
+index d3c884d..6a4ac83 100644
+--- a/crates/rustify/src/updater.rs
++++ b/crates/rustify/src/updater.rs
+@@ -12,7 +12,8 @@ use std::sync::Arc;
+ use std::time::{Duration, SystemTime, UNIX_EPOCH};
+ 
+ pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
+-const RELEASES_API: &str = "https://api.github.com/repos/Davidonchik/rustify/releases/latest";
++// Only this fork: an upstream release would replace the Monostar build.
++const RELEASES_API: &str = "https://api.github.com/repos/l1onm4n/rustify-monostar/releases/latest";
+ const MAX_UPDATE_BYTES: u64 = 400 * 1024 * 1024;
+ 
+ #[derive(Clone, Debug, serde::Deserialize)]
+@@ -38,14 +39,16 @@ struct UpdateRelease {
+     sha256: String,
+ }
+ 
+-fn parse_version(raw: &str) -> (u32, u32, u32) {
++fn parse_version(raw: &str) -> (u32, u32, u32, u32) {
+     let raw = raw.trim().trim_start_matches(['v', 'V']);
+     let core = raw.split(['-', '+']).next().unwrap_or("");
+     let mut parts = core.split('.').map(|p| p.parse::<u32>().unwrap_or(0));
++    let build = raw.split_once("-monostar.").and_then(|(_, n)| n.parse().ok());
+     (
+         parts.next().unwrap_or(0),
+         parts.next().unwrap_or(0),
+         parts.next().unwrap_or(0),
++        build.unwrap_or(0),
+     )
+ }
+ 
+@@ -1378,7 +1381,12 @@ mod tests {
+         assert!(version_newer("0.2.10", "0.2.9"));
+         assert!(!version_newer("v0.2.0", "0.2.0"));
+         assert!(!version_newer("0.1.9", "0.2.0"));
+-        assert_eq!(parse_version("v1.2.3-beta"), (1, 2, 3));
++        assert_eq!(parse_version("v1.2.3-beta"), (1, 2, 3, 0));
++        assert!(version_newer("v0.1.8-monostar.10", "0.1.8-monostar.9"));
++        assert!(version_newer("0.1.8-monostar.7", "0.1.8"));
++        assert!(!version_newer("v0.1.8-monostar.7", "0.1.8-monostar.7"));
++        assert!(version_newer("0.1.9-monostar.1", "0.1.8-monostar.7"));
++        assert!(RELEASES_API.contains("/l1onm4n/rustify-monostar/"));
+     }
+ 
+     #[test]
 diff --git a/crates/rustify/src/verse.rs b/crates/rustify/src/verse.rs
 index 7cdd666..b3ff67a 100644
 --- a/crates/rustify/src/verse.rs
@@ -4717,6 +5179,19 @@ index a10c7d0..1532180 100644
      pub fn outputs(&self) {
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Outputs(Player::outputs())));
+diff --git a/scripts/package-windows.ps1 b/scripts/package-windows.ps1
+index b66cfd4..01ba59d 100644
+--- a/scripts/package-windows.ps1
++++ b/scripts/package-windows.ps1
+@@ -8,4 +8,7 @@ Copy-Item "$root/target/release/Rustify.exe" $portable -Force
+ Copy-Item $portable $setup -Force
+ # Setup removes this trailer when it installs the portable payload.
+ [IO.File]::AppendAllText($setup, "Rustify.Setup.v1", [Text.Encoding]::ASCII)
+-Get-Item $portable, $setup
++# The in-app updater rejects a release without these checksums.
++$sums = Get-FileHash $portable, $setup | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
++[IO.File]::WriteAllLines("$out/SHA256SUMS.txt", [string[]]$sums)
++Get-Item $portable, $setup, "$out/SHA256SUMS.txt"
 diff --git a/vendor/rust-glass/src/app.rs b/vendor/rust-glass/src/app.rs
 index 2b75ace..800e163 100644
 --- a/vendor/rust-glass/src/app.rs

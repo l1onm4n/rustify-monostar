@@ -16,6 +16,9 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Resizable panels: drag the edge of the library, the side panel or the player. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
 - The window opens in the size it had when you closed Rustify
 - A slim volume slider that shows the value in percent. When there is no room for it, it slides up from the speaker button.
+- A search field in every playlist for title, artist and album. A match you play continues with the whole playlist.
+- "Duplicates" next to it shows only the songs that are in the playlist more than once
+- Updates inside the app come only from this repository, so the normal Rustify does not replace this edit
 - Hotkeys that work everywhere in Windows (see below)
 - An overlay with the current song on top of other windows (see below)
 - The same look for sign-in and the Windows setup window
@@ -32,7 +35,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 
 ## Download (Windows)
 
-Get `Rustify-Monostar-0.1.8-Setup.exe` from the [latest release](https://github.com/L1onm4n/rustify-monostar/releases/latest). It is not signed, so Windows SmartScreen may show a warning. It installs to the same place as the normal Rustify and replaces it.
+Get `Rustify-Monostar-0.1.8-Setup.exe` from the [latest release](https://github.com/L1onm4n/rustify-monostar/releases/latest). It is not signed, so Windows SmartScreen may show a warning. It installs to the same place as the normal Rustify and replaces it. The other `.exe` in the release is for updates inside the app; it also runs without installing.
 
 ## Build it (Windows)
 
@@ -47,8 +50,6 @@ cargo build --locked --release -p rustify
 ```
 
 The program is then `target/release/Rustify.exe`. `scripts/package-windows.ps1` turns it into a setup file in `dist/windows`.
-
-An update from inside the app replaces this edit with the normal Rustify.
 
 ## Colors only
 
