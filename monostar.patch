@@ -99,6 +99,19 @@ qcrMO2X@W2^x)JEbk<s1UeDejF)gDunsW<}w0000<MNUMnLSTZ!Bjb4h
 literal 0
 HcmV?d00001
 
+diff --git a/crates/rustify/Cargo.toml b/crates/rustify/Cargo.toml
+index 58dc4e4..91c57b6 100644
+--- a/crates/rustify/Cargo.toml
++++ b/crates/rustify/Cargo.toml
+@@ -28,7 +28,7 @@ base64 = "0.22"
+ uuid = { version = "1", features = ["v4"] }
+ 
+ [target.'cfg(windows)'.dependencies]
+-windows = { version = "0.62.2", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Win32_Storage_FileSystem", "Media", "Foundation", "Win32_Security", "Win32_System_Threading"] }
++windows = { version = "0.62.2", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Gdi", "Win32_System_WinRT", "Win32_Storage_FileSystem", "Media", "Foundation", "Win32_Security", "Win32_System_Threading"] }
+ windows-registry = "0.101"
+ 
+ [target.'cfg(target_os = "linux")'.dependencies]
 diff --git a/crates/rustify/src/artist_modal.rs b/crates/rustify/src/artist_modal.rs
 index f31f276..0a4e80e 100644
 --- a/crates/rustify/src/artist_modal.rs
@@ -134,6 +147,18 @@ index f31f276..0a4e80e 100644
                      );
                  }
                  if r.clicked() {
+diff --git a/crates/rustify/src/changes.rs b/crates/rustify/src/changes.rs
+index 3fc84e5..198362c 100644
+--- a/crates/rustify/src/changes.rs
++++ b/crates/rustify/src/changes.rs
+@@ -295,6 +295,7 @@ impl Desk {
+                 {
+                     self.likes = l.tracks.iter().map(|t| t.uri.clone()).collect()
+                 }
++                self.overlay.note(overlay::Note::Text(msg));
+                 ctx.toast(Some(Icon::Warning), msg)
+             }
+             Ok(new) => {
 diff --git a/crates/rustify/src/chrome.rs b/crates/rustify/src/chrome.rs
 index e9d15a7..2a289a2 100644
 --- a/crates/rustify/src/chrome.rs
@@ -384,6 +409,354 @@ index 27c2984..231f88a 100644
                      vec2(0., 1.),
                  );
              }
+diff --git a/crates/rustify/src/hotkeys.rs b/crates/rustify/src/hotkeys.rs
+new file mode 100644
+index 0000000..7cd101a
+--- /dev/null
++++ b/crates/rustify/src/hotkeys.rs
+@@ -0,0 +1,342 @@
++//! System-wide playback hotkeys. Windows only: `RegisterHotKey` posts to the
++//! main window, so no keyboard hook watches what is typed elsewhere.
++use crate::i18n::tr;
++use std::collections::BTreeMap;
++
++#[derive(
++    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
++)]
++#[serde(rename_all = "snake_case")]
++pub enum Action {
++    Toggle,
++    Next,
++    Previous,
++    Louder,
++    Quieter,
++    Mute,
++    Like,
++    Overlay,
++}
++impl Action {
++    pub const ALL: [Self; 8] = [
++        Self::Toggle,
++        Self::Next,
++        Self::Previous,
++        Self::Louder,
++        Self::Quieter,
++        Self::Mute,
++        Self::Like,
++        Self::Overlay,
++    ];
++    pub fn label(self) -> &'static str {
++        match self {
++            Self::Toggle => tr("Play / pause"),
++            Self::Next => tr("Next track"),
++            Self::Previous => tr("Previous track"),
++            Self::Louder => tr("Volume up"),
++            Self::Quieter => tr("Volume down"),
++            Self::Mute => tr("Mute"),
++            Self::Like => tr("Like song"),
++            Self::Overlay => tr("Overlay on / off"),
++        }
++    }
++}
++
++#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub struct Hotkey {
++    /// `MOD_*` flags of `RegisterHotKey`.
++    pub mods: u32,
++    /// Virtual key code.
++    pub key: u32,
++    /// Name to show, in the keyboard layout it was pressed with.
++    pub name: String,
++}
++pub type Bindings = BTreeMap<Action, Hotkey>;
++
++/// Gives `hotkey` to `action`. A key belongs to one action only.
++pub fn bind(bindings: &mut Bindings, action: Action, hotkey: Hotkey) {
++    bindings.retain(|_, h| (h.mods, h.key) != (hotkey.mods, hotkey.key));
++    bindings.insert(action, hotkey);
++}
++
++/// What the user did while Settings waited for a key.
++pub enum Capture {
++    Cancelled,
++    Pressed(Hotkey),
++}
++
++#[cfg(windows)]
++pub use imp::{apply, capture, init, next, set_waker, taken};
++
++#[cfg(windows)]
++mod imp {
++    use super::*;
++    use rust_glass::{
++        winit::{
++            raw_window_handle::{HasWindowHandle, RawWindowHandle},
++            window::Window,
++        },
++        Waker,
++    };
++    use std::{cell::RefCell, collections::VecDeque};
++    use windows::Win32::{
++        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
++        UI::{
++            Input::KeyboardAndMouse::*,
++            Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
++            WindowsAndMessaging::{WM_HOTKEY, WM_KEYDOWN, WM_NCDESTROY, WM_SYSKEYDOWN},
++        },
++    };
++
++    const SUBCLASS_ID: usize = 3;
++
++    #[derive(Default)]
++    struct State {
++        window: Option<HWND>,
++        waker: Option<Waker>,
++        /// Hotkeys Windows accepted, by id.
++        registered: Vec<i32>,
++        /// Actions whose key another program owns.
++        taken: Vec<Action>,
++        pressed: VecDeque<Action>,
++        capturing: bool,
++        captured: Option<Capture>,
++    }
++    // Everything here runs on the window thread.
++    thread_local! {
++        static STATE: RefCell<State> = RefCell::default();
++    }
++    fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
++        STATE.with(|s| f(&mut s.borrow_mut()))
++    }
++
++    pub fn init(window: &Window) {
++        let Ok(handle) = window.window_handle() else {
++            return;
++        };
++        let RawWindowHandle::Win32(raw) = handle.as_raw() else {
++            return;
++        };
++        attach(HWND(raw.hwnd.get() as _))
++    }
++    pub(super) fn attach(hwnd: HWND) {
++        if unsafe { SetWindowSubclass(hwnd, Some(proc), SUBCLASS_ID, 0) }.as_bool() {
++            with(|s| s.window = Some(hwnd))
++        }
++    }
++    pub fn set_waker(waker: Option<Waker>) {
++        with(|s| s.waker = waker)
++    }
++
++    /// Replaces all registered hotkeys.
++    pub fn apply(bindings: &Bindings) {
++        with(|s| {
++            let Some(hwnd) = s.window else { return };
++            for id in s.registered.drain(..) {
++                let _ = unsafe { UnregisterHotKey(Some(hwnd), id) };
++            }
++            s.taken.clear();
++            for (&action, h) in bindings {
++                let mut mods = HOT_KEY_MODIFIERS(h.mods);
++                if !matches!(action, Action::Louder | Action::Quieter) {
++                    mods |= MOD_NOREPEAT;
++                }
++                let id = action as i32;
++                match unsafe { RegisterHotKey(Some(hwnd), id, mods, h.key) } {
++                    Ok(()) => s.registered.push(id),
++                    Err(_) => s.taken.push(action),
++                }
++            }
++        })
++    }
++    pub fn taken(action: Action) -> bool {
++        with(|s| s.taken.contains(&action))
++    }
++    pub fn next() -> Option<Action> {
++        with(|s| s.pressed.pop_front())
++    }
++    /// Starts or ends waiting for a key. Returns what was pressed since.
++    pub fn capture(on: bool) -> Option<Capture> {
++        with(|s| {
++            let captured = s.captured.take();
++            s.capturing = on && captured.is_none();
++            captured
++        })
++    }
++
++    fn wake() {
++        // The waker re-enters the event loop, so do not hold the state.
++        if let Some(w) = with(|s| s.waker.clone()) {
++            w.wake()
++        }
++    }
++
++    unsafe extern "system" fn proc(
++        window: HWND,
++        msg: u32,
++        wp: WPARAM,
++        lp: LPARAM,
++        id: usize,
++        _: usize,
++    ) -> LRESULT {
++        match msg {
++            WM_HOTKEY => {
++                if let Some(&action) = Action::ALL.get(wp.0) {
++                    with(|s| {
++                        if s.pressed.len() < 8 {
++                            s.pressed.push_back(action)
++                        }
++                    });
++                    wake();
++                    return LRESULT(0);
++                }
++            }
++            WM_KEYDOWN | WM_SYSKEYDOWN if with(|s| s.capturing) => {
++                if let Some(captured) = read(wp.0 as u32, lp.0 as i32) {
++                    with(|s| {
++                        s.capturing = false;
++                        s.captured = Some(captured)
++                    });
++                    wake();
++                }
++                return LRESULT(0);
++            }
++            WM_NCDESTROY => {
++                let _ = RemoveWindowSubclass(window, Some(proc), id);
++            }
++            _ => {}
++        }
++        DefSubclassProc(window, msg, wp, lp)
++    }
++
++    /// `None` while only modifier keys are down.
++    fn read(key: u32, lparam: i32) -> Option<Capture> {
++        let vk = VIRTUAL_KEY(key as u16);
++        if matches!(
++            vk,
++            VK_SHIFT | VK_CONTROL | VK_MENU | VK_LWIN | VK_RWIN | VK_CAPITAL | VK_NUMLOCK
++        ) {
++            return None;
++        }
++        let down = |k: VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) } < 0;
++        let held = [
++            (down(VK_CONTROL), MOD_CONTROL, "Ctrl"),
++            (down(VK_MENU), MOD_ALT, "Alt"),
++            (down(VK_SHIFT), MOD_SHIFT, "Shift"),
++            (down(VK_LWIN) || down(VK_RWIN), MOD_WIN, "Win"),
++        ];
++        if vk == VK_ESCAPE && !held.iter().any(|h| h.0) {
++            return Some(Capture::Cancelled);
++        }
++        let mut mods = 0;
++        let mut name = String::new();
++        for (_, flag, label) in held.into_iter().filter(|h| h.0) {
++            mods |= flag.0;
++            name += tr(label);
++            name += " + ";
++        }
++        let mut text = [0u16; 64];
++        let n = unsafe { GetKeyNameTextW(lparam, &mut text) }.max(0) as usize;
++        if n > 0 {
++            name += &String::from_utf16_lossy(&text[..n])
++        } else {
++            name += &format!("{} {key}", tr("Key"))
++        }
++        Some(Capture::Pressed(Hotkey { mods, key, name }))
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn key(mods: u32, key: u32) -> Hotkey {
++        Hotkey {
++            mods,
++            key,
++            name: "x".into(),
++        }
++    }
++
++    #[test]
++    fn a_key_belongs_to_one_action() {
++        let mut b = Bindings::new();
++        bind(&mut b, Action::Next, key(2, 0x77));
++        bind(&mut b, Action::Previous, key(0, 0x77));
++        assert_eq!(b.len(), 2);
++        bind(&mut b, Action::Toggle, key(2, 0x77));
++        assert_eq!(b.get(&Action::Next), None);
++        bind(&mut b, Action::Toggle, key(2, 0x78));
++        assert_eq!(b.len(), 2);
++        assert_eq!(b[&Action::Toggle], key(2, 0x78));
++    }
++
++    #[test]
++    fn ids_match_actions_and_bindings_survive_a_restart() {
++        for (i, action) in Action::ALL.into_iter().enumerate() {
++            assert_eq!(action as usize, i);
++        }
++        let mut b = Bindings::new();
++        bind(&mut b, Action::Louder, key(3, 0x26));
++        let json = serde_json::to_string(&b).unwrap();
++        assert_eq!(serde_json::from_str::<Bindings>(&json).unwrap(), b);
++    }
++
++    #[cfg(windows)]
++    #[test]
++    fn windows_registers_and_captures_keys() {
++        use windows::{
++            core::w,
++            Win32::{
++                Foundation::{LPARAM, WPARAM},
++                UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
++            },
++        };
++        let window = || unsafe {
++            CreateWindowExW(
++                Default::default(), w!("Static"), w!(""), WS_POPUP,
++                0, 0, 1, 1, None, None, None, None,
++            )
++            .unwrap()
++        };
++        let (ours, other) = (window(), window());
++        imp::attach(ours);
++        // F24 with every modifier: nobody presses it by accident.
++        let mods = (MOD_CONTROL | MOD_ALT | MOD_SHIFT).0;
++        let mut b = Bindings::new();
++        bind(&mut b, Action::Like, key(mods, VK_F24.0 as u32));
++        apply(&b);
++        assert!(!taken(Action::Like));
++        let steal = || unsafe {
++            RegisterHotKey(Some(other), 1, HOT_KEY_MODIFIERS(mods), VK_F24.0 as u32)
++        };
++        assert!(steal().is_err(), "the key is ours");
++        unsafe { SendMessageW(ours, WM_HOTKEY, Some(WPARAM(Action::Like as usize)), None) };
++        assert_eq!(next(), Some(Action::Like));
++        assert_eq!(next(), None);
++
++        apply(&Bindings::new());
++        steal().unwrap();
++        apply(&b);
++        assert!(taken(Action::Like), "another window owns the key");
++
++        let press = |vk: VIRTUAL_KEY, scan: isize| unsafe {
++            SendMessageW(ours, WM_KEYDOWN, Some(WPARAM(vk.0 as usize)), Some(LPARAM(scan << 16)))
++        };
++        assert!(capture(true).is_none());
++        press(VK_CONTROL, 0x1d);
++        assert!(capture(true).is_none(), "a modifier alone is no hotkey");
++        press(VK_F8, 0x42);
++        let Some(Capture::Pressed(h)) = capture(true) else {
++            panic!("F8 was not captured")
++        };
++        assert_eq!((h.key, h.name.ends_with("F8")), (VK_F8.0 as u32, true));
++        capture(false);
++        press(VK_F8, 0x42);
++        assert!(capture(false).is_none(), "only captured on request");
++        unsafe {
++            let _ = DestroyWindow(ours);
++            let _ = DestroyWindow(other);
++        }
++    }
++}
 diff --git a/crates/rustify/src/i18n/de_a.json b/crates/rustify/src/i18n/de_a.json
 index 8eae408..680d528 100644
 --- a/crates/rustify/src/i18n/de_a.json
@@ -396,6 +769,46 @@ index 8eae408..680d528 100644
   "Compilation": "Compilation",
   "Computer": "Computer",
   "Connect": "Verbinden",
+diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
+index 69ab775..91db199 100644
+--- a/crates/rustify/src/i18n/de_b.json
++++ b/crates/rustify/src/i18n/de_b.json
+@@ -341,5 +341,34 @@
+   "{count} week ago": "vor {count} Woche",
+   "{count} weeks ago": "vor {count} Wochen",
+   "{count} weeks few ago": "vor {count} Wochen",
+-  "{count} weeks many ago": "vor {count} Wochen"
++  "{count} weeks many ago": "vor {count} Wochen",
++  "Hotkeys": "Hotkeys",
++  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Hotkeys wirken überall in Windows, auch in Spielen. Klicke auf einen Knopf und drücke eine Taste oder Kombination, Esc bricht ab. Diese Taste macht dann in anderen Programmen nichts anderes mehr.",
++  "Volume up": "Lauter",
++  "Volume down": "Leiser",
++  "Mute": "Stumm",
++  "Muted": "Stumm",
++  "Like song": "Song liken",
++  "Overlay on / off": "Overlay an / aus",
++  "Press a key…": "Taste drücken …",
++  "Not set": "Nicht belegt",
++  "Remove hotkey": "Hotkey entfernen",
++  "Another program already uses this key. Choose a different one.": "Ein anderes Programm benutzt diese Taste schon. Wähle eine andere.",
++  "Not possible right now": "Geht gerade nicht",
++  "Volume {percent} %": "Lautstärke {percent} %",
++  "Ctrl": "Strg",
++  "Shift": "Umschalt",
++  "Key": "Taste",
++  "Overlay": "Overlay",
++  "Show song over other windows": "Song über Fenstern zeigen",
++  "Short": "Kurz",
++  "Always": "Immer",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.": "Kurz zeigt es beim Songwechsel und nach einem Hotkey. Klicks gehen hindurch. Über Spielen im exklusiven Vollbild ist es nicht sichtbar, stelle dort randloses Fenster ein.",
++  "Overlay content": "Inhalt",
++  "Overlay corner": "Ecke",
++  "Song and lyrics": "Song und Songtext",
++  "Top left": "Oben links",
++  "Top right": "Oben rechts",
++  "Bottom left": "Unten links",
++  "Bottom right": "Unten rechts"
+ }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
 --- a/crates/rustify/src/i18n/es_a.json
@@ -408,6 +821,46 @@ index ef58ee4..27fcf7c 100644
   "Compilation": "Recopilatorio",
   "Computer": "Ordenador",
   "Connect": "Connect",
+diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
+index 56dacb0..7442712 100644
+--- a/crates/rustify/src/i18n/es_b.json
++++ b/crates/rustify/src/i18n/es_b.json
+@@ -341,5 +341,34 @@
+   "{count} week ago": "hace {count} semana",
+   "{count} weeks ago": "hace {count} semanas",
+   "{count} weeks few ago": "hace {count} semanas",
+-  "{count} weeks many ago": "hace {count} semanas"
++  "{count} weeks many ago": "hace {count} semanas",
++  "Hotkeys": "Atajos globales",
++  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Los atajos funcionan en todo Windows, también en juegos. Haz clic en un botón y pulsa una tecla o combinación; Esc cancela. Esa tecla deja de hacer otra cosa en los demás programas.",
++  "Volume up": "Subir volumen",
++  "Volume down": "Bajar volumen",
++  "Mute": "Silenciar",
++  "Muted": "Silenciado",
++  "Like song": "Me gusta",
++  "Overlay on / off": "Superposición sí / no",
++  "Press a key…": "Pulsa una tecla…",
++  "Not set": "Sin asignar",
++  "Remove hotkey": "Quitar atajo",
++  "Another program already uses this key. Choose a different one.": "Otro programa ya usa esta tecla. Elige otra.",
++  "Not possible right now": "No es posible ahora",
++  "Volume {percent} %": "Volumen {percent} %",
++  "Ctrl": "Ctrl",
++  "Shift": "Mayús",
++  "Key": "Tecla",
++  "Overlay": "Superposición",
++  "Show song over other windows": "Canción sobre las ventanas",
++  "Short": "Breve",
++  "Always": "Siempre",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.": "Breve lo muestra al cambiar de canción y tras un atajo. Los clics lo atraviesan. No aparece sobre juegos en pantalla completa exclusiva; usa ventana sin bordes.",
++  "Overlay content": "Contenido",
++  "Overlay corner": "Esquina",
++  "Song and lyrics": "Canción y letra",
++  "Top left": "Arriba a la izquierda",
++  "Top right": "Arriba a la derecha",
++  "Bottom left": "Abajo a la izquierda",
++  "Bottom right": "Abajo a la derecha"
+ }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
 --- a/crates/rustify/src/i18n/pl_a.json
@@ -420,6 +873,46 @@ index 2a0d41c..c4bd5f7 100644
   "Compilation": "Kompilacja",
   "Computer": "Komputer",
   "Connect": "Połącz",
+diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
+index f396a4d..e59b8f5 100644
+--- a/crates/rustify/src/i18n/pl_b.json
++++ b/crates/rustify/src/i18n/pl_b.json
+@@ -341,5 +341,34 @@
+   "{count} week ago": "{count} tydzień temu",
+   "{count} weeks ago": "{count} tygodni temu",
+   "{count} weeks few ago": "{count} tygodnie temu",
+-  "{count} weeks many ago": "{count} tygodni temu"
++  "{count} weeks many ago": "{count} tygodni temu",
++  "Hotkeys": "Skróty globalne",
++  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Skróty działają w całym systemie Windows, także w grach. Kliknij przycisk i naciśnij klawisz lub kombinację; Esc anuluje. Ten klawisz nie robi wtedy nic innego w pozostałych programach.",
++  "Volume up": "Głośniej",
++  "Volume down": "Ciszej",
++  "Mute": "Wycisz",
++  "Muted": "Wyciszono",
++  "Like song": "Polub utwór",
++  "Overlay on / off": "Nakładka wł. / wył.",
++  "Press a key…": "Naciśnij klawisz…",
++  "Not set": "Nie ustawiono",
++  "Remove hotkey": "Usuń skrót",
++  "Another program already uses this key. Choose a different one.": "Inny program już używa tego klawisza. Wybierz inny.",
++  "Not possible right now": "Teraz niemożliwe",
++  "Volume {percent} %": "Głośność {percent} %",
++  "Ctrl": "Ctrl",
++  "Shift": "Shift",
++  "Key": "Klawisz",
++  "Overlay": "Nakładka",
++  "Show song over other windows": "Utwór nad oknami",
++  "Short": "Krótko",
++  "Always": "Zawsze",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.": "Krótko pokazuje ją przy zmianie utworu i po skrócie. Kliknięcia przechodzą przez nią. Nie pojawi się nad grami w wyłącznym trybie pełnoekranowym; użyj okna bez ramek.",
++  "Overlay content": "Zawartość",
++  "Overlay corner": "Róg",
++  "Song and lyrics": "Utwór i tekst",
++  "Top left": "Lewy górny",
++  "Top right": "Prawy górny",
++  "Bottom left": "Lewy dolny",
++  "Bottom right": "Prawy dolny"
+ }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
 --- a/crates/rustify/src/i18n/ru_a.json
@@ -432,8 +925,48 @@ index c2adfce..cb9f74c 100644
   "Compilation": "Сборник",
   "Computer": "Компьютер",
   "Connect": "Connect",
+diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
+index 4d51c12..db6b351 100644
+--- a/crates/rustify/src/i18n/ru_b.json
++++ b/crates/rustify/src/i18n/ru_b.json
+@@ -341,5 +341,34 @@
+  "{count} week ago": "{count} неделю назад",
+  "{count} weeks ago": "{count} недель назад",
+  "{count} weeks few ago": "{count} недели назад",
+- "{count} weeks many ago": "{count} недель назад"
++ "{count} weeks many ago": "{count} недель назад",
++  "Hotkeys": "Глобальные клавиши",
++  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Клавиши работают во всей системе Windows, в том числе в играх. Нажмите кнопку, затем клавишу или сочетание; Esc отменяет. В других программах эта клавиша больше ничего не делает.",
++  "Volume up": "Громче",
++  "Volume down": "Тише",
++  "Mute": "Без звука",
++  "Muted": "Звук выключен",
++  "Like song": "Нравится",
++  "Overlay on / off": "Оверлей вкл. / выкл.",
++  "Press a key…": "Нажмите клавишу…",
++  "Not set": "Не задано",
++  "Remove hotkey": "Удалить клавишу",
++  "Another program already uses this key. Choose a different one.": "Эту клавишу уже использует другая программа. Выберите другую.",
++  "Not possible right now": "Сейчас невозможно",
++  "Volume {percent} %": "Громкость {percent} %",
++  "Ctrl": "Ctrl",
++  "Shift": "Shift",
++  "Key": "Клавиша",
++  "Overlay": "Оверлей",
++  "Show song over other windows": "Песня поверх окон",
++  "Short": "Кратко",
++  "Always": "Всегда",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.": "«Кратко» показывает его при смене песни и после клавиши. Клики проходят насквозь. Поверх игр в эксклюзивном полноэкранном режиме он не виден; используйте окно без рамки.",
++  "Overlay content": "Содержимое",
++  "Overlay corner": "Угол",
++  "Song and lyrics": "Песня и текст",
++  "Top left": "Слева вверху",
++  "Top right": "Справа вверху",
++  "Bottom left": "Слева внизу",
++  "Bottom right": "Справа внизу"
+ }
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..70557bc 100644
+index 1a6d32c..3fa46e4 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -157,7 +157,7 @@ impl Desk {
@@ -481,7 +1014,16 @@ index 1a6d32c..70557bc 100644
              );
              let artist_x = if t.explicit {
                  102. + explicit_badge(ui, sub(b, 102., 29., 17., 22.))
-@@ -866,6 +866,20 @@ impl Desk {
+@@ -814,6 +814,8 @@ impl Desk {
+                 tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
+             );
+         }
++        #[cfg(windows)]
++        self.desktop_settings(ui);
+         heading(ui, tr("Appearance"));
+         if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
+             self.extra.plain ^= true
+@@ -866,6 +868,20 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -502,7 +1044,120 @@ index 1a6d32c..70557bc 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1081,6 +1095,7 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1046,6 +1062,112 @@ impl Desk {
+         heading(ui, tr("Keyboard shortcuts"));
+         shortcuts(ui);
+     }
++    #[cfg(windows)]
++    fn desktop_settings(&mut self, ui: &mut Ui) {
++        use overlay::Content;
++        heading(ui, tr("Hotkeys"));
++        para(
++            ui,
++            tr("Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs."),
++        );
++        for action in hotkeys::Action::ALL {
++            let b = self.setting(ui, action.label());
++            let name = self.extra.hotkeys.get(&action).map(|h| h.name.clone());
++            let waiting = self.v.capture == Some(action);
++            let mut main = b;
++            if name.is_some() {
++                main.max.x -= 40.;
++            }
++            let label = if waiting {
++                tr("Press a key…")
++            } else {
++                name.as_deref().unwrap_or(tr("Not set"))
++            };
++            if pill(ui, ("hotkey", action as usize), main, label, None, waiting) {
++                // Keys in use must reach the window while it waits for one.
++                self.v.capture = (!waiting).then_some(action);
++                if waiting {
++                    hotkeys::apply(&self.extra.hotkeys)
++                } else {
++                    hotkeys::apply(&Default::default())
++                }
++                hotkeys::capture(!waiting);
++            }
++            if name.is_some()
++                && icon(
++                    ui,
++                    ("no-hotkey", action as usize),
++                    sub(b, b.width() - 34., 0., 34., 34.),
++                    Icon::Close,
++                    tr("Remove hotkey"),
++                    false,
++                )
++            {
++                self.v.capture = None;
++                hotkeys::capture(false);
++                self.extra.hotkeys.remove(&action);
++                hotkeys::apply(&self.extra.hotkeys);
++                self.save()
++            }
++            if hotkeys::taken(action) {
++                para(ui, tr("Another program already uses this key. Choose a different one."))
++            }
++        }
++        heading(ui, tr("Overlay"));
++        let before = self.extra.overlay;
++        let b = self.setting(ui, tr("Show song over other windows"));
++        let mut mode = match (before.on, before.always) {
++            (false, _) => 0,
++            (_, false) => 1,
++            _ => 2,
++        };
++        if ui
++            .in_rect("overlay-mode", b, |ui| {
++                ui.add(
++                    Segmented::new(&mut mode, &[tr("Off"), tr("Short"), tr("Always")])
++                        .width(b.width()),
++                )
++            })
++            .changed()
++        {
++            self.extra.overlay.on = mode > 0;
++            if mode > 0 {
++                self.extra.overlay.always = mode == 2
++            }
++        }
++        para(
++            ui,
++            tr("Short shows it when the song changes and after a hotkey. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there."),
++        );
++        if self.extra.overlay.on {
++            let b = self.setting(ui, tr("Overlay content"));
++            let contents = [Content::Small, Content::Song, Content::Lyrics];
++            let mut i = self.extra.overlay.content as usize;
++            let labels = [tr("Small"), tr("Song"), tr("Song and lyrics")];
++            if ui.in_rect("overlay-content", b, |ui| {
++                ComboBox::new(&mut i, &labels).width(b.width()).show(ui)
++            }) {
++                self.extra.overlay.content = contents[i]
++            }
++            let b = self.setting(ui, tr("Overlay corner"));
++            let mut i = self.extra.overlay.corner.min(3);
++            let labels = [
++                tr("Top left"),
++                tr("Top right"),
++                tr("Bottom left"),
++                tr("Bottom right"),
++            ];
++            if ui.in_rect("overlay-corner", b, |ui| {
++                ComboBox::new(&mut i, &labels).width(b.width()).show(ui)
++            }) {
++                self.extra.overlay.corner = i
++            }
++        }
++        if self.extra.overlay != before {
++            self.overlay.poke();
++            self.save()
++        }
++    }
+     fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
+         let a = row(ui, 48.);
+         let w = a.width();
+@@ -1081,6 +1203,7 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -511,10 +1166,15 @@ index 1a6d32c..70557bc 100644
          ("Q", tr("Queue")),
          (tr("F11"), tr("Full screen")),
 diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
-index fcd2d86..9b8655e 100644
+index fcd2d86..b5e124a 100644
 --- a/crates/rustify/src/main.rs
 +++ b/crates/rustify/src/main.rs
-@@ -10,6 +10,7 @@ mod i18n;
+@@ -6,10 +6,12 @@ mod credits;
+ mod css;
+ mod dj;
+ mod equalizer;
++mod hotkeys;
+ mod i18n;
  mod instance;
  mod media;
  mod model;
@@ -522,7 +1182,15 @@ index fcd2d86..9b8655e 100644
  mod stage;
  mod verse;
  use rust_glass::winit::window::{Fullscreen, Window};
-@@ -73,6 +74,7 @@ struct Rustify {
+@@ -19,6 +21,7 @@ mod changes;
+ mod library;
+ mod menus;
+ mod native;
++mod overlay;
+ mod pages;
+ mod playback;
+ mod session;
+@@ -73,6 +76,7 @@ struct Rustify {
      desk: Option<Desk>,
      glow: Option<ImageId>,
      login_since: Option<f64>,
@@ -530,7 +1198,56 @@ index fcd2d86..9b8655e 100644
      css: css::CssWatcher,
  }
  fn signed_out() -> PathBuf {
-@@ -405,7 +407,7 @@ impl App for Rustify {
+@@ -330,22 +334,24 @@ impl App for Rustify {
+         !cfg!(windows)
+     }
+     fn minimized_interval(&self) -> Option<Duration> {
+-        Some(Duration::from_millis(400))
++        let overlay = self.desk.as_ref().and_then(|d| d.overlay.next);
++        Some(overlay.unwrap_or(Duration::from_millis(400)))
+     }
+-    fn minimized_update(&mut self) {
++    fn minimized_update(&mut self, ctx: &mut Context) {
+         self.sync_tray_visibility();
+         self.pump_tray();
+         if let Some(d) = &mut self.desk {
+-            let a = d.player.snapshot();
++            // Hotkeys and the overlay need answers from Spotify here, too.
++            d.refresh(ctx);
++            d.receive(ctx);
+             if let Some(media) = &mut d.media {
+-                d.v.media_error = media.sync(&a).is_err();
+-            }
+-            if d.v.connect_remote.is_empty() {
+-                d.audio = a;
++                d.v.media_error = media.sync(&d.audio).is_err();
+             }
+             d.sleep_poll(None);
+             d.sync_discord();
+             d.sync_tray();
++            #[cfg(windows)]
++            d.desktop(ctx, false);
+         }
+     }
+     fn frame_limit(&self) -> Option<Duration> {
+@@ -360,12 +366,16 @@ impl App for Rustify {
+     fn host_window(&mut self, w: Arc<Window>) {
+         chrome::native_frame(&w, true);
+         tray::init(w.clone());
++        #[cfg(windows)]
++        hotkeys::init(&w);
+         tray::set_visible(true);
+         self.css.set_window(w.clone());
+         self.window = Some(w)
+     }
+ 
+     fn setup(&mut self, ctx: &mut Context) {
++        #[cfg(windows)]
++        hotkeys::set_waker(ctx.waker());
+         ctx.theme.dark = true;
+         ctx.theme.accent = ACCENT;
+         ctx.theme.focus_ring = false;
+@@ -405,7 +415,7 @@ impl App for Rustify {
              }
          }
          self.css
@@ -539,7 +1256,7 @@ index fcd2d86..9b8655e 100644
          self.css.poll();
          css::apply_to_context(ctx, ACCENT);
          if let Some(d) = self.desk.as_mut() {
-@@ -425,6 +427,8 @@ impl App for Rustify {
+@@ -425,6 +435,8 @@ impl App for Rustify {
              }
          } else {
              background(ctx, self.glow.unwrap(), 0x8056fa);
@@ -548,7 +1265,7 @@ index fcd2d86..9b8655e 100644
              self.login_screen(ctx)
          }
          if let Some(w) = &self.window {
-@@ -481,6 +485,7 @@ fn run_app() -> Result<(), String> {
+@@ -481,6 +493,7 @@ fn run_app() -> Result<(), String> {
          .build()
          .map_err(|e| e.to_string())?;
      let _enter = rt.enter();
@@ -556,7 +1273,7 @@ index fcd2d86..9b8655e 100644
      let app = Rustify {
          window: None,
          auth: Auth::Start(tr("Sign in to listen on this device.")),
-@@ -489,6 +494,7 @@ fn run_app() -> Result<(), String> {
+@@ -489,6 +502,7 @@ fn run_app() -> Result<(), String> {
          desk: None,
          glow: None,
          login_since: None,
@@ -564,8 +1281,15 @@ index fcd2d86..9b8655e 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let result = run(
+@@ -569,5 +583,6 @@ struct Desk {
+     movie: playback::Movie,
+     updater: updater::Updater,
+     news: Option<updater::News>,
++    overlay: overlay::Overlay,
+     v: View,
+ }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..85c6b74 100644
+index ad2b6f4..26b6317 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
 @@ -314,6 +314,8 @@ pub struct Extras {
@@ -577,7 +1301,16 @@ index ad2b6f4..85c6b74 100644
      pub eco: bool,
      pub fps_limit: FpsLimit,
      pub close_behavior: CloseBehavior,
-@@ -362,6 +364,14 @@ pub struct Extras {
+@@ -323,6 +325,8 @@ pub struct Extras {
+     #[serde(default)]
+     pub language: Option<Language>,
+     pub no_keys: bool,
++    pub hotkeys: hotkeys::Bindings,
++    pub overlay: overlay::Settings,
+     pub no_connect: bool,
+     pub custom_css: bool,
+     pub skip_dj_speech: bool,
+@@ -362,6 +366,14 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -592,7 +1325,7 @@ index ad2b6f4..85c6b74 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +436,7 @@ impl Extras {
+@@ -426,6 +438,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -600,7 +1333,16 @@ index ad2b6f4..85c6b74 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -898,6 +909,17 @@ mod tests {
+@@ -457,6 +470,8 @@ pub struct View {
+     pub right_targets: Vec<(Rect, menus::Menu)>,
+     pub create_add_track: Option<Track>,
+     pub sleep: Option<SleepTimer>,
++    /// Action in Settings that waits for a key.
++    pub capture: Option<hotkeys::Action>,
+     pub credits: Option<credits::Modal>,
+     pub logout: bool,
+     pub shelves: HashMap<Id, usize>,
+@@ -898,6 +913,17 @@ mod tests {
          );
      }
      #[test]
@@ -984,6 +1726,733 @@ index 0000000..7725438
 +    assert!(at(&line, 2900, 0) == 1. && at(&line, 2900, 6) == 0.);
 +    assert_eq!(at(&line, 9000, line.words.len() - 1), 1.);
 +}
+diff --git a/crates/rustify/src/overlay.rs b/crates/rustify/src/overlay.rs
+new file mode 100644
+index 0000000..1b8d5ae
+--- /dev/null
++++ b/crates/rustify/src/overlay.rs
+@@ -0,0 +1,721 @@
++//! Small always-on-top display of the current song. It never takes focus and
++//! lets every click through. Windows only.
++#![cfg_attr(not(windows), allow(dead_code))]
++use super::*;
++
++/// How long the display stays in "Short" mode, and how long a note stays.
++const SHORT: Duration = Duration::from_millis(4000);
++const NOTE: Duration = Duration::from_millis(2000);
++const FADE: f32 = 0.16;
++const OPACITY: f32 = 0.93;
++const COVER: f32 = 52.;
++
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub enum Content {
++    Small,
++    #[default]
++    Song,
++    Lyrics,
++}
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++#[serde(default)]
++pub struct Settings {
++    pub on: bool,
++    /// Always visible while a song is loaded, not only for a moment.
++    pub always: bool,
++    pub content: Content,
++    /// Top left, top right, bottom left, bottom right.
++    pub corner: usize,
++}
++
++pub enum Note {
++    Volume,
++    Text(&'static str),
++}
++
++/// Everything a frame depends on. Nothing is drawn while it stays the same.
++#[derive(Clone, PartialEq)]
++struct Shown {
++    settings: Settings,
++    theme: css::CustomTheme,
++    title: String,
++    artist: String,
++    playing: bool,
++    note: Option<String>,
++    /// Pixels of the progress bar.
++    progress: u32,
++    cover: bool,
++    lyric: [String; 2],
++}
++
++#[derive(Default)]
++pub struct Overlay {
++    #[cfg(windows)]
++    window: Option<imp::Surface>,
++    track: String,
++    until: Option<Instant>,
++    note: Option<(Note, Instant)>,
++    /// URL of the cover that was asked for, and its pixels once loaded.
++    cover_url: String,
++    cover: Option<(u32, Vec<u8>)>,
++    shown: Option<Shown>,
++    alpha: f32,
++    stepped: Option<Instant>,
++    /// Wanted time until the next update, while something is visible.
++    pub next: Option<Duration>,
++}
++impl Overlay {
++    /// Shows the display for a moment in "Short" mode.
++    pub fn poke(&mut self) {
++        self.until = Some(Instant::now() + SHORT)
++    }
++    pub fn note(&mut self, note: Note) {
++        self.note = Some((note, Instant::now() + NOTE));
++        self.poke()
++    }
++    pub fn cover_loaded(&mut self, url: &str, cover: Option<(u32, Vec<u8>)>) {
++        if self.cover_url == url {
++            self.cover = cover;
++            self.shown = None
++        }
++    }
++    /// Opacity after `dt` seconds of fading towards shown or hidden.
++    fn fade(alpha: f32, visible: bool, dt: f32) -> f32 {
++        let step = dt / FADE;
++        (if visible { alpha + step } else { alpha - step }).clamp(0., 1.)
++    }
++}
++fn visible(s: &Settings, song: bool, until: Option<Instant>, now: Instant) -> bool {
++    s.on && song && (s.always || until.is_some_and(|t| now < t))
++}
++
++/// Size in points.
++fn size(content: Content) -> Vec2 {
++    match content {
++        Content::Small => vec2(300., 40.),
++        Content::Song => vec2(340., 80.),
++        Content::Lyrics => vec2(340., 158.),
++    }
++}
++
++fn paint(ctx: &mut Context, s: &Shown, cover: Option<ImageId>) {
++    let area = ctx.screen;
++    let id = Id::new("overlay");
++    let layer = ctx.layer(id, Order::Window);
++    let mut ui = Ui::new(ctx, layer, id, area);
++    let ui = &mut ui;
++    let line = s
++        .theme
++        .surface_border
++        .unwrap_or(Color::white(0.05))
++        .fade(2.);
++    ui.painter()
++        .stroke(area.shrink(0.5), radius(s.settings.content), 1., line);
++    let state = if s.playing { Icon::Play } else { Icon::Pause };
++    if s.settings.content == Content::Small {
++        ui.painter().icon(vec2(21., 20.), 15., state, text_color());
++        let song = if s.artist.is_empty() {
++            s.title.clone()
++        } else {
++            format!("{}  ·  {}", s.title, s.artist)
++        };
++        let label = s.note.as_ref().unwrap_or(&song);
++        let a = rect(38., 0., area.width() - 54., 40.);
++        text(ui, a, label, 14., Weight::Semibold, WHITE);
++        return;
++    }
++    let art = rect(14., 14., COVER, COVER);
++    match cover {
++        Some(image) => ui
++            .painter()
++            .image(art, Corner::Radius(6.), image, UV, Color::WHITE),
++        None => {
++            ui.painter()
++                .fill(art, Corner::Radius(6.), Color::white(0.08));
++            ui.painter()
++                .icon(art.center(), 22., Icon::Music, muted_color())
++        }
++    }
++    let left = art.right() + 13.;
++    let width = area.width() - left - 16.;
++    ui.painter().icon(
++        vec2(area.width() - 23., 23.),
++        13.,
++        state,
++        muted_color(),
++    );
++    text(
++        ui,
++        rect(left, 11., width - 20., 22.),
++        &s.title,
++        15.,
++        Weight::Bold,
++        WHITE,
++    );
++    let (second, color) = match &s.note {
++        Some(note) => (note, ACCENT),
++        None => (&s.artist, MUTED),
++    };
++    text(
++        ui,
++        rect(left, 32., width, 20.),
++        second,
++        13.,
++        Weight::Medium,
++        color,
++    );
++    let bar = rect(left, 60., width, 3.);
++    let done = (s.progress as f32 / ui.ctx.pixels_per_point).min(width);
++    ui.painter().fill(bar, Corner::Capsule, Color::white(0.16));
++    ui.painter().fill(
++        rect(left, 60., done, 3.),
++        Corner::Capsule,
++        accent_color(),
++    );
++    if s.settings.content == Content::Lyrics {
++        let width = area.width() - 32.;
++        let wrapped = |ui: &mut Ui, size: f32| {
++            let style = TextStyle::new(size).weight(Weight::Bold).wrap(width);
++            ui.layout_text(&s.lyric[0], &style)
++        };
++        let mut now = wrapped(ui, 16.);
++        for size in [14., 12.] {
++            if now.size.y <= 44. {
++                break;
++            }
++            now = wrapped(ui, size)
++        }
++        ui.painter().text(vec2(16., 80.), &now, text_color());
++        let next = rect(16., 82. + now.size.y, width, 20.);
++        if next.bottom() < area.bottom() - 4. {
++            text(ui, next, &s.lyric[1], 13., Weight::Medium, FAINT)
++        }
++    }
++}
++fn radius(content: Content) -> f32 {
++    if content == Content::Small {
++        12.
++    } else {
++        14.
++    }
++}
++
++/// Line being sung and the one after it.
++fn lyric_lines(page: Option<&Page>, ms: u64) -> [String; 2] {
++    let Some(Page::Lyrics(l)) = page else {
++        return Default::default();
++    };
++    let line = |n: usize| {
++        let words = l.lines.get(n).map_or("", |x| x.words.trim());
++        if words.is_empty() { "♪" } else { words }.to_owned()
++    };
++    if l.lines.is_empty() || l.sync_type == "UNSYNCED" {
++        return Default::default();
++    }
++    let next = playback::active_line(l, ms).map_or(0, |n| n + 1);
++    let after = if next < l.lines.len() {
++        line(next)
++    } else {
++        String::new()
++    };
++    let now = next.checked_sub(1).map_or("♪".into(), line);
++    [now, after]
++}
++
++#[cfg(windows)]
++impl Desk {
++    /// Runs pressed hotkeys and brings the overlay up to date. `shown` is
++    /// false while the main window is hidden.
++    pub fn desktop(&mut self, ctx: &mut Context, shown: bool) {
++        self.capture_hotkey(shown && ctx.input.focused);
++        while let Some(action) = hotkeys::next() {
++            self.hotkey(ctx, action)
++        }
++        if !cfg!(test) {
++            self.sync_overlay()
++        }
++        if let Some(next) = self.overlay.next {
++            ctx.request_repaint_after(next)
++        }
++    }
++    fn capture_hotkey(&mut self, focused: bool) {
++        let Some(action) = self.v.capture else { return };
++        let keep = focused && self.route == Route::Settings;
++        match hotkeys::capture(keep) {
++            None if keep => return,
++            Some(hotkeys::Capture::Pressed(key)) => {
++                hotkeys::bind(&mut self.extra.hotkeys, action, key)
++            }
++            _ => {}
++        }
++        self.v.capture = None;
++        hotkeys::apply(&self.extra.hotkeys);
++        self.save()
++    }
++    fn hotkey(&mut self, ctx: &mut Context, action: hotkeys::Action) {
++        use hotkeys::Action;
++        match action {
++            Action::Toggle => self.toggle(),
++            Action::Next => self.skip(1),
++            Action::Previous => self.skip(-1),
++            Action::Louder | Action::Quieter => {
++                let step = if action == Action::Louder { 0.05 } else { -0.05 };
++                let volume = (self.shown_volume() + step).clamp(0., 1.);
++                self.drag_volume(volume, ctx.time);
++                self.overlay.note(Note::Volume)
++            }
++            Action::Mute => {
++                self.mute();
++                self.overlay.note(Note::Volume)
++            }
++            Action::Like => {
++                let Some(t) = self.audio.now_playing.clone() else {
++                    return;
++                };
++                let before = self.saved(&t.uri);
++                self.like(ctx, &t);
++                self.overlay.note(Note::Text(match self.saved(&t.uri) {
++                    now if now == before => tr("Not possible right now"),
++                    true => tr("Added to Liked Songs"),
++                    false => tr("Removed from Liked Songs"),
++                }))
++            }
++            Action::Overlay => {
++                self.extra.overlay.on ^= true;
++                self.save()
++            }
++        }
++        self.overlay.poke()
++    }
++    fn sync_overlay(&mut self) {
++        let now = Instant::now();
++        let audio = self.audio.clone();
++        let settings = self.extra.overlay;
++        let song = audio.now_playing.as_ref();
++        if let Some(t) = song.filter(|t| audio.is_playing() && t.uri != self.overlay.track) {
++            self.overlay.track = t.uri.clone();
++            self.overlay.poke()
++        }
++        let show = visible(&settings, song.is_some(), self.overlay.until, now);
++        let o = &mut self.overlay;
++        let dt = o.stepped.replace(now).map_or(0., |t| {
++            // A long pause between updates must not skip the fade.
++            now.duration_since(t).as_secs_f32().min(0.05)
++        });
++        let was = o.alpha;
++        o.alpha = Overlay::fade(o.alpha, show, dt);
++        if o.alpha == 0. && !show {
++            o.next = None;
++            o.stepped = None;
++            if let Some(w) = o.window.as_ref().filter(|_| was > 0.) {
++                w.hide()
++            }
++            if !settings.on {
++                // Free the window and its fonts.
++                o.window = None;
++                o.shown = None
++            }
++            return;
++        }
++        o.next = Some(Duration::from_millis(
++            if o.alpha != if show { 1. } else { 0. } {
++                16
++            } else if audio.is_playing() {
++                100
++            } else {
++                400
++            },
++        ));
++        let Some(song) = song else {
++            // Playback ended: fade out what is still there.
++            if let Some(w) = &o.window {
++                w.present(o.alpha)
++            }
++            return;
++        };
++        if o.window.is_none() {
++            o.window = imp::Surface::new();
++            o.shown = None
++        }
++        let Some(ppp) = o.window.as_ref().map(imp::Surface::scale) else {
++            o.next = None;
++            return;
++        };
++        let small = settings.content == Content::Small;
++        let url = song.art.pick(300).unwrap_or_default();
++        if !small && url != o.cover_url {
++            o.cover_url = url.clone();
++            o.cover = None;
++            if !url.is_empty() {
++                self.jobs.overlay_cover(url, (COVER * ppp).round() as u32)
++            }
++        }
++        let mut lyric = Default::default();
++        if settings.content == Content::Lyrics {
++            let key = Route::Lyrics(song.uri.clone());
++            if song.uri.starts_with("spotify:track:") {
++                self.ensure(&key)
++            }
++            let ms = audio
++                .position_ms
++                .saturating_add_signed(self.extra.offset as i64);
++            lyric = lyric_lines(self.pages.get(&key).map(AsRef::as_ref), ms)
++        }
++        let volume = self.shown_volume();
++        let o = &mut self.overlay;
++        if o.note.as_ref().is_some_and(|n| n.1 <= now) {
++            o.note = None
++        }
++        let bar = size(settings.content).x - 14. - COVER - 13. - 16.;
++        let part = audio.position_ms as f32 / audio.duration_ms.max(1) as f32;
++        let frame = Shown {
++            settings,
++            theme: css::active(),
++            title: song.title.clone(),
++            artist: song.artist_names.trim().to_owned(),
++            playing: audio.is_playing(),
++            note: o.note.as_ref().map(|n| match n.0 {
++                Note::Text(s) => s.to_owned(),
++                Note::Volume if volume == 0. => tr("Muted").into(),
++                Note::Volume => tf(
++                    "Volume {percent} %",
++                    &[("percent", &format!("{:.0}", volume * 100.))],
++                ),
++            }),
++            progress: if small {
++                0
++            } else {
++                (part.clamp(0., 1.) * bar * ppp) as u32
++            },
++            cover: o.cover.is_some(),
++            lyric,
++        };
++        let Some(w) = &mut o.window else { return };
++        if o.shown.as_ref() != Some(&frame) {
++            w.draw(&frame, o.cover.as_ref(), ppp);
++            w.present(o.alpha);
++            o.shown = Some(frame)
++        } else if was != o.alpha {
++            w.present(o.alpha)
++        }
++    }
++}
++
++#[cfg(windows)]
++mod imp {
++    use super::*;
++    use rust_glass::Offscreen;
++    use windows::{
++        core::w,
++        Win32::{
++            Foundation::{COLORREF, HWND, POINT, SIZE},
++            Graphics::Gdi::*,
++            UI::{
++                HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
++                WindowsAndMessaging::*,
++            },
++        },
++    };
++
++    pub struct Surface {
++        window: HWND,
++        canvas: Offscreen,
++        start: Instant,
++        cover: Option<ImageId>,
++        /// Premultiplied BGRA rows of the last frame.
++        pixels: Vec<u8>,
++        size: (i32, i32),
++        at: POINT,
++    }
++    impl Drop for Surface {
++        fn drop(&mut self) {
++            let _ = unsafe { DestroyWindow(self.window) };
++        }
++    }
++    fn monitor() -> HMONITOR {
++        unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) }
++    }
++    impl Surface {
++        pub fn new() -> Option<Self> {
++            // The system class "Static" needs no window procedure of our own.
++            let window = unsafe {
++                CreateWindowExW(
++                    WS_EX_LAYERED
++                        | WS_EX_TRANSPARENT
++                        | WS_EX_TOPMOST
++                        | WS_EX_TOOLWINDOW
++                        | WS_EX_NOACTIVATE,
++                    w!("Static"),
++                    w!("Rustify Overlay"),
++                    WS_POPUP,
++                    0,
++                    0,
++                    1,
++                    1,
++                    None,
++                    None,
++                    None,
++                    None,
++                )
++            }
++            .ok()?;
++            Some(Self {
++                window,
++                canvas: Offscreen::new(),
++                start: Instant::now(),
++                cover: None,
++                pixels: Vec::new(),
++                size: (0, 0),
++                at: POINT::default(),
++            })
++        }
++        /// Pixels per point on the main display.
++        pub fn scale(&self) -> f32 {
++            let (mut x, mut y) = (96, 96);
++            let _ = unsafe { GetDpiForMonitor(monitor(), MDT_EFFECTIVE_DPI, &mut x, &mut y) };
++            x as f32 / 96.
++        }
++        pub fn hide(&self) {
++            let _ = unsafe { ShowWindow(self.window, SW_HIDE) };
++        }
++        pub fn draw(&mut self, s: &Shown, cover: Option<&(u32, Vec<u8>)>, ppp: f32) {
++            let points = size(s.settings.content);
++            let (w, h) = (
++                (points.x * ppp).round() as u32,
++                (points.y * ppp).round() as u32,
++            );
++            if let Some(old) = self.cover.take() {
++                self.canvas.ctx.remove_image(old)
++            }
++            self.cover = cover.map(|(n, px)| self.canvas.ctx.add_image(*n, *n, px.clone()));
++            let image = self.cover;
++            self.pixels = frame(&mut self.canvas, s, image, (w, h), ppp, self.start);
++            self.size = (w as i32, h as i32);
++            let mut info = MONITORINFO {
++                cbSize: size_of::<MONITORINFO>() as u32,
++                ..Default::default()
++            };
++            let _ = unsafe { GetMonitorInfoW(monitor(), &mut info) };
++            let (area, gap) = (info.rcWork, (16. * ppp) as i32);
++            self.at = POINT {
++                x: if s.settings.corner % 2 == 0 {
++                    area.left + gap
++                } else {
++                    area.right - gap - self.size.0
++                },
++                y: if s.settings.corner < 2 {
++                    area.top + gap
++                } else {
++                    area.bottom - gap - self.size.1
++                },
++            };
++        }
++        /// Puts the last frame on the screen, above all other windows.
++        pub fn present(&self, alpha: f32) {
++            let (w, h) = self.size;
++            if self.pixels.len() != w as usize * h as usize * 4 || self.pixels.is_empty() {
++                return;
++            }
++            let info = BITMAPINFO {
++                bmiHeader: BITMAPINFOHEADER {
++                    biSize: size_of::<BITMAPINFOHEADER>() as u32,
++                    biWidth: w,
++                    biHeight: -h,
++                    biPlanes: 1,
++                    biBitCount: 32,
++                    ..Default::default()
++                },
++                ..Default::default()
++            };
++            let blend = BLENDFUNCTION {
++                BlendOp: AC_SRC_OVER as u8,
++                SourceConstantAlpha: (alpha * 255.) as u8,
++                AlphaFormat: AC_SRC_ALPHA as u8,
++                ..Default::default()
++            };
++            // SAFETY: the bitmap holds w * h 32-bit pixels, checked above, and
++            // every object is released before the call returns.
++            unsafe {
++                let dc = CreateCompatibleDC(None);
++                let mut bits = std::ptr::null_mut();
++                if let Ok(bitmap) =
++                    CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0)
++                {
++                    std::ptr::copy_nonoverlapping(
++                        self.pixels.as_ptr(),
++                        bits.cast::<u8>(),
++                        self.pixels.len(),
++                    );
++                    let old = SelectObject(dc, bitmap.into());
++                    let _ = UpdateLayeredWindow(
++                        self.window,
++                        None,
++                        Some(&self.at),
++                        Some(&SIZE { cx: w, cy: h }),
++                        Some(dc),
++                        Some(&POINT::default()),
++                        COLORREF(0),
++                        Some(&blend),
++                        ULW_ALPHA,
++                    );
++                    SelectObject(dc, old);
++                    let _ = DeleteObject(bitmap.into());
++                }
++                let _ = DeleteDC(dc);
++                // Again each time: a game may have moved itself on top.
++                let _ = SetWindowPos(
++                    self.window,
++                    Some(HWND_TOPMOST),
++                    0,
++                    0,
++                    0,
++                    0,
++                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
++                );
++            }
++        }
++    }
++
++    /// Draws `s` and cuts out the rounded panel. Returns premultiplied BGRA.
++    pub fn frame(
++        canvas: &mut Offscreen,
++        s: &Shown,
++        cover: Option<ImageId>,
++        (w, h): (u32, u32),
++        ppp: f32,
++        start: Instant,
++    ) -> Vec<u8> {
++        let panel = s.theme.panel_bg.unwrap_or(Color::hex(0x121212));
++        canvas.ctx.clear_color = Color { a: 1., ..panel };
++        let time = start.elapsed().as_secs_f64();
++        let mut px = canvas
++            .frame(w, h, ppp, time, |ctx| paint(ctx, s, cover))
++            .to_vec();
++        let r = radius(s.settings.content) * ppp;
++        for (i, p) in px.chunks_exact_mut(4).enumerate() {
++            let (x, y) = ((i as u32 % w) as f32 + 0.5, (i as u32 / w) as f32 + 0.5);
++            // Distance into the corner square, 0 along the straight edges.
++            let dx = (r - x).max(x - (w as f32 - r)).max(0.);
++            let dy = (r - y).max(y - (h as f32 - r)).max(0.);
++            let a = OPACITY * (r - dx.hypot(dy) + 0.5).clamp(0., 1.);
++            for c in &mut p[..3] {
++                *c = (*c as f32 * a) as u8
++            }
++            p[3] = (a * 255.) as u8
++        }
++        px
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn short_mode_ends_and_always_stays() {
++        let now = Instant::now();
++        let later = Some(now + SHORT);
++        let mut s = Settings::default();
++        assert!(!visible(&s, true, later, now));
++        s.on = true;
++        assert!(visible(&s, true, later, now));
++        assert!(!visible(&s, true, later, now + SHORT));
++        assert!(!visible(&s, true, None, now));
++        s.always = true;
++        assert!(visible(&s, true, None, now));
++        assert!(!visible(&s, false, later, now));
++        assert_eq!(Overlay::fade(0.9, true, 1.), 1.);
++        assert_eq!(Overlay::fade(0.1, false, 1.), 0.);
++    }
++
++    #[test]
++    fn lyric_lines_follow_the_song() {
++        let line = |start_ms, words: &str| lyrics::LyricLine {
++            start_ms,
++            words: words.into(),
++            ..Default::default()
++        };
++        let mut l = lyrics::Lyrics {
++            sync_type: "LINE_SYNCED".into(),
++            lines: vec![line(1000, "one"), line(2000, ""), line(3000, "three")],
++            ..Default::default()
++        };
++        let at = |l: &lyrics::Lyrics, ms| lyric_lines(Some(&Page::Lyrics(l.clone())), ms);
++        assert_eq!(at(&l, 0), ["♪", "one"]);
++        assert_eq!(at(&l, 1500), ["one", "♪"]);
++        assert_eq!(at(&l, 9000), ["three", ""]);
++        l.sync_type = "UNSYNCED".into();
++        assert_eq!(at(&l, 1500), ["", ""]);
++        assert_eq!(lyric_lines(None, 0), ["", ""]);
++    }
++
++    /// Set RUSTIFY_OVERLAY_OUT to a folder to look at the result.
++    #[cfg(windows)]
++    #[test]
++    fn frames_are_rounded_and_filled() {
++        let mut canvas = rust_glass::Offscreen::new();
++        let art = canvas
++            .ctx
++            .add_image(2, 2, [200, 90, 60, 255].repeat(4));
++        for content in [Content::Small, Content::Song, Content::Lyrics] {
++            let shown = Shown {
++                settings: Settings {
++                    content,
++                    ..Default::default()
++                },
++                theme: css::active(),
++                title: "A song title that is much too long for the panel".into(),
++                artist: "Artist".into(),
++                playing: true,
++                note: None,
++                progress: 200,
++                cover: true,
++                lyric: [
++                    "A line that is long enough to need a second row".into(),
++                    "The next line".into(),
++                ],
++            };
++            let points = size(content) * 1.5;
++            let (w, h) = (points.x as u32, points.y as u32);
++            let px = imp::frame(&mut canvas, &shown, Some(art), (w, h), 1.5, Instant::now());
++            assert_eq!(px.len(), (w * h * 4) as usize);
++            assert_eq!(px[3], 0, "corner is cut out");
++            let middle = ((h / 2 * w + w / 2) * 4 + 3) as usize;
++            assert_eq!(px[middle], (OPACITY * 255.) as u8);
++            assert!(px.chunks_exact(4).any(|p| p[1] > 180));
++            if let Some(dir) = std::env::var_os("RUSTIFY_OVERLAY_OUT") {
++                let rgba = px
++                    .chunks_exact(4)
++                    .flat_map(|p| [p[2], p[1], p[0], p[3]])
++                    .collect();
++                image::RgbaImage::from_raw(w, h, rgba)
++                    .unwrap()
++                    .save(PathBuf::from(dir).join(format!("{content:?}.png")))
++                    .unwrap();
++            }
++        }
++    }
++
++    /// Puts the overlay on the real screen for a few seconds.
++    #[cfg(windows)]
++    #[test]
++    #[ignore]
++    fn on_screen() {
++        let mut w = imp::Surface::new().unwrap();
++        let shown = Shown {
++            settings: Settings { corner: 1, content: Content::Lyrics, ..Default::default() },
++            theme: css::active(),
++            title: "Overlay test".into(),
++            artist: "Rustify".into(),
++            playing: true,
++            note: None,
++            progress: 100,
++            cover: false,
++            lyric: ["The line being sung".into(), "The next line".into()],
++        };
++        let ppp = w.scale();
++        w.draw(&shown, None, ppp);
++        w.present(1.);
++        std::thread::sleep(Duration::from_secs(5));
++    }
++}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
 index 1e64890..6ae99a6 100644
 --- a/crates/rustify/src/pages.rs
@@ -1007,10 +2476,87 @@ index 1e64890..6ae99a6 100644
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..7cbc383 100644
+index 90428e6..7cd1ec1 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
-@@ -470,7 +470,7 @@ impl Desk {
+@@ -251,18 +251,8 @@ impl Desk {
+         self.set_volume_active(volume);
+     }
+     pub fn volume(&mut self, ui: &mut Ui, a: Rect) {
+-        let remote = self.remote_target().map(str::to_owned);
+         let locked = self.remote_volume_locked();
+-        let mut v = remote
+-            .as_deref()
+-            .and_then(|id| {
+-                self.v
+-                    .connect_volume
+-                    .as_ref()
+-                    .filter(|rv| rv.target == id)
+-                    .map(|rv| rv.value)
+-            })
+-            .unwrap_or(self.audio.volume);
++        let mut v = self.shown_volume();
+         let (speaker, label) = if v == 0.0 {
+             (Icon::VolumeX, tr("Unmute  ·  M"))
+         } else if v < 0.5 {
+@@ -305,23 +295,41 @@ impl Desk {
+             changed
+         });
+         if changed {
+-            if let Some(target) = remote {
+-                let now = ui.ctx.time;
+-                if let Some(rv) = self.v.connect_volume.as_mut() {
+-                    rv.target = target.clone();
+-                    rv.value = v;
+-                    rv.changed_at = now;
+-                } else {
+-                    self.v.connect_volume = Some(RemoteVolume {
+-                        target,
+-                        value: v,
+-                        changed_at: now,
+-                        sent_at: f64::NEG_INFINITY,
+-                    });
+-                }
++            self.drag_volume(v, ui.ctx.time)
++        }
++    }
++    /// Volume as the user last set it, before another device confirms it.
++    pub fn shown_volume(&self) -> f32 {
++        self.remote_target()
++            .and_then(|id| {
++                self.v
++                    .connect_volume
++                    .as_ref()
++                    .filter(|rv| rv.target == id)
++                    .map(|rv| rv.value)
++            })
++            .unwrap_or(self.audio.volume)
++    }
++    /// Sets the volume in small steps, without flooding another device.
++    pub fn drag_volume(&mut self, v: f32, now: f64) {
++        if self.remote_volume_locked() {
++            return;
++        }
++        if let Some(target) = self.remote_target().map(str::to_owned) {
++            if let Some(rv) = self.v.connect_volume.as_mut() {
++                rv.target = target.clone();
++                rv.value = v;
++                rv.changed_at = now;
+             } else {
+-                self.player.set_volume(v)
++                self.v.connect_volume = Some(RemoteVolume {
++                    target,
++                    value: v,
++                    changed_at: now,
++                    sent_at: f64::NEG_INFINITY,
++                });
+             }
++        } else {
++            self.player.set_volume(v)
+         }
+     }
+     fn expand_player(&mut self, now: f64) {
+@@ -470,7 +478,7 @@ impl Desk {
                      &t.title,
                      16.,
                      Weight::Semibold,
@@ -1019,7 +2565,7 @@ index 90428e6..7cbc383 100644
                  );
                  if r.clicked() {
                      self.expand_player(ui.ctx.time)
-@@ -612,6 +612,12 @@ impl Desk {
+@@ -612,6 +620,12 @@ impl Desk {
              }
          }
          self.progress(ui, rect(edge, a.top() + 55., width, 32.));
@@ -1032,7 +2578,7 @@ index 90428e6..7cbc383 100644
          let right = a.right() - 14.;
          let start = x + width * 0.5 + 5.;
          let step = if small { 32. } else { 37. };
-@@ -647,6 +653,10 @@ impl Desk {
+@@ -647,6 +661,10 @@ impl Desk {
              if i == Icon::TrackDetails && small {
                  continue;
              }
@@ -1043,7 +2589,7 @@ index 90428e6..7cbc383 100644
              let b = rect(xx, a.center().y - step * 0.5, step, step);
              if icon(ui, s, b, i, s, on) {
                  match i {
-@@ -686,7 +696,7 @@ impl Desk {
+@@ -686,7 +704,7 @@ impl Desk {
                  label,
                  13.5,
                  Weight::Semibold,
@@ -1052,7 +2598,7 @@ index 90428e6..7cbc383 100644
              );
              if clear
                  && self.remote_target().is_none()
-@@ -800,8 +810,9 @@ impl Desk {
+@@ -800,8 +818,9 @@ impl Desk {
              .presence(pane_t)
              .order(Order::Window)
              .padding(17.)
@@ -1063,7 +2609,7 @@ index 90428e6..7cbc383 100644
                  ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                  let b = row(ui, 40.);
                  if pane == Pane::Queue {
-@@ -880,7 +891,7 @@ impl Desk {
+@@ -880,7 +899,7 @@ impl Desk {
                              tr("NOW PLAYING"),
                              10.5,
                              Weight::Bold,
@@ -1073,7 +2619,7 @@ index 90428e6..7cbc383 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..6b47d40 100644
+index 42ec3c9..0189053 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -168,6 +168,7 @@ impl Desk {
@@ -1084,6 +2630,167 @@ index 42ec3c9..6b47d40 100644
                  ..Default::default()
              });
          let language_first = extra.language.is_none();
+@@ -252,9 +253,12 @@ impl Desk {
+             movie: Default::default(),
+             updater: Default::default(),
+             news: updater::News::startup(),
++            overlay: Default::default(),
+             v: View::default(),
+         };
+         d.v.connect = d.connect.snapshot();
++        #[cfg(windows)]
++        hotkeys::apply(&d.extra.hotkeys);
+         if language_first || discord_migrated || new_id || search_history_migrated {
+             d.save();
+         }
+@@ -443,6 +447,8 @@ impl Desk {
+         if let Some(p) = self.presence.take() {
+             p.clear()
+         }
++        #[cfg(windows)]
++        hotkeys::apply(&Default::default());
+         self.movie.clear(ctx);
+         self.art.clear(ctx);
+         self.extra.history.clear();
+@@ -1320,6 +1326,63 @@ impl Desk {
+         if self.v.loading_since.is_none() && self.loading.contains_key(&self.route) {
+             self.v.loading_since = Some(ctx.time);
+         }
++        self.refresh(ctx);
++        self.dj_tick(ctx);
++        self.sleep_poll(Some(ctx));
++        ctx.quality = if self.extra.eco {
++            Quality::Low
++        } else {
++            Quality::Reduced
++        };
++        ctx.theme.reduce_motion = self.extra.reduce;
++        self.receive(ctx);
++        self.art.trim(ctx);
++        self.sync_canvas(ctx);
++        self.resolve(ctx);
++        if self.local.error_serial != self.v.error_serial {
++            self.v.error_serial = self.local.error_serial;
++            ctx.toast(
++                Some(Icon::Warning),
++                friendly(self.local.error.as_deref().unwrap_or_default()),
++            );
++        }
++        if self.local.finished_serial != self.v.finished {
++            self.v.finished = self.local.finished_serial;
++            self.v.seek = None
++        }
++        self.sync_discord();
++        self.sync_tray();
++        #[cfg(windows)]
++        self.desktop(ctx, true);
++        if ctx.time > 0.5 {
++            self.v.snapshot_ready = true
++        }
++        if ctx.time - self.v.saved_at > 6. && self.local.is_playing() {
++            self.save();
++            self.v.saved_at = ctx.time
++        }
++        let busy = self.movie.busy()
++            || self.dj.busy()
++            || !self.loading.is_empty()
++            || !self.v.search_loading.is_empty()
++            || self.pending.is_some()
++            || !self.art.idle()
++            || self.v.pending_play.is_some()
++            || self.v.history_loading
++            || self.audio.audio_loading;
++        let delay = if !ctx.input.keys.is_empty() || ctx.input.released {
++            20
++        } else if busy {
++            35
++        } else if self.audio.is_playing() {
++            125
++        } else {
++            420
++        };
++        ctx.request_repaint_after(Duration::from_millis(delay))
++    }
++    /// Reads what is playing, here or on another device.
++    pub fn refresh(&mut self, ctx: &mut Context) {
+         self.sync_connect(ctx);
+         let local = self.player.snapshot();
+         self.local = local.clone();
+@@ -1336,14 +1399,9 @@ impl Desk {
+         };
+         self.track_transition(ctx, &display);
+         self.audio = display;
+-        self.dj_tick(ctx);
+-        self.sleep_poll(Some(ctx));
+-        ctx.quality = if self.extra.eco {
+-            Quality::Low
+-        } else {
+-            Quality::Reduced
+-        };
+-        ctx.theme.reduce_motion = self.extra.reduce;
++    }
++    /// Takes in finished background work.
++    pub fn receive(&mut self, ctx: &mut Context) {
+         for _ in 0..10 {
+             let Ok(evt) = self.rx.try_recv() else { break };
+             match evt {
+@@ -1511,6 +1569,7 @@ impl Desk {
+                     }
+                 }
+                 Event::Art(u, img) => self.art.insert(ctx, u, img),
++                Event::OverlayCover(u, img) => self.overlay.cover_loaded(&u, img),
+                 Event::Canvas(u, token, result) => {
+                     if self.movie.uri == u
+                         && self.movie.token == token
+@@ -1626,48 +1685,6 @@ impl Desk {
+                 }
+             }
+         }
+-        self.art.trim(ctx);
+-        self.sync_canvas(ctx);
+-        self.resolve(ctx);
+-        if self.local.error_serial != self.v.error_serial {
+-            self.v.error_serial = self.local.error_serial;
+-            ctx.toast(
+-                Some(Icon::Warning),
+-                friendly(self.local.error.as_deref().unwrap_or_default()),
+-            );
+-        }
+-        if self.local.finished_serial != self.v.finished {
+-            self.v.finished = self.local.finished_serial;
+-            self.v.seek = None
+-        }
+-        self.sync_discord();
+-        self.sync_tray();
+-        if ctx.time > 0.5 {
+-            self.v.snapshot_ready = true
+-        }
+-        if ctx.time - self.v.saved_at > 6. && self.local.is_playing() {
+-            self.save();
+-            self.v.saved_at = ctx.time
+-        }
+-        let busy = self.movie.busy()
+-            || self.dj.busy()
+-            || !self.loading.is_empty()
+-            || !self.v.search_loading.is_empty()
+-            || self.pending.is_some()
+-            || !self.art.idle()
+-            || self.v.pending_play.is_some()
+-            || self.v.history_loading
+-            || self.audio.audio_loading;
+-        let delay = if !ctx.input.keys.is_empty() || ctx.input.released {
+-            20
+-        } else if busy {
+-            35
+-        } else if self.audio.is_playing() {
+-            125
+-        } else {
+-            420
+-        };
+-        ctx.request_repaint_after(Duration::from_millis(delay))
+     }
+     fn sync_canvas(&mut self, ctx: &mut Context) {
+         let uri = self
 diff --git a/crates/rustify/src/setup.rs b/crates/rustify/src/setup.rs
 index 5ae063c..b1e792a 100644
 --- a/crates/rustify/src/setup.rs
@@ -1610,11 +3317,68 @@ index 7cdd666..b3ff67a 100644
                          }
                      }
                      ui.space(tail);
+diff --git a/crates/rustify/src/worker.rs b/crates/rustify/src/worker.rs
+index a10c7d0..1532180 100644
+--- a/crates/rustify/src/worker.rs
++++ b/crates/rustify/src/worker.rs
+@@ -10,6 +10,7 @@ pub enum Event {
+     Page(Route, u64, Result<Arc<Page>, &'static str>),
+     SearchMore(Route, SearchGroup, u64, Result<SearchData, &'static str>),
+     Art(String, Option<(u32, u32, Vec<u8>, u32, Vec<u8>)>),
++    OverlayCover(String, Option<(u32, Vec<u8>)>),
+     Canvas(String, u64, Result<Option<canvas::CanvasInfo>, ()>),
+     Movie(String, u64, Vec<Arc<Vec<u8>>>),
+     History(Option<Vec<RecentItem>>),
+@@ -192,6 +193,32 @@ impl Jobs {
+             j.send(Event::Art(url, img));
+         });
+     }
++    /// Loads a cover as a square of `side` pixels.
++    #[cfg(windows)]
++    pub fn overlay_cover(&self, url: String, side: u32) {
++        let j = self.clone();
++        tokio::spawn(async move {
++            let data = tokio::time::timeout(
++                Duration::from_secs(14),
++                j.api
++                    .get_public_bytes(&url, &[("User-Agent", "Spotify/1.3.14.3042")]),
++            )
++            .await
++            .ok()
++            .and_then(Result::ok);
++            let img = tokio::task::spawn_blocking(move || {
++                let img = image::load_from_memory(&data?).ok()?;
++                Some((
++                    side,
++                    img.thumbnail_exact(side, side).into_rgba8().into_raw(),
++                ))
++            })
++            .await
++            .ok()
++            .flatten();
++            j.send(Event::OverlayCover(url, img));
++        });
++    }
+     pub fn outputs(&self) {
+         let j = self.clone();
+         tokio::task::spawn_blocking(move || j.send(Event::Outputs(Player::outputs())));
 diff --git a/vendor/rust-glass/src/app.rs b/vendor/rust-glass/src/app.rs
-index 2b75ace..ac7334c 100644
+index 2b75ace..86efffb 100644
 --- a/vendor/rust-glass/src/app.rs
 +++ b/vendor/rust-glass/src/app.rs
-@@ -217,7 +217,17 @@ pub(crate) fn run_ui(
+@@ -94,8 +94,9 @@ pub trait App {
+     fn frame_limit(&self) -> Option<Duration> { None }
+     /// Opt in to servicing background work without drawing a minimized window.
+     fn minimized_interval(&self) -> Option<Duration> { None }
+-    /// Service non-visual work at the interval requested above.
+-    fn minimized_update(&mut self) {}
++    /// Service non-visual work at the interval requested above, and at once
++    /// after a [`Waker`] call.
++    fn minimized_update(&mut self, _ctx: &mut Context) {}
+     /// Retain the host window when native integration needs a live window handle.
+     fn host_window(&mut self, window: Arc<Window>) { self.window_created(&window); }
+     /// Called once, before the first frame. Load images here.
+@@ -217,7 +218,17 @@ pub(crate) fn run_ui(
      time: f64,
      events: &[Event],
  ) {
@@ -1633,7 +3397,24 @@ index 2b75ace..ac7334c 100644
      app.update(ctx, info);
      ctx.end_frame();
      let mut tries = 0;
-@@ -478,8 +488,11 @@ impl<A: App> Host<A> {
+@@ -283,6 +294,8 @@ struct Host<A: App> {
+     /// The last frame reached the GPU surface, whose present mode paces the next.
+     paced: bool,
+     error: Option<String>,
++    /// Another thread or a hotkey asked for attention.
++    woken: bool,
+     /// When the app asked for a frame with `request_repaint_after`.
+     wake_at: Option<Instant>,
+     peaks: Peaks,
+@@ -313,6 +326,7 @@ pub fn run(options: Options, app: impl App + 'static) -> Result<(), String> {
+         was_animating: false,
+         paced: false,
+         error: None,
++        woken: false,
+         wake_at: None,
+         peaks: Peaks::default(),
+         trace: Trace::open(),
+@@ -478,8 +492,11 @@ impl<A: App> Host<A> {
                          live.window.set_ime_allowed(true);
                      }
                      live.window.set_ime_cursor_area(
@@ -1647,8 +3428,30 @@ index 2b75ace..ac7334c 100644
                      );
                  }
                  None => live.window.set_ime_allowed(false),
+@@ -712,6 +729,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+         let ev = match ev {
+             HostEvent::Access(ev) => ev,
+             HostEvent::Wake => {
++                self.woken = true;
+                 self.redraw = true;
+                 return;
+             }
+@@ -879,9 +897,11 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+             && (live.window.is_minimized() == Some(true)
+                 || live.window.is_visible() == Some(false))
+         {
+-            if now.duration_since(self.last) >= dt {
++            if std::mem::take(&mut self.woken) || now.duration_since(self.last) >= dt {
+                 self.last = now;
+-                self.app.minimized_update();
++                self.ctx.time = (now - self.start).as_secs_f64();
++                self.app.minimized_update(&mut self.ctx);
++                self.ctx.keep_newest_toast();
+             }
+             self.was_animating = false;
+             self.redraw = true;
 diff --git a/vendor/rust-glass/src/context.rs b/vendor/rust-glass/src/context.rs
-index 4d1e9d3..2b7af63 100644
+index 4d1e9d3..aeb1c39 100644
 --- a/vendor/rust-glass/src/context.rs
 +++ b/vendor/rust-glass/src/context.rs
 @@ -274,6 +274,8 @@ pub struct Context {
@@ -1668,3 +3471,78 @@ index 4d1e9d3..2b7af63 100644
              clear_color: Color::gray(0.85),
              quality: crate::Quality::Auto,
              cursor: Cursor::Default,
+@@ -1321,6 +1324,10 @@ impl Context {
+     pub fn toast(&mut self, icon: Option<crate::icon::Icon>, text: impl Into<String>) {
+         self.toasts.push(crate::widgets::toast::ToastState::new(icon, text.into()));
+     }
++    /// Drops all but the newest toast, so messages do not pile up unseen.
++    pub(crate) fn keep_newest_toast(&mut self) {
++        self.toasts.drain(..self.toasts.len().saturating_sub(1));
++    }
+     pub(crate) fn take_toasts(&mut self) -> Vec<crate::widgets::toast::ToastState> {
+         std::mem::take(&mut self.toasts)
+     }
+diff --git a/vendor/rust-glass/src/lib.rs b/vendor/rust-glass/src/lib.rs
+index dde2785..d6ac6e7 100644
+--- a/vendor/rust-glass/src/lib.rs
++++ b/vendor/rust-glass/src/lib.rs
+@@ -65,6 +65,7 @@ pub use geometry::{Rect, Vec2, rect, vec2};
+ pub use icon::Icon;
+ pub use material::{Corner, Glass, GlassShape, Material};
+ pub use paint::{ImageId, Painter};
++pub use raster::Offscreen;
+ pub use theme::{Surface, Theme};
+ pub use ui::{Ui, Widget};
+ /// The windowing library rust-glass runs on, for [`App::window_created`].
+diff --git a/vendor/rust-glass/src/raster.rs b/vendor/rust-glass/src/raster.rs
+index 43be52d..d0a54c0 100644
+--- a/vendor/rust-glass/src/raster.rs
++++ b/vendor/rust-glass/src/raster.rs
+@@ -116,6 +116,47 @@ impl Raster {
+         &self.frame
+     }
+ }
++/// Draws frames in memory on the CPU, for small extra windows that the app
++/// puts on the screen itself.
++pub struct Offscreen {
++    /// The state of the frames, for adding images and setting the theme.
++    pub ctx: Context,
++    raster: Raster,
++}
++impl Default for Offscreen {
++    fn default() -> Self {
++        Self::new()
++    }
++}
++impl Offscreen {
++    /// Loads the system fonts, so keep it around.
++    pub fn new() -> Self {
++        let mut ctx = Context::new();
++        ctx.paint.software = true;
++        Self { ctx, raster: Raster::default() }
++    }
++    /// Draws one frame of `w` by `h` pixels. Returns opaque BGRA rows.
++    pub fn frame(
++        &mut self,
++        w: u32,
++        h: u32,
++        ppp: f32,
++        time: f64,
++        mut draw: impl FnMut(&mut Context),
++    ) -> &[u8] {
++        let size = crate::geometry::vec2(w as f32, h as f32) / ppp;
++        for _ in 0..4 {
++            self.ctx.begin_frame(size, ppp, time, &[]);
++            draw(&mut self.ctx);
++            self.ctx.end_frame();
++            if !self.ctx.wants_relayout() {
++                break;
++            }
++        }
++        self.raster.upload(&mut self.ctx);
++        self.raster.draw(&self.ctx, w as usize, h as usize)
++    }
++}
+ fn bgra(c: [f32; 4]) -> [u8; 4] {
+     [
+         (255. * c[2]) as u8,
