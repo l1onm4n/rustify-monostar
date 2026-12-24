@@ -80,20 +80,21 @@ index e6efcda..4579f11 100644
  license = "MIT"
  
 diff --git a/LINUX.md b/LINUX.md
-index 53cf141..abb51e7 100644
+index 53cf141..f476837 100644
 --- a/LINUX.md
 +++ b/LINUX.md
-@@ -51,6 +51,7 @@ Login uses the in-app OAuth device flow; the Windows Spotify session and
+@@ -51,6 +51,8 @@ Login uses the in-app OAuth device flow; the Windows Spotify session and
  
  ## Limitations
  
 -- Canvas video (MP4) is not decoded yet (stub instead of Windows Media Foundation);
 +- the song overlay needs Wayland with the layer shell protocol (KDE, not GNOME);
 +- closing to the tray needs X11 or Plasma 6;
++- game mode needs Plasma 6 on Wayland;
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..da79a79 100644
+index b8ca7d7..9c8f3e4 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
 @@ -1,10 +1,15 @@
@@ -112,7 +113,7 @@ index b8ca7d7..da79a79 100644
 +- Stars and a short note for every song, in its menu. They stay on your computer.
 +- Your own picture behind the cards, with a slider for the blur.
 +- Game mode: effects and videos rest while a full-screen game runs. **Settings → Game mode** turns it off.
-+- Linux: system-wide hotkeys, the overlay, Canvas videos and closing to the tray.
++- Linux: system-wide hotkeys, the overlay, Canvas videos, game mode and closing to the tray.
  
  ## Updating from 0.1.7
  
@@ -3181,7 +3182,7 @@ index f4ed753..9b80c0c 100644
          {
              for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..da04ccc 100644
+index 1a6d32c..18301b8 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -3718,12 +3719,11 @@ index 1a6d32c..da04ccc 100644
          let b = self.setting(ui, tr("Frame rate limit"));
          let mut limit = match self.extra.fps_limit {
              FpsLimit::Fps60 => 0,
-@@ -844,6 +1010,20 @@ impl Desk {
+@@ -844,6 +1010,19 @@ impl Desk {
          if self.setting_switch(ui, tr("Energy saver · 30 fps"), self.extra.eco) {
              self.extra.eco ^= true
          }
-+        #[cfg(windows)]
-+        {
++        if tray::can_see_games() {
 +            if self.setting_switch(ui, tr("Game mode"), !self.extra.no_game_mode) {
 +                self.extra.no_game_mode ^= true
 +            }
@@ -3739,7 +3739,7 @@ index 1a6d32c..da04ccc 100644
          // Closing always quits where the window cannot be hidden (Wayland).
          if tray::can_hide() {
              let close_to_tray = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
-@@ -866,6 +1046,71 @@ impl Desk {
+@@ -866,6 +1045,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -3811,7 +3811,7 @@ index 1a6d32c..da04ccc 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1001,7 +1246,7 @@ impl Desk {
+@@ -1001,7 +1245,7 @@ impl Desk {
          heading(ui, tr("About Rustify"));
          let status = row(ui, 26.);
          let checking = self.updater.checking();
@@ -3820,7 +3820,7 @@ index 1a6d32c..da04ccc 100644
          if spinning {
              sized_spinner(ui, status.min + vec2(10., 13.), 0.9, 8.);
          }
-@@ -1046,6 +1291,167 @@ impl Desk {
+@@ -1046,6 +1290,167 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -3988,7 +3988,7 @@ index 1a6d32c..da04ccc 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,8 +1487,11 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,8 +1486,11 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -8297,7 +8297,7 @@ index 90428e6..970feee 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..1b3ba3f 100644
+index 42ec3c9..0b6b651 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -8416,7 +8416,7 @@ index 42ec3c9..1b3ba3f 100644
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1314,12 +1371,82 @@ impl Desk {
+@@ -1314,12 +1371,86 @@ impl Desk {
              )
          }
      }
@@ -8441,6 +8441,10 @@ index 42ec3c9..1b3ba3f 100644
 +        if ctx.time - self.v.game_checked >= 1. {
 +            self.v.game_checked = ctx.time;
 +            self.v.game = !self.extra.no_game_mode && self.v.game_watch.running()
++        }
++        #[cfg(target_os = "linux")]
++        if tray::can_see_games() {
++            self.v.game = !self.extra.no_game_mode && tray::game()
 +        }
 +        ctx.quality = if self.saving() {
 +            Quality::Low
@@ -8499,7 +8503,7 @@ index 42ec3c9..1b3ba3f 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1463,23 @@ impl Desk {
+@@ -1336,14 +1467,23 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -8530,7 +8534,7 @@ index 42ec3c9..1b3ba3f 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1647,7 @@ impl Desk {
+@@ -1511,6 +1651,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -8538,7 +8542,7 @@ index 42ec3c9..1b3ba3f 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1545,6 +1682,19 @@ impl Desk {
+@@ -1545,6 +1686,19 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
@@ -8558,7 +8562,7 @@ index 42ec3c9..1b3ba3f 100644
                  Event::Scanned(ok) => {
                      self.v.scanning = false;
                      if std::mem::take(&mut self.v.rescan) {
-@@ -1601,6 +1751,14 @@ impl Desk {
+@@ -1601,6 +1755,14 @@ impl Desk {
                          }
                      }
                  }
@@ -8573,7 +8577,7 @@ index 42ec3c9..1b3ba3f 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1784,9 @@ impl Desk {
+@@ -1626,50 +1788,9 @@ impl Desk {
                  }
              }
          }
@@ -8625,7 +8629,7 @@ index 42ec3c9..1b3ba3f 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1796,13 @@ impl Desk {
+@@ -1679,12 +1800,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -8641,7 +8645,7 @@ index 42ec3c9..1b3ba3f 100644
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1692,7 +1810,7 @@ impl Desk {
+@@ -1692,7 +1814,7 @@ impl Desk {
          // depend on the first request completing. Failures are retried instead of cached as
          // "unavailable", which used to last until the next track change.
          if can_canvas
@@ -8650,7 +8654,7 @@ index 42ec3c9..1b3ba3f 100644
              && self.movie.available.is_none()
              && self.movie.meta_task.is_none()
              && self.movie.meta_due(ctx.time)
-@@ -1701,9 +1819,9 @@ impl Desk {
+@@ -1701,9 +1823,9 @@ impl Desk {
              self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
          }
          let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
@@ -8662,7 +8666,7 @@ index 42ec3c9..1b3ba3f 100644
                  self.movie.release_video(ctx);
              }
              return;
-@@ -1732,6 +1850,10 @@ impl Desk {
+@@ -1732,6 +1854,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -10237,7 +10241,7 @@ index 0000000..2049888
 +    }
 +}
 diff --git a/crates/rustify/src/tray.rs b/crates/rustify/src/tray.rs
-index 0e50790..2b65347 100644
+index 0e50790..352a441 100644
 --- a/crates/rustify/src/tray.rs
 +++ b/crates/rustify/src/tray.rs
 @@ -31,6 +31,10 @@ pub fn exiting() -> bool {
@@ -10256,20 +10260,29 @@ index 0e50790..2b65347 100644
      imp::shutdown()
  }
 +#[cfg(target_os = "linux")]
-+pub use imp::show_running;
++pub use imp::{game, show_running};
  
  /// Wayland has no way to hide a mapped window: winit's `set_visible` does nothing there.
 +/// KWin can do it for us, see [`place_window`].
  static CAN_HIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
  
  /// Whether the window can leave the screen and live only in the tray.
-@@ -48,6 +55,23 @@ pub fn can_hide() -> bool {
+@@ -48,6 +55,32 @@ pub fn can_hide() -> bool {
      CAN_HIDE.load(std::sync::atomic::Ordering::Relaxed)
  }
  
 +/// The window is on Wayland and KWin of Plasma 6 manages it.
 +#[cfg(target_os = "linux")]
 +static KWIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Whether the desktop can tell us about full-screen programs, for the game mode.
++pub fn can_see_games() -> bool {
++    #[cfg(target_os = "linux")]
++    let known = KWIN.load(std::sync::atomic::Ordering::Relaxed);
++    #[cfg(not(target_os = "linux"))]
++    let known = cfg!(windows);
++    known
++}
 +
 +/// Takes the window off the screen and the taskbar or brings it back to the
 +/// front, where winit cannot do it.
@@ -10287,7 +10300,7 @@ index 0e50790..2b65347 100644
  pub fn init(window: std::sync::Arc<rust_glass::winit::window::Window>) {
      #[cfg(target_os = "linux")]
      {
-@@ -55,7 +79,11 @@ pub fn init(window: std::sync::Arc<rust_glass::winit::window::Window>) {
+@@ -55,7 +88,11 @@ pub fn init(window: std::sync::Arc<rust_glass::winit::window::Window>) {
          let wayland = window
              .window_handle()
              .is_ok_and(|h| matches!(h.as_raw(), RawWindowHandle::Wayland(_)));
@@ -10300,13 +10313,25 @@ index 0e50790..2b65347 100644
      }
      imp::init(window);
  }
-@@ -216,11 +244,69 @@ mod imp {
+@@ -111,6 +148,7 @@ mod imp {
+     static ICON: OnceLock<Vec<Pixmap>> = OnceLock::new();
+     static CONN: OnceLock<zbus::blocking::Connection> = OnceLock::new();
+     static REV: AtomicU32 = AtomicU32::new(1);
++    static GAME: AtomicBool = AtomicBool::new(false);
+ 
+     fn push(command: Command) {
+         if let Ok(mut queue) = QUEUE.lock() {
+@@ -216,11 +254,116 @@ mod imp {
          fn activate(&self, _x: i32, _y: i32) {
              toggle_visibility();
          }
 +        /// Our own addition, for a second start of the program.
 +        fn show(&self) {
 +            push(Command::Show)
++        }
++        /// Called by the script of [`watch_games`].
++        fn game(&self, on: bool) {
++            GAME.store(on, Ordering::Relaxed)
 +        }
          fn context_menu(&self, _x: i32, _y: i32) {}
          fn secondary_activate(&self, _x: i32, _y: i32) {}
@@ -10339,7 +10364,45 @@ index 0e50790..2b65347 100644
 +                if ({shown}) workspace.activeWindow = w;
 +            }}"
 +        );
-+        let name = format!("rustify-window-{pid}");
++        run_in_kwin(&format!("rustify-window-{pid}"), &script, false)
++    }
++
++    /// Another program fills the screen.
++    pub fn game() -> bool {
++        GAME.load(Ordering::Relaxed)
++    }
++
++    /// Like `game::Watch` on Windows: a window counts from the moment it is in
++    /// front and full screen until it closes, shrinks or is minimized, also
++    /// while the user is in Rustify.
++    fn watch_games() -> zbus::Result<()> {
++        let script = format!(
++            r#"let game = null, sent = false;
++            function check() {{
++                const w = workspace.activeWindow;
++                if (w && w.fullScreen && w.normalWindow && w.pid !== {pid}) game = w;
++                if (game && (!game.fullScreen || game.minimized)) game = null;
++                if (sent !== (game !== null)) {{
++                    sent = !sent;
++                    callDBus("{BUS_NAME}", "{ITEM_PATH}", "org.kde.StatusNotifierItem", "Game", sent);
++                }}
++            }}
++            function watch(w) {{
++                w.fullScreenChanged.connect(check);
++                w.minimizedChanged.connect(check);
++            }}
++            workspace.windowList().forEach(watch);
++            workspace.windowAdded.connect(watch);
++            workspace.windowRemoved.connect(w => {{ if (w === game) game = null; check(); }});
++            workspace.windowActivated.connect(check);
++            check();"#,
++            pid = std::process::id()
++        );
++        run_in_kwin("rustify-game", &script, true)
++    }
++
++    /// With `stay` the script runs on, and replaces the one of the last start.
++    fn run_in_kwin(name: &str, script: &str, stay: bool) -> zbus::Result<()> {
 +        let dir = std::env::var("XDG_RUNTIME_DIR")
 +            .map_err(|_| zbus::Error::Failure("no XDG_RUNTIME_DIR".into()))?;
 +        let path = format!("{dir}/{name}.js");
@@ -10352,7 +10415,10 @@ index 0e50790..2b65347 100644
 +                _ => conn.call_method(Some("org.kde.KWin"), path, interface, method, &(body[0],)),
 +            }
 +        };
-+        let result = scripting("loadScript", &[&path, &name]).and_then(|id| {
++        if stay {
++            let _ = scripting("unloadScript", &[name]);
++        }
++        let result = scripting("loadScript", &[&path, name]).and_then(|id| {
 +            let id: i32 = id.body().deserialize()?;
 +            conn.call_method(
 +                Some("org.kde.KWin"),
@@ -10362,7 +10428,9 @@ index 0e50790..2b65347 100644
 +                &(),
 +            )
 +        });
-+        let _ = scripting("unloadScript", &[&name]);
++        if !stay {
++            let _ = scripting("unloadScript", &[name]);
++        }
 +        let _ = std::fs::remove_file(&path);
 +        result.map(drop)
 +    }
@@ -10370,7 +10438,19 @@ index 0e50790..2b65347 100644
      fn toggle_visibility() {
          push(if VISIBLE.load(Ordering::Relaxed) {
              Command::Hide
-@@ -994,6 +1080,15 @@ mod imp {
+@@ -372,6 +515,11 @@ mod imp {
+                     std::thread::sleep(Duration::from_secs(3));
+                 }
+                 ACTIVE.store(true, Ordering::Relaxed);
++                if super::can_see_games() {
++                    if let Err(e) = watch_games() {
++                        eprintln!("game mode: {e}")
++                    }
++                }
+                 loop {
+                     std::thread::park_timeout(Duration::from_secs(3600));
+                 }
+@@ -994,6 +1142,15 @@ mod imp {
          EXITING.load(Ordering::Relaxed)
      }
  
