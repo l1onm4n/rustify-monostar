@@ -16,7 +16,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Mark several songs with `Ctrl` + click or `Shift` + click, `Ctrl` `A` takes the whole list. A bar then adds them to a playlist, the queue or your Liked Songs. In your own playlists it also moves and removes them.
 - Stars and a short note for every song, in its right-click menu. They stay on your computer.
 - Your own picture (JPG or PNG) behind the cards, with a slider for the blur: Settings → Appearance → Background picture
-- Game mode (Windows, and Plasma 6 on Wayland): effects and Canvas videos rest while a game or video fills a screen. Settings → Game mode turns it off.
+- Game mode (Windows, and Plasma 6 on Wayland): effects and Canvas videos rest while a game or video fills a screen, except while you use Rustify. Settings → Game mode turns it off.
 - Statistics in Recents: your most played songs and artists of the last 7 days, 30 days or all time. They count from the first start of this version and stay on your computer.
 - Lyrics that fill while they are sung, with a glow on the current line
 - Flat dark cards, light grey accents and smaller corner radii

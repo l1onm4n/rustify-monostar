@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..9054675 100644
+index 1278600..8c40b9b 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..9054675 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.11"
++version = "0.1.8-monostar.12"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..9054675 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.11"
++version = "0.1.8-monostar.12"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..9054675 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.11"
++version = "0.1.8-monostar.12"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..9054675 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.11"
++version = "0.1.8-monostar.12"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..9054675 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.11"
++version = "0.1.8-monostar.12"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..9054675 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.11"
++version = "0.1.8-monostar.12"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..4579f11 100644
+index e6efcda..7f70e46 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..4579f11 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.11"
++version = "0.1.8-monostar.12"
  edition = "2021"
  license = "MIT"
  
@@ -94,26 +94,21 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..9c8f3e4 100644
+index b8ca7d7..9ac2b46 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,15 @@
+@@ -1,10 +1,10 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.11
++# Rustify 0.1.8-monostar.12
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- The volume snaps to even percentages and multiples of five.
-+- Library, side panel and player snap to multiples of 5 pixels.
-+- Quiet and loud songs play equally loud. **Settings → Same loudness for all songs** turns it off.
-+- Mark several songs with Ctrl + click or Shift + click, then add, queue, like, move or remove them together.
-+- Stars and a short note for every song, in its menu. They stay on your computer.
-+- Your own picture behind the cards, with a slider for the blur.
-+- Game mode: effects and videos rest while a full-screen game runs. **Settings → Game mode** turns it off.
-+- Linux: system-wide hotkeys, the overlay, Canvas videos, game mode and closing to the tray.
++- Rustify stays smooth while you use it next to a full-screen game. Game mode now only rests the effects while you are in the game.
++- Rain and snow fall more smoothly.
++- Linux: game mode, on Plasma 6 with Wayland.
  
  ## Updating from 0.1.7
  
@@ -2602,7 +2597,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..2bb0817 100644
+index 69ab775..16fcf01 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -2729,7 +2724,7 @@ index 69ab775..2bb0817 100644
 +  "The picture can’t be opened": "Das Bild lässt sich nicht öffnen",
 +  "Game mode": "Spielmodus",
 +  "On now: a program fills the screen, so effects rest.": "Gerade an: Ein Programm läuft im Vollbild, die Effekte pausieren.",
-+  "Effects rest while a full-screen game or video runs.": "Die Effekte pausieren, solange ein Spiel oder Video im Vollbild läuft."
++  "Effects rest while a full-screen game or video runs, except while you use Rustify.": "Die Effekte pausieren, solange ein Spiel oder Video im Vollbild läuft, außer du benutzt gerade Rustify."
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -2744,7 +2739,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..3e00688 100644
+index 56dacb0..876c586 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -2871,7 +2866,7 @@ index 56dacb0..3e00688 100644
 +  "The picture can’t be opened": "No se puede abrir la imagen",
 +  "Game mode": "Modo juego",
 +  "On now: a program fills the screen, so effects rest.": "Activo ahora: un programa ocupa toda la pantalla y los efectos descansan.",
-+  "Effects rest while a full-screen game or video runs.": "Los efectos descansan mientras hay un juego o vídeo a pantalla completa."
++  "Effects rest while a full-screen game or video runs, except while you use Rustify.": "Los efectos descansan mientras hay un juego o vídeo a pantalla completa, salvo mientras usas Rustify."
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -2886,7 +2881,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..6888ec8 100644
+index f396a4d..c7c850c 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -3013,7 +3008,7 @@ index f396a4d..6888ec8 100644
 +  "The picture can’t be opened": "Nie można otworzyć obrazu",
 +  "Game mode": "Tryb gry",
 +  "On now: a program fills the screen, so effects rest.": "Teraz włączony: program działa na pełnym ekranie, efekty są wstrzymane.",
-+  "Effects rest while a full-screen game or video runs.": "Efekty są wstrzymane, gdy gra lub film działa na pełnym ekranie."
++  "Effects rest while a full-screen game or video runs, except while you use Rustify.": "Efekty są wstrzymane, gdy gra lub film działa na pełnym ekranie, chyba że używasz Rustify."
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -3028,7 +3023,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..91ddc7f 100644
+index 4d51c12..7b3c6f9 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -3155,7 +3150,7 @@ index 4d51c12..91ddc7f 100644
 +  "The picture can’t be opened": "Не удалось открыть картинку",
 +  "Game mode": "Игровой режим",
 +  "On now: a program fills the screen, so effects rest.": "Сейчас включён: программа на весь экран, эффекты на паузе.",
-+  "Effects rest while a full-screen game or video runs.": "Эффекты на паузе, пока игра или видео идёт на весь экран."
++  "Effects rest while a full-screen game or video runs, except while you use Rustify.": "Эффекты на паузе, пока игра или видео идёт на весь экран, кроме случаев, когда вы пользуетесь Rustify."
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..9b80c0c 100644
@@ -3182,7 +3177,7 @@ index f4ed753..9b80c0c 100644
          {
              for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..18301b8 100644
+index 1a6d32c..74b2123 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -3732,7 +3727,7 @@ index 1a6d32c..18301b8 100644
 +                if self.v.game {
 +                    tr("On now: a program fills the screen, so effects rest.")
 +                } else {
-+                    tr("Effects rest while a full-screen game or video runs.")
++                    tr("Effects rest while a full-screen game or video runs, except while you use Rustify.")
 +                },
 +            );
 +        }
@@ -5267,10 +5262,10 @@ index ad2b6f4..f5328f0 100644
 +}
 diff --git a/crates/rustify/src/monostar.rs b/crates/rustify/src/monostar.rs
 new file mode 100644
-index 0000000..fec8acf
+index 0000000..ac2a781
 --- /dev/null
 +++ b/crates/rustify/src/monostar.rs
-@@ -0,0 +1,591 @@
+@@ -0,0 +1,597 @@
 +//! Night sky, sung-word sweep and progress-bar cat, ported from the Spicetify
 +//! theme Monostar by Tobko (scheme "Clean") and the Marketplace snippet Oneko.
 +//! Everything here stays off until custom.css asks for it.
@@ -5511,7 +5506,13 @@ index 0000000..fec8acf
 +            } else {
 +                self.beat.rest(dt);
 +            }
-+            ctx.request_repaint_after(Duration::from_millis(if eco { 66 } else { 33 }));
++            let falling = matches!(self.weather, Weather::Snow | Weather::Rain);
++            ctx.request_repaint_after(Duration::from_millis(match eco {
++                true => 66,
++                // Quick drops stutter at 30 frames per second.
++                false if falling && ctx.input.focused => 16,
++                false => 33,
++            }));
 +        }
 +        let energy = self.beat.energy.unwrap_or(0.5);
 +        let base = 0.5 + energy * 0.5;
@@ -8297,7 +8298,7 @@ index 90428e6..970feee 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..0b6b651 100644
+index 42ec3c9..858a4fb 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -8416,7 +8417,7 @@ index 42ec3c9..0b6b651 100644
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1314,12 +1371,86 @@ impl Desk {
+@@ -1314,12 +1371,89 @@ impl Desk {
              )
          }
      }
@@ -8438,13 +8439,16 @@ index 42ec3c9..0b6b651 100644
 +        self.dj_tick(ctx);
 +        self.sleep_poll(Some(ctx));
 +        #[cfg(windows)]
-+        if ctx.time - self.v.game_checked >= 1. {
++        if ctx.input.focused {
++            // Who uses Rustify next to a game wants it smooth.
++            self.v.game = false
++        } else if ctx.time - self.v.game_checked >= 1. {
 +            self.v.game_checked = ctx.time;
 +            self.v.game = !self.extra.no_game_mode && self.v.game_watch.running()
 +        }
 +        #[cfg(target_os = "linux")]
 +        if tray::can_see_games() {
-+            self.v.game = !self.extra.no_game_mode && tray::game()
++            self.v.game = !ctx.input.focused && !self.extra.no_game_mode && tray::game()
 +        }
 +        ctx.quality = if self.saving() {
 +            Quality::Low
@@ -8503,7 +8507,7 @@ index 42ec3c9..0b6b651 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1467,23 @@ impl Desk {
+@@ -1336,14 +1470,23 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -8534,7 +8538,7 @@ index 42ec3c9..0b6b651 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1651,7 @@ impl Desk {
+@@ -1511,6 +1654,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -8542,7 +8546,7 @@ index 42ec3c9..0b6b651 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1545,6 +1686,19 @@ impl Desk {
+@@ -1545,6 +1689,19 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
@@ -8562,7 +8566,7 @@ index 42ec3c9..0b6b651 100644
                  Event::Scanned(ok) => {
                      self.v.scanning = false;
                      if std::mem::take(&mut self.v.rescan) {
-@@ -1601,6 +1755,14 @@ impl Desk {
+@@ -1601,6 +1758,14 @@ impl Desk {
                          }
                      }
                  }
@@ -8577,7 +8581,7 @@ index 42ec3c9..0b6b651 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1788,9 @@ impl Desk {
+@@ -1626,50 +1791,9 @@ impl Desk {
                  }
              }
          }
@@ -8629,7 +8633,7 @@ index 42ec3c9..0b6b651 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1800,13 @@ impl Desk {
+@@ -1679,12 +1803,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -8645,7 +8649,7 @@ index 42ec3c9..0b6b651 100644
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1692,7 +1814,7 @@ impl Desk {
+@@ -1692,7 +1817,7 @@ impl Desk {
          // depend on the first request completing. Failures are retried instead of cached as
          // "unavailable", which used to last until the next track change.
          if can_canvas
@@ -8654,7 +8658,7 @@ index 42ec3c9..0b6b651 100644
              && self.movie.available.is_none()
              && self.movie.meta_task.is_none()
              && self.movie.meta_due(ctx.time)
-@@ -1701,9 +1823,9 @@ impl Desk {
+@@ -1701,9 +1826,9 @@ impl Desk {
              self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
          }
          let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
@@ -8666,7 +8670,7 @@ index 42ec3c9..0b6b651 100644
                  self.movie.release_video(ctx);
              }
              return;
-@@ -1732,6 +1854,10 @@ impl Desk {
+@@ -1732,6 +1857,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
