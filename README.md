@@ -26,8 +26,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - A search field in every playlist for title, artist and album. A match you play continues with the whole playlist.
 - "Duplicates" next to it shows only the songs that are in the playlist more than once
 - Updates inside the app come only from this repository, so the normal Rustify does not replace this edit
-- Hotkeys that work everywhere in Windows (see below)
-- An overlay with the current song on top of other windows (see below)
+- Hotkeys that work everywhere in Windows and in KDE on Linux (see below)
+- An overlay with the current song on top of other windows, also on Linux with KDE (see below)
 - The same look for sign-in and the Windows setup window
 
 ![Saved items with invented names](preview-library.png)
@@ -46,6 +46,15 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 
 **Settings → Overlay:** off, short (when the song changes and after a hotkey) or always. It shows a single line, the song with cover, or the song with lyrics, in a corner of your choice or where you drag it, from 75 to 200 % in size. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there.
 
+## Linux
+
+Tested with KDE Plasma 6.3 on Wayland, not on other desktops.
+
+- **Settings → Hotkeys:** click a button and choose the keys in the system settings of KDE, which also stores them.
+- **Settings → Overlay:** the same as on Windows. It also shows over programs in full screen. It needs a Wayland desktop with the layer shell protocol, which GNOME does not have.
+- Canvas videos play in Now Playing when they are turned on in the settings.
+- Closing the window keeps Rustify in the tray. On Wayland this needs Plasma 6; elsewhere closing quits.
+
 ## Download (Windows)
 
 Get `Rustify-Monostar-0.1.8-Setup.exe` from the [latest release](https://github.com/L1onm4n/rustify-monostar/releases/latest). It is not signed, so Windows SmartScreen may show a warning. It installs to the same place as the normal Rustify and replaces it. The other `.exe` in the release is for updates inside the app; it also runs without installing.
@@ -63,6 +72,10 @@ cargo build --locked --release -p rustify
 ```
 
 The program is then `target/release/Rustify.exe`. `scripts/package-windows.ps1` turns it into a setup file in `dist/windows`.
+
+## Build it (Linux)
+
+Install the packages from Rustify's `LINUX.md`, then use the same commands as above. The program is then `target/release/Rustify`. There is no Linux file in the releases, so updates inside the app do not work there.
 
 ## Colors only
 

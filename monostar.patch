@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..3d82b47 100644
+index 1278600..43d14d2 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -11,7 +11,17 @@ index 1278600..3d82b47 100644
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
-@@ -3080,7 +3080,7 @@ dependencies = [
+@@ -3072,6 +3072,9 @@ dependencies = [
+  "tokio",
+  "tokio-tungstenite",
+  "uuid",
++ "wayland-client",
++ "wayland-protocols",
++ "wayland-protocols-wlr",
+  "windows",
+  "windows-registry",
+  "winresource",
+@@ -3080,7 +3083,7 @@ dependencies = [
  
  [[package]]
  name = "rustify-audio"
@@ -20,7 +30,7 @@ index 1278600..3d82b47 100644
  dependencies = [
   "claxon",
   "cpal",
-@@ -3090,7 +3090,7 @@ dependencies = [
+@@ -3090,7 +3093,7 @@ dependencies = [
  
  [[package]]
  name = "rustify-cli"
@@ -29,7 +39,7 @@ index 1278600..3d82b47 100644
  dependencies = [
   "rustify-audio",
   "rustify-core",
-@@ -3102,7 +3102,7 @@ dependencies = [
+@@ -3102,7 +3105,7 @@ dependencies = [
  
  [[package]]
  name = "rustify-core"
@@ -38,7 +48,7 @@ index 1278600..3d82b47 100644
  dependencies = [
   "base64 0.22.1",
   "flate2",
-@@ -3120,7 +3120,7 @@ dependencies = [
+@@ -3120,7 +3123,7 @@ dependencies = [
  
  [[package]]
  name = "rustify-player"
@@ -47,7 +57,7 @@ index 1278600..3d82b47 100644
  dependencies = [
   "rustify-audio",
   "rustify-core",
-@@ -3131,7 +3131,7 @@ dependencies = [
+@@ -3131,7 +3134,7 @@ dependencies = [
  
  [[package]]
  name = "rustify-proto"
@@ -69,11 +79,24 @@ index e6efcda..0bd2f6b 100644
  edition = "2021"
  license = "MIT"
  
+diff --git a/LINUX.md b/LINUX.md
+index 53cf141..abb51e7 100644
+--- a/LINUX.md
++++ b/LINUX.md
+@@ -51,6 +51,7 @@ Login uses the in-app OAuth device flow; the Windows Spotify session and
+ 
+ ## Limitations
+ 
+-- Canvas video (MP4) is not decoded yet (stub instead of Windows Media Foundation);
++- the song overlay needs Wayland with the layer shell protocol (KDE, not GNOME);
++- closing to the tray needs X11 or Plasma 6;
+ - Widevine / MP4 video tracks are not supported;
+ - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..edef2ba 100644
+index b8ca7d7..caa0d78 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,10 @@
+@@ -1,10 +1,11 @@
 -# Rustify 0.1.8
 +# Rustify 0.1.8-monostar.10
  
@@ -85,6 +108,7 @@ index b8ca7d7..edef2ba 100644
 +- Songs can fade into each other, and a part of a song can repeat.
 +- Six color themes, and rain, fog or northern lights in the sky.
 +- Statistics in Recents, a movable overlay and a livelier cat.
++- Linux: system-wide hotkeys, the overlay, Canvas videos and closing to the tray.
  
  ## Updating from 0.1.7
  
@@ -797,10 +821,10 @@ index 5494605..2e8a8e3 100644
                  if let Some(error) = player.stream_error() {
                      self.fail(format!("Decode error: {error}"));
 diff --git a/crates/rustify/Cargo.toml b/crates/rustify/Cargo.toml
-index 58dc4e4..91c57b6 100644
+index 58dc4e4..82e32f5 100644
 --- a/crates/rustify/Cargo.toml
 +++ b/crates/rustify/Cargo.toml
-@@ -28,7 +28,7 @@ base64 = "0.22"
+@@ -28,11 +28,14 @@ base64 = "0.22"
  uuid = { version = "1", features = ["v4"] }
  
  [target.'cfg(windows)'.dependencies]
@@ -809,6 +833,13 @@ index 58dc4e4..91c57b6 100644
  windows-registry = "0.101"
  
  [target.'cfg(target_os = "linux")'.dependencies]
+ zbus = "5"
++wayland-client = "0.31"
++wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
++wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+ 
+ [target.'cfg(target_os = "macos")'.dependencies]
+ objc2 = "0.6"
 diff --git a/crates/rustify/src/artist_modal.rs b/crates/rustify/src/artist_modal.rs
 index f31f276..0a4e80e 100644
 --- a/crates/rustify/src/artist_modal.rs
@@ -1225,12 +1256,13 @@ index 27c2984..231f88a 100644
              }
 diff --git a/crates/rustify/src/hotkeys.rs b/crates/rustify/src/hotkeys.rs
 new file mode 100644
-index 0000000..7cd101a
+index 0000000..08be4a4
 --- /dev/null
 +++ b/crates/rustify/src/hotkeys.rs
-@@ -0,0 +1,342 @@
-+//! System-wide playback hotkeys. Windows only: `RegisterHotKey` posts to the
-+//! main window, so no keyboard hook watches what is typed elsewhere.
+@@ -0,0 +1,631 @@
++//! System-wide playback hotkeys. No keyboard hook watches what is typed
++//! elsewhere: on Windows `RegisterHotKey` posts to the main window, on Linux
++//! the desktop owns the keys and reports them through its portal.
 +use crate::i18n::tr;
 +use std::collections::BTreeMap;
 +
@@ -1298,6 +1330,214 @@ index 0000000..7cd101a
 +
 +#[cfg(windows)]
 +pub use imp::{apply, capture, init, next, set_waker, taken};
++#[cfg(target_os = "linux")]
++pub use portal::{edit, failed, key_name, listen, next, set_waker};
++
++/// The GlobalShortcuts portal. Programs cannot choose the keys themselves
++/// there; the user does it in the system settings, which also store them.
++#[cfg(target_os = "linux")]
++mod portal {
++    use super::*;
++    use futures_util::StreamExt;
++    use rust_glass::Waker;
++    use std::{
++        collections::{HashMap, VecDeque},
++        sync::{Mutex, MutexGuard},
++    };
++    use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
++    use zbus::{
++        zvariant::{DynamicType, OwnedObjectPath, OwnedValue, Value},
++        Connection, Proxy,
++    };
++
++    const BUS: &str = "org.freedesktop.portal.Desktop";
++    const PATH: &str = "/org/freedesktop/portal/desktop";
++    const SHORTCUTS: &str = "org.freedesktop.portal.GlobalShortcuts";
++    /// Name of the desktop file and of the handles we ask for.
++    const APP: &str = "rustify";
++
++    type Details = HashMap<String, OwnedValue>;
++    type Shortcuts = Vec<(String, Details)>;
++
++    struct State {
++        waker: Option<Waker>,
++        edits: Option<UnboundedSender<()>>,
++        names: BTreeMap<Action, String>,
++        pressed: VecDeque<Action>,
++        failed: bool,
++    }
++    static STATE: Mutex<State> = Mutex::new(State {
++        waker: None,
++        edits: None,
++        names: BTreeMap::new(),
++        pressed: VecDeque::new(),
++        failed: false,
++    });
++    fn state() -> MutexGuard<'static, State> {
++        STATE.lock().unwrap_or_else(|e| e.into_inner())
++    }
++
++    pub fn set_waker(waker: Option<Waker>) {
++        state().waker = waker
++    }
++    pub fn next() -> Option<Action> {
++        state().pressed.pop_front()
++    }
++    /// Keys of `action` as the desktop shows them.
++    pub fn key_name(action: Action) -> Option<String> {
++        state().names.get(&action).cloned()
++    }
++    /// The desktop has no such portal or refused.
++    pub fn failed() -> bool {
++        state().failed
++    }
++    /// Lets the user choose the keys in the system settings.
++    pub fn edit() {
++        if let Some(edits) = &state().edits {
++            let _ = edits.send(());
++        }
++    }
++    /// Starts to receive hotkeys. Keys pressed while signed out are dropped.
++    pub fn listen() {
++        let mut s = state();
++        s.pressed.clear();
++        if s.edits.is_some() {
++            return;
++        }
++        let (tx, rx) = unbounded_channel();
++        s.edits = Some(tx);
++        std::thread::spawn(|| {
++            if let Err(e) = zbus::block_on(run(rx)) {
++                eprintln!("hotkeys: {e}");
++                change(|s| s.failed = true)
++            }
++        });
++    }
++
++    fn change(f: impl FnOnce(&mut State)) {
++        let waker = {
++            let mut s = state();
++            f(&mut s);
++            s.waker.clone()
++        };
++        if let Some(w) = waker {
++            w.wake()
++        }
++    }
++
++    /// The desktop stores the keys under this name, so it must not change.
++    pub(super) fn id(action: Action) -> String {
++        format!("{action:?}")
++    }
++    pub(super) fn from_id(name: &str) -> Option<Action> {
++        Action::ALL.into_iter().find(|a| id(*a) == name)
++    }
++    pub(super) fn names(shortcuts: Shortcuts) -> BTreeMap<Action, String> {
++        shortcuts
++            .into_iter()
++            .filter_map(|(name, mut details)| {
++                let keys = String::try_from(details.remove("trigger_description")?).ok()?;
++                Some((from_id(&name)?, keys)).filter(|(_, keys)| !keys.is_empty())
++            })
++            .collect()
++    }
++
++    fn options() -> HashMap<&'static str, Value<'static>> {
++        HashMap::from([("handle_token", APP.into())])
++    }
++    /// Calls a portal method and waits for the signal with its result.
++    async fn ask<B>(conn: &Connection, method: &str, body: &B) -> zbus::Result<Details>
++    where
++        B: serde::Serialize + DynamicType,
++    {
++        let sender = conn.unique_name().map_or("", |n| n.trim_start_matches(':'));
++        let request = format!("{PATH}/request/{}/{APP}", sender.replace('.', "_"));
++        let request = Proxy::new(conn, BUS, request, "org.freedesktop.portal.Request").await?;
++        let mut response = request.receive_signal("Response").await?;
++        conn.call_method(Some(BUS), PATH, Some(SHORTCUTS), method, body)
++            .await?;
++        let message = response.next().await.ok_or(zbus::Error::InvalidReply)?;
++        match message.body().deserialize::<(u32, Details)>()? {
++            (0, results) => Ok(results),
++            (code, _) => Err(zbus::Error::Failure(format!("{method}: {code}"))),
++        }
++    }
++    /// shortcut: KDE restores the chosen keys here. GNOME wants
++    /// `BindShortcuts` after every start; add that when someone uses it there.
++    async fn open(conn: &Connection) -> zbus::Result<OwnedObjectPath> {
++        let mut create = options();
++        create.insert("session_handle_token", APP.into());
++        let mut made = ask(conn, "CreateSession", &(create,)).await?;
++        let session = made
++            .remove("session_handle")
++            .ok_or(zbus::Error::InvalidReply)?;
++        let session = OwnedObjectPath::try_from(String::try_from(session)?)?;
++        let mut listed = ask(conn, "ListShortcuts", &(&session, options())).await?;
++        let listed = listed.remove("shortcuts").ok_or(zbus::Error::InvalidReply)?;
++        let listed = names(Shortcuts::try_from(listed)?);
++        change(|s| s.names = listed);
++        Ok(session)
++    }
++    async fn run(mut edits: UnboundedReceiver<()>) -> zbus::Result<()> {
++        let conn = Connection::session().await?;
++        // Without this the desktop does not know who we are when Rustify was
++        // not started from the menu. It refuses when it knows already.
++        let _ = conn
++            .call_method(
++                Some(BUS),
++                PATH,
++                Some("org.freedesktop.host.portal.Registry"),
++                "Register",
++                &(APP, HashMap::<&str, Value>::new()),
++            )
++            .await;
++        let portal = Proxy::new(&conn, BUS, PATH, SHORTCUTS).await?;
++        let mut activated = portal.receive_signal("Activated").await?;
++        let mut changed = portal.receive_signal("ShortcutsChanged").await?;
++        let mut session = open(&conn).await?;
++        loop {
++            tokio::select! {
++                Some(message) = activated.next() => {
++                    let body = message.body();
++                    let (_, name, _, _): (OwnedObjectPath, String, u64, Details) =
++                        body.deserialize()?;
++                    if let Some(action) = from_id(&name) {
++                        change(|s| {
++                            if s.pressed.len() < 8 {
++                                s.pressed.push_back(action)
++                            }
++                        })
++                    }
++                }
++                Some(message) = changed.next() => {
++                    let body = message.body();
++                    let (_, shortcuts): (OwnedObjectPath, Shortcuts) = body.deserialize()?;
++                    let shortcuts = names(shortcuts);
++                    change(|s| s.names = shortcuts)
++                }
++                Some(()) = edits.recv() => {
++                    let wanted: Vec<_> = Action::ALL
++                        .into_iter()
++                        .map(|a| (id(a), HashMap::from([("description", Value::from(a.label()))])))
++                        .collect();
++                    ask(&conn, "BindShortcuts", &(&session, wanted, "", options())).await?;
++                    // KDE reports no keys to the session that added the first
++                    // ones, and a session may bind only once.
++                    conn.call_method(
++                        Some(BUS),
++                        &session,
++                        Some("org.freedesktop.portal.Session"),
++                        "Close",
++                        &(),
++                    )
++                    .await?;
++                    session = open(&conn).await?
++                }
++                else => return Ok(()),
++            }
++        }
++    }
++}
 +
 +#[cfg(windows)]
 +mod imp {
@@ -1513,6 +1753,86 @@ index 0000000..7cd101a
 +        assert_eq!(serde_json::from_str::<Bindings>(&json).unwrap(), b);
 +    }
 +
++    #[cfg(target_os = "linux")]
++    #[test]
++    fn portal_names_match_actions() {
++        use zbus::zvariant::{OwnedValue, Str};
++        let shortcut = |id: &str, keys: &'static str| {
++            let keys = OwnedValue::from(Str::from_static(keys));
++            (id.to_owned(), [("trigger_description".to_owned(), keys)].into())
++        };
++        for action in Action::ALL {
++            assert_eq!(portal::from_id(&portal::id(action)), Some(action));
++        }
++        let names = portal::names(vec![
++            shortcut("Like", "Meta+L"),
++            shortcut("Mute", ""),
++            shortcut("Unknown", "F9"),
++            ("Next".into(), Default::default()),
++        ]);
++        assert_eq!(names, BTreeMap::from([(Action::Like, "Meta+L".to_owned())]));
++    }
++
++    /// Close Rustify first: both would answer for the same keys.
++    #[cfg(target_os = "linux")]
++    #[test]
++    #[ignore = "opens the system settings of KDE and sets a key for a moment"]
++    fn kde_stores_and_reports_keys() {
++        use std::time::{Duration, Instant};
++        let wait = |what: &str, done: &dyn Fn() -> bool| {
++            let start = Instant::now();
++            while !done() {
++                assert!(!portal::failed(), "{what}: portal failed");
++                assert!(start.elapsed() < Duration::from_secs(8), "{what}: timeout");
++                std::thread::sleep(Duration::from_millis(50));
++            }
++        };
++        let bus = zbus::blocking::Connection::session().unwrap();
++        let kde = |path: &str, interface: &str| {
++            zbus::blocking::Proxy::new(
++                &bus,
++                "org.kde.kglobalaccel",
++                path.to_owned(),
++                interface.to_owned(),
++            )
++            .unwrap()
++        };
++        let accel = kde("/kglobalaccel", "org.kde.KGlobalAccel");
++        let set = |key: i32| {
++            let action = ["rustify", "Like", "Rustify", "Like"];
++            let keys = vec![(vec![key, 0, 0, 0],)];
++            accel
++                .call_method("setForeignShortcutKeys", &(action.as_slice(), keys))
++                .unwrap();
++        };
++        listen();
++        edit();
++        let component = kde("/component/rustify", "org.kde.kglobalaccel.Component");
++        wait("bind", &|| {
++            component
++                .call::<_, _, Vec<String>>("shortcutNames", &())
++                .is_ok_and(|n| n.len() == Action::ALL.len())
++        });
++        // The new session starts right after the keys were added.
++        std::thread::sleep(Duration::from_secs(1));
++        assert_eq!(key_name(Action::Like), None, "a key is already chosen");
++        // Ctrl + Alt + Shift + F24 as Qt counts it.
++        set(0x0e00_0000 | 0x0100_0047);
++        wait("key", &|| key_name(Action::Like).is_some());
++        println!("shown as {:?}", key_name(Action::Like));
++        component
++            .call_method("invokeShortcut", &("Like",))
++            .unwrap();
++        let pressed = std::cell::Cell::new(None);
++        wait("press", &|| {
++            pressed.set(next());
++            pressed.get().is_some()
++        });
++        assert_eq!(pressed.get(), Some(Action::Like));
++        set(0);
++        wait("removed", &|| key_name(Action::Like).is_none());
++    }
++
 +    #[cfg(windows)]
 +    #[test]
 +    fn windows_registers_and_captures_keys() {
@@ -1584,7 +1904,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..f57fd05 100644
+index 69ab775..455e6ae 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -1596,13 +1916,17 @@ index 69ab775..f57fd05 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,88 @@
+@@ -341,5 +343,92 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
 -  "{count} weeks many ago": "vor {count} Wochen"
 +  "{count} weeks many ago": "vor {count} Wochen",
 +  "Hotkeys": "Hotkeys",
++  "Hotkeys work in all programs. Click a button to choose the keys in the system settings. A key you choose then does nothing else in other programs.": "Hotkeys wirken in allen Programmen. Klicke auf einen Knopf, um die Tasten in den Systemeinstellungen festzulegen. Eine gewählte Taste macht dann in anderen Programmen nichts anderes mehr.",
++  "This desktop does not offer system-wide hotkeys.": "Diese Desktop-Umgebung bietet keine systemweiten Hotkeys.",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it.": "Kurz zeigt es beim Songwechsel und nach einem Hotkey. Klicks gehen hindurch.",
++  "This desktop cannot show the overlay.": "Diese Desktop-Umgebung kann das Overlay nicht anzeigen.",
 +  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Hotkeys wirken überall in Windows, auch in Spielen. Klicke auf einen Knopf und drücke eine Taste oder Kombination, Esc bricht ab. Diese Taste macht dann in anderen Programmen nichts anderes mehr.",
 +  "Volume up": "Lauter",
 +  "Volume down": "Leiser",
@@ -1699,7 +2023,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..fee3fb0 100644
+index 56dacb0..3a452cf 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -1711,13 +2035,17 @@ index 56dacb0..fee3fb0 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,88 @@
+@@ -341,5 +343,92 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
 -  "{count} weeks many ago": "hace {count} semanas"
 +  "{count} weeks many ago": "hace {count} semanas",
 +  "Hotkeys": "Atajos globales",
++  "Hotkeys work in all programs. Click a button to choose the keys in the system settings. A key you choose then does nothing else in other programs.": "Los atajos funcionan en todos los programas. Haz clic en un botón para elegir las teclas en los ajustes del sistema. La tecla elegida deja de hacer otra cosa en los demás programas.",
++  "This desktop does not offer system-wide hotkeys.": "Este escritorio no ofrece atajos globales.",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it.": "Breve lo muestra al cambiar de canción y tras un atajo. Los clics lo atraviesan.",
++  "This desktop cannot show the overlay.": "Este escritorio no puede mostrar la superposición.",
 +  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Los atajos funcionan en todo Windows, también en juegos. Haz clic en un botón y pulsa una tecla o combinación; Esc cancela. Esa tecla deja de hacer otra cosa en los demás programas.",
 +  "Volume up": "Subir volumen",
 +  "Volume down": "Bajar volumen",
@@ -1814,7 +2142,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..e514b05 100644
+index f396a4d..c07dddd 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -1826,13 +2154,17 @@ index f396a4d..e514b05 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,88 @@
+@@ -341,5 +343,92 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
 -  "{count} weeks many ago": "{count} tygodni temu"
 +  "{count} weeks many ago": "{count} tygodni temu",
 +  "Hotkeys": "Skróty globalne",
++  "Hotkeys work in all programs. Click a button to choose the keys in the system settings. A key you choose then does nothing else in other programs.": "Skróty działają we wszystkich programach. Kliknij przycisk, aby wybrać klawisze w ustawieniach systemu. Wybrany klawisz nie robi wtedy nic innego w pozostałych programach.",
++  "This desktop does not offer system-wide hotkeys.": "To środowisko graficzne nie obsługuje skrótów globalnych.",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it.": "Tryb krótki pokazuje ją przy zmianie utworu i po skrócie. Kliknięcia przechodzą przez nią.",
++  "This desktop cannot show the overlay.": "To środowisko graficzne nie może wyświetlić nakładki.",
 +  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Skróty działają w całym systemie Windows, także w grach. Kliknij przycisk i naciśnij klawisz lub kombinację; Esc anuluje. Ten klawisz nie robi wtedy nic innego w pozostałych programach.",
 +  "Volume up": "Głośniej",
 +  "Volume down": "Ciszej",
@@ -1929,7 +2261,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..394d5a2 100644
+index 4d51c12..cb16922 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -1941,13 +2273,17 @@ index 4d51c12..394d5a2 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,88 @@
+@@ -341,5 +343,92 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
 - "{count} weeks many ago": "{count} недель назад"
 + "{count} weeks many ago": "{count} недель назад",
 +  "Hotkeys": "Глобальные клавиши",
++  "Hotkeys work in all programs. Click a button to choose the keys in the system settings. A key you choose then does nothing else in other programs.": "Клавиши работают во всех программах. Нажмите кнопку, чтобы выбрать клавиши в настройках системы. В других программах выбранная клавиша больше ничего не делает.",
++  "This desktop does not offer system-wide hotkeys.": "Эта среда рабочего стола не поддерживает глобальные клавиши.",
++  "Short shows it when the song changes and after a hotkey. Clicks go through it.": "«Кратко» показывает его при смене трека и после горячей клавиши. Нажатия проходят сквозь него.",
++  "This desktop cannot show the overlay.": "Эта среда рабочего стола не может показать оверлей.",
 +  "Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs.": "Клавиши работают во всей системе Windows, в том числе в играх. Нажмите кнопку, затем клавишу или сочетание; Esc отменяет. В других программах эта клавиша больше ничего не делает.",
 +  "Volume up": "Громче",
 +  "Volume down": "Тише",
@@ -2032,7 +2368,7 @@ index 4d51c12..394d5a2 100644
 +  "Clear sky": "Ясно"
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
-index f4ed753..902fa14 100644
+index f4ed753..9b80c0c 100644
 --- a/crates/rustify/src/instance.rs
 +++ b/crates/rustify/src/instance.rs
 @@ -140,6 +140,7 @@ mod imp {
@@ -2043,8 +2379,20 @@ index f4ed753..902fa14 100644
          unsafe {
              if IsIconic(hwnd).as_bool() {
                  let _ = ShowWindow(hwnd, SW_RESTORE);
+@@ -322,6 +323,11 @@ mod imp {
+                 .output()
+                 .is_ok_and(|out| out.status.success());
+         }
++        // Also finds a window that is hidden in the tray, and works on Wayland.
++        #[cfg(target_os = "linux")]
++        if crate::tray::show_running().is_ok() {
++            return true;
++        }
+         #[cfg(all(unix, not(target_os = "macos")))]
+         {
+             for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..a6d2d28 100644
+index 1a6d32c..648d167 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -2385,7 +2733,7 @@ index 1a6d32c..a6d2d28 100644
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
-+        #[cfg(windows)]
++        #[cfg(any(windows, target_os = "linux"))]
 +        self.desktop_settings(ui);
          heading(ui, tr("Appearance"));
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
@@ -2537,13 +2885,33 @@ index 1a6d32c..a6d2d28 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1046,6 +1200,135 @@ impl Desk {
+@@ -1046,6 +1200,167 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
++    #[cfg(target_os = "linux")]
++    fn desktop_settings(&mut self, ui: &mut Ui) {
++        heading(ui, tr("Hotkeys"));
++        if hotkeys::failed() {
++            para(ui, tr("This desktop does not offer system-wide hotkeys."));
++            return self.overlay_settings(ui);
++        }
++        para(
++            ui,
++            tr("Hotkeys work in all programs. Click a button to choose the keys in the system settings. A key you choose then does nothing else in other programs."),
++        );
++        for action in hotkeys::Action::ALL {
++            let b = self.setting(ui, action.label());
++            let name = hotkeys::key_name(action);
++            let label = name.as_deref().unwrap_or(tr("Not set"));
++            if pill(ui, ("hotkey", action as usize), b, label, None, false) {
++                hotkeys::edit()
++            }
++        }
++        self.overlay_settings(ui)
++    }
 +    #[cfg(windows)]
 +    fn desktop_settings(&mut self, ui: &mut Ui) {
-+        use overlay::Content;
 +        heading(ui, tr("Hotkeys"));
 +        para(
 +            ui,
@@ -2592,7 +2960,16 @@ index 1a6d32c..a6d2d28 100644
 +                para(ui, tr("Another program already uses this key. Choose a different one."))
 +            }
 +        }
++        self.overlay_settings(ui)
++    }
++    #[cfg(any(windows, target_os = "linux"))]
++    fn overlay_settings(&mut self, ui: &mut Ui) {
++        use overlay::Content;
 +        heading(ui, tr("Overlay"));
++        #[cfg(target_os = "linux")]
++        if !overlay::supported() {
++            return para(ui, tr("This desktop cannot show the overlay."));
++        }
 +        let before = self.extra.overlay;
 +        let b = self.setting(ui, tr("Show song over other windows"));
 +        let mut mode = match (before.on, before.always) {
@@ -2614,6 +2991,9 @@ index 1a6d32c..a6d2d28 100644
 +                self.extra.overlay.always = mode == 2
 +            }
 +        }
++        #[cfg(target_os = "linux")]
++        para(ui, tr("Short shows it when the song changes and after a hotkey. Clicks go through it."));
++        #[cfg(windows)]
 +        para(
 +            ui,
 +            tr("Short shows it when the song changes and after a hotkey. Clicks go through it. It cannot appear over games in exclusive full screen; use borderless window there."),
@@ -2673,7 +3053,7 @@ index 1a6d32c..a6d2d28 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,8 +1364,10 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,8 +1396,10 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -2685,7 +3065,7 @@ index 1a6d32c..a6d2d28 100644
          (tr("Esc"), tr("Close")),
      ];
 diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
-index fcd2d86..de0b0c7 100644
+index fcd2d86..228289c 100644
 --- a/crates/rustify/src/main.rs
 +++ b/crates/rustify/src/main.rs
 @@ -6,11 +6,14 @@ mod credits;
@@ -2711,7 +3091,7 @@ index fcd2d86..de0b0c7 100644
  mod pages;
  mod playback;
  mod session;
-@@ -73,6 +77,7 @@ struct Rustify {
+@@ -73,15 +77,20 @@ struct Rustify {
      desk: Option<Desk>,
      glow: Option<ImageId>,
      login_since: Option<f64>,
@@ -2719,7 +3099,37 @@ index fcd2d86..de0b0c7 100644
      css: css::CssWatcher,
  }
  fn signed_out() -> PathBuf {
-@@ -148,6 +153,7 @@ impl Rustify {
+     user_data::data_dir().join("signed-out")
+ }
+ impl Rustify {
+-    fn sync_tray_visibility(&self) {
++    fn sync_tray_visibility(&self, background: bool) {
+         if let Some(w) = &self.window {
+-            let shown = w.is_visible() != Some(false) && w.is_minimized() != Some(true);
++            let shown = match w.is_visible() {
++                // Wayland does not say, but then nothing is drawn.
++                None => !background,
++                visible => visible != Some(false) && w.is_minimized() != Some(true),
++            };
+             tray::set_visible(shown);
+         }
+     }
+@@ -122,6 +131,7 @@ impl Rustify {
+                 w.focus_window();
+                 w.request_redraw();
+             }
++            tray::place_window(true);
+             tray::set_visible(true);
+             if let Some(d) = self.desk.as_mut() {
+                 d.v.transition = Transition::Reveal;
+@@ -142,12 +152,14 @@ impl Rustify {
+                 }
+                 w.set_visible(false);
+             }
++            tray::place_window(false);
+             tray::set_visible(false);
+         }
+     }
      fn shutdown(&mut self) {
          if let Some(d) = self.desk.as_mut() {
              d.save();
@@ -2727,7 +3137,7 @@ index fcd2d86..de0b0c7 100644
              d.connect.close();
              d.player.stop();
              if let Some(r) = &d.presence {
-@@ -330,22 +336,24 @@ impl App for Rustify {
+@@ -330,22 +342,24 @@ impl App for Rustify {
          !cfg!(windows)
      }
      fn minimized_interval(&self) -> Option<Duration> {
@@ -2736,8 +3146,9 @@ index fcd2d86..de0b0c7 100644
 +        Some(overlay.unwrap_or(Duration::from_millis(400)))
      }
 -    fn minimized_update(&mut self) {
+-        self.sync_tray_visibility();
 +    fn minimized_update(&mut self, ctx: &mut Context) {
-         self.sync_tray_visibility();
++        self.sync_tray_visibility(true);
          self.pump_tray();
          if let Some(d) = &mut self.desk {
 -            let a = d.player.snapshot();
@@ -2754,12 +3165,12 @@ index fcd2d86..de0b0c7 100644
              d.sleep_poll(None);
              d.sync_discord();
              d.sync_tray();
-+            #[cfg(windows)]
++            #[cfg(any(windows, target_os = "linux"))]
 +            d.desktop(ctx, false);
          }
      }
      fn frame_limit(&self) -> Option<Duration> {
-@@ -360,12 +368,16 @@ impl App for Rustify {
+@@ -360,12 +374,16 @@ impl App for Rustify {
      fn host_window(&mut self, w: Arc<Window>) {
          chrome::native_frame(&w, true);
          tray::init(w.clone());
@@ -2771,12 +3182,21 @@ index fcd2d86..de0b0c7 100644
      }
  
      fn setup(&mut self, ctx: &mut Context) {
-+        #[cfg(windows)]
++        #[cfg(any(windows, target_os = "linux"))]
 +        hotkeys::set_waker(ctx.waker());
          ctx.theme.dark = true;
          ctx.theme.accent = ACCENT;
          ctx.theme.focus_ring = false;
-@@ -405,7 +417,7 @@ impl App for Rustify {
+@@ -383,7 +401,7 @@ impl App for Rustify {
+     }
+     fn update(&mut self, ctx: &mut Context, _info: &FrameInfo) {
+         ctx.request_repaint_after(Duration::from_millis(400));
+-        self.sync_tray_visibility();
++        self.sync_tray_visibility(false);
+         self.pump_tray();
+         while let Ok(event) = self.rx.try_recv() {
+             match event {
+@@ -405,7 +423,7 @@ impl App for Rustify {
              }
          }
          self.css
@@ -2785,7 +3205,7 @@ index fcd2d86..de0b0c7 100644
          self.css.poll();
          css::apply_to_context(ctx, ACCENT);
          if let Some(d) = self.desk.as_mut() {
-@@ -425,6 +437,8 @@ impl App for Rustify {
+@@ -425,6 +443,8 @@ impl App for Rustify {
              }
          } else {
              background(ctx, self.glow.unwrap(), 0x8056fa);
@@ -2794,7 +3214,15 @@ index fcd2d86..de0b0c7 100644
              self.login_screen(ctx)
          }
          if let Some(w) = &self.window {
-@@ -481,6 +495,7 @@ fn run_app() -> Result<(), String> {
+@@ -456,6 +476,7 @@ impl App for Rustify {
+             && minimize
+         {
+             ctx.hide_window();
++            tray::place_window(false);
+             tray::set_visible(false);
+             return false;
+         }
+@@ -481,6 +502,7 @@ fn run_app() -> Result<(), String> {
          .build()
          .map_err(|e| e.to_string())?;
      let _enter = rt.enter();
@@ -2802,7 +3230,7 @@ index fcd2d86..de0b0c7 100644
      let app = Rustify {
          window: None,
          auth: Auth::Start(tr("Sign in to listen on this device.")),
-@@ -489,13 +504,14 @@ fn run_app() -> Result<(), String> {
+@@ -489,13 +511,14 @@ fn run_app() -> Result<(), String> {
          desk: None,
          glow: None,
          login_since: None,
@@ -2818,7 +3246,7 @@ index fcd2d86..de0b0c7 100644
              min_size: (760., 540.),
              ..Default::default()
          },
-@@ -569,5 +585,7 @@ struct Desk {
+@@ -569,5 +592,7 @@ struct Desk {
      movie: playback::Movie,
      updater: updater::Updater,
      news: Option<updater::News>,
@@ -3910,13 +4338,14 @@ index 0000000..fec8acf
 +}
 diff --git a/crates/rustify/src/overlay.rs b/crates/rustify/src/overlay.rs
 new file mode 100644
-index 0000000..7c81024
+index 0000000..2c48524
 --- /dev/null
 +++ b/crates/rustify/src/overlay.rs
-@@ -0,0 +1,857 @@
+@@ -0,0 +1,1370 @@
 +//! Small always-on-top display of the current song. It never takes focus and
-+//! lets every click through, except while it is being moved. Windows only.
-+#![cfg_attr(not(windows), allow(dead_code))]
++//! lets every click through, except while it is being moved. Windows, and
++//! Wayland desktops with the layer shell protocol, such as KDE.
++#![cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 +use super::*;
 +
 +/// How long the display stays in "Short" mode, and how long a note stays.
@@ -3942,7 +4371,8 @@ index 0000000..7c81024
 +    pub content: Content,
 +    /// Top left, top right, bottom left, bottom right.
 +    pub corner: usize,
-+    /// Center in pixels of the desktop, instead of a corner.
++    /// Center in pixels of the desktop, instead of a corner. On Wayland in
++    /// points of the display it is on.
 +    pub place: Option<(i32, i32)>,
 +    /// Steps of 25 % above or below 100 %.
 +    pub zoom: i32,
@@ -3985,8 +4415,11 @@ index 0000000..7c81024
 +
 +#[derive(Default)]
 +pub struct Overlay {
-+    #[cfg(windows)]
++    #[cfg(any(windows, target_os = "linux"))]
 +    window: Option<imp::Surface>,
++    /// Pixels per point of the main window.
++    #[cfg(target_os = "linux")]
++    scale: f32,
 +    track: String,
 +    until: Option<Instant>,
 +    note: Option<(Note, Instant)>,
@@ -4164,12 +4597,17 @@ index 0000000..7c81024
 +    [now, after]
 +}
 +
-+#[cfg(windows)]
++#[cfg(any(windows, target_os = "linux"))]
 +impl Desk {
 +    /// Runs pressed hotkeys and brings the overlay up to date. `shown` is
 +    /// false while the main window is hidden.
 +    pub fn desktop(&mut self, ctx: &mut Context, shown: bool) {
++        #[cfg(windows)]
 +        self.capture_hotkey(shown && ctx.input.focused);
++        #[cfg(target_os = "linux")]
++        {
++            self.overlay.scale = ctx.pixels_per_point / ctx.zoom
++        }
 +        self.overlay.moving &= shown && self.extra.overlay.on && self.route == Route::Settings;
 +        while let Some(action) = hotkeys::next() {
 +            self.hotkey(ctx, action)
@@ -4182,6 +4620,7 @@ index 0000000..7c81024
 +            ctx.request_repaint_after(next)
 +        }
 +    }
++    #[cfg(windows)]
 +    fn capture_hotkey(&mut self, focused: bool) {
 +        let Some(action) = self.v.capture else { return };
 +        let keep = focused && self.route == Route::Settings;
@@ -4234,11 +4673,16 @@ index 0000000..7c81024
 +    fn drag_overlay(&mut self) {
 +        let o = &mut self.overlay;
 +        let Some(w) = &mut o.window else { return };
++        #[cfg(target_os = "linux")]
++        w.receive();
 +        w.set_solid(o.moving);
 +        if !o.moving && o.grab.is_none() {
 +            return;
 +        }
++        #[cfg(windows)]
 +        let (mouse, down) = imp::mouse();
++        #[cfg(target_os = "linux")]
++        let (mouse, down) = w.mouse();
 +        let down = down && o.moving;
 +        match o.grab {
 +            None if down && !o.pressed && w.under(mouse) => {
@@ -4281,7 +4725,7 @@ index 0000000..7c81024
 +        if o.alpha == 0. && !show {
 +            o.next = None;
 +            o.stepped = None;
-+            if let Some(w) = o.window.as_ref().filter(|_| was > 0.) {
++            if let Some(w) = o.window.as_mut().filter(|_| was > 0.) {
 +                w.hide()
 +            }
 +            if !settings.on {
@@ -4302,7 +4746,7 @@ index 0000000..7c81024
 +        ));
 +        let Some(song) = song else {
 +            // Playback ended: fade out what is still there.
-+            if let Some(w) = &o.window {
++            if let Some(w) = &mut o.window {
 +                w.present(o.alpha)
 +            }
 +            return;
@@ -4315,7 +4759,11 @@ index 0000000..7c81024
 +            o.next = None;
 +            return;
 +        }
-+        let ppp = imp::scale(settings.place) * settings.scale();
++        #[cfg(windows)]
++        let screen = imp::scale(settings.place);
++        #[cfg(target_os = "linux")]
++        let screen = o.scale;
++        let ppp = screen * settings.scale();
 +        let small = settings.content == Content::Small;
 +        let url = song.art.pick(300).unwrap_or_default();
 +        let px = (COVER * ppp).round() as u32;
@@ -4380,6 +4828,37 @@ index 0000000..7c81024
 +            w.present(o.alpha)
 +        }
 +    }
++}
++
++/// Draws `s` and cuts out the rounded panel. Returns premultiplied BGRA.
++#[cfg(any(windows, target_os = "linux"))]
++fn frame(
++    canvas: &mut rust_glass::Offscreen,
++    s: &Shown,
++    cover: Option<ImageId>,
++    (w, h): (u32, u32),
++    ppp: f32,
++    start: Instant,
++) -> Vec<u8> {
++    let panel = s.theme.panel_bg.unwrap_or(Color::hex(0x121212));
++    canvas.ctx.clear_color = Color { a: 1., ..panel };
++    let time = start.elapsed().as_secs_f64();
++    let mut px = canvas
++        .frame(w, h, ppp, time, |ctx| paint(ctx, s, cover))
++        .to_vec();
++    let r = radius(s.settings.content) * ppp;
++    for (i, p) in px.chunks_exact_mut(4).enumerate() {
++        let (x, y) = ((i as u32 % w) as f32 + 0.5, (i as u32 / w) as f32 + 0.5);
++        // Distance into the corner square, 0 along the straight edges.
++        let dx = (r - x).max(x - (w as f32 - r)).max(0.);
++        let dy = (r - y).max(y - (h as f32 - r)).max(0.);
++        let a = OPACITY * (r - dx.hypot(dy) + 0.5).clamp(0., 1.);
++        for c in &mut p[..3] {
++            *c = (*c as f32 * a) as u8
++        }
++        p[3] = (a * 255.) as u8
++    }
++    px
 +}
 +
 +#[cfg(windows)]
@@ -4606,37 +5085,486 @@ index 0000000..7c81024
 +            }
 +        }
 +    }
-+
-+    /// Draws `s` and cuts out the rounded panel. Returns premultiplied BGRA.
-+    pub fn frame(
-+        canvas: &mut Offscreen,
-+        s: &Shown,
-+        cover: Option<ImageId>,
-+        (w, h): (u32, u32),
-+        ppp: f32,
-+        start: Instant,
-+    ) -> Vec<u8> {
-+        let panel = s.theme.panel_bg.unwrap_or(Color::hex(0x121212));
-+        canvas.ctx.clear_color = Color { a: 1., ..panel };
-+        let time = start.elapsed().as_secs_f64();
-+        let mut px = canvas
-+            .frame(w, h, ppp, time, |ctx| paint(ctx, s, cover))
-+            .to_vec();
-+        let r = radius(s.settings.content) * ppp;
-+        for (i, p) in px.chunks_exact_mut(4).enumerate() {
-+            let (x, y) = ((i as u32 % w) as f32 + 0.5, (i as u32 / w) as f32 + 0.5);
-+            // Distance into the corner square, 0 along the straight edges.
-+            let dx = (r - x).max(x - (w as f32 - r)).max(0.);
-+            let dy = (r - y).max(y - (h as f32 - r)).max(0.);
-+            let a = OPACITY * (r - dx.hypot(dy) + 0.5).clamp(0., 1.);
-+            for c in &mut p[..3] {
-+                *c = (*c as f32 * a) as u8
-+            }
-+            p[3] = (a * 255.) as u8
-+        }
-+        px
-+    }
 +}
++
++/// A transparent layer covers the display and holds the panel as a subsurface.
++/// Clients cannot see the pointer or place windows on Wayland, but within
++/// their own layer they can do both.
++#[cfg(target_os = "linux")]
++mod imp {
++    use super::*;
++    use rust_glass::Offscreen;
++    use std::{
++        io::Write,
++        os::{fd::AsFd, unix::fs::OpenOptionsExt},
++        sync::atomic::{AtomicBool, Ordering},
++    };
++    use wayland_client::{
++        backend::WaylandError,
++        delegate_noop,
++        globals::{registry_queue_init, GlobalListContents},
++        protocol::{
++            wl_buffer, wl_compositor::WlCompositor, wl_pointer, wl_region::WlRegion,
++            wl_registry, wl_seat, wl_shm, wl_shm_pool::WlShmPool,
++            wl_subcompositor::WlSubcompositor, wl_subsurface::WlSubsurface,
++            wl_surface::WlSurface,
++        },
++        Connection, Dispatch, EventQueue, QueueHandle, WEnum,
++    };
++    use wayland_protocols::wp::{
++        cursor_shape::v1::client::{
++            wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
++            wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
++        },
++        viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
++    };
++    use wayland_protocols_wlr::layer_shell::v1::client::{
++        zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
++        zwlr_layer_surface_v1::{self, Anchor, ZwlrLayerSurfaceV1},
++    };
++
++    /// The desktop lacks a protocol we need, or closed the connection.
++    static UNSUPPORTED: AtomicBool = AtomicBool::new(false);
++    pub fn supported() -> bool {
++        !UNSUPPORTED.load(Ordering::Relaxed)
++    }
++
++    #[derive(Default)]
++    struct Input {
++        /// Size of the display without panels, once the layer is on it.
++        area: Option<(i32, i32)>,
++        closed: bool,
++        cursors: Option<WpCursorShapeManagerV1>,
++        pointer: Option<wl_pointer::WlPointer>,
++        mouse: (i32, i32),
++        down: bool,
++    }
++    struct Globals {
++        compositor: WlCompositor,
++        subcompositor: WlSubcompositor,
++        shm: wl_shm::WlShm,
++        viewporter: WpViewporter,
++        layers: ZwlrLayerShellV1,
++    }
++    /// What is on the screen while the overlay is visible.
++    struct Mapped {
++        root: WlSurface,
++        root_view: WpViewport,
++        layer: ZwlrLayerSurfaceV1,
++        panel: WlSurface,
++        panel_view: WpViewport,
++        place: WlSubsurface,
++    }
++    impl Drop for Mapped {
++        fn drop(&mut self) {
++            self.panel_view.destroy();
++            self.place.destroy();
++            self.panel.destroy();
++            self.root_view.destroy();
++            self.layer.destroy();
++            self.root.destroy()
++        }
++    }
++    pub struct Surface {
++        conn: Connection,
++        queue: EventQueue<Input>,
++        input: Input,
++        globals: Globals,
++        mapped: Option<Mapped>,
++        canvas: Offscreen,
++        start: Instant,
++        cover: Option<ImageId>,
++        /// Premultiplied BGRA rows of the last frame, and its size.
++        pixels: Vec<u8>,
++        frame: (u32, u32),
++        /// Size and upper left corner in points of the display.
++        size: (i32, i32),
++        at: (i32, i32),
++        settings: Settings,
++        solid: bool,
++    }
++    impl Drop for Surface {
++        fn drop(&mut self) {
++            self.hide()
++        }
++    }
++
++    impl Surface {
++        pub fn new() -> Option<Self> {
++            if !supported() {
++                return None;
++            }
++            let made = Self::connect();
++            UNSUPPORTED.store(made.is_none(), Ordering::Relaxed);
++            made
++        }
++        fn connect() -> Option<Self> {
++            let conn = Connection::connect_to_env().ok()?;
++            let (list, queue) = registry_queue_init::<Input>(&conn).ok()?;
++            let qh = queue.handle();
++            let globals = Globals {
++                compositor: list.bind(&qh, 4..=4, ()).ok()?,
++                subcompositor: list.bind(&qh, 1..=1, ()).ok()?,
++                shm: list.bind(&qh, 1..=1, ()).ok()?,
++                viewporter: list.bind(&qh, 1..=1, ()).ok()?,
++                layers: list.bind(&qh, 1..=4, ()).ok()?,
++            };
++            // Without a mouse or its cursor the overlay still shows.
++            let _: Option<wl_seat::WlSeat> = list.bind(&qh, 1..=1, ()).ok();
++            Some(Self {
++                input: Input {
++                    cursors: list.bind(&qh, 1..=1, ()).ok(),
++                    ..Default::default()
++                },
++                conn,
++                queue,
++                globals,
++                mapped: None,
++                canvas: Offscreen::new(),
++                start: Instant::now(),
++                cover: None,
++                pixels: Vec::new(),
++                frame: (0, 0),
++                size: (0, 0),
++                at: (0, 0),
++                settings: Settings::default(),
++                solid: false,
++            })
++        }
++        fn fail(&mut self) {
++            if supported() {
++                eprintln!("overlay: the desktop closed the connection");
++                UNSUPPORTED.store(true, Ordering::Relaxed)
++            }
++            self.mapped = None
++        }
++        /// Handles what the desktop sent, without waiting for it.
++        pub fn receive(&mut self) {
++            let mut ok = self.queue.dispatch_pending(&mut self.input).is_ok();
++            if let Some(guard) = self.queue.prepare_read() {
++                ok &= match guard.read() {
++                    Ok(_) => true,
++                    Err(WaylandError::Io(e)) => e.kind() == std::io::ErrorKind::WouldBlock,
++                    Err(_) => false,
++                }
++            }
++            if !ok || self.queue.dispatch_pending(&mut self.input).is_err() {
++                self.fail()
++            }
++            if self.input.closed {
++                self.mapped = None
++            }
++        }
++        /// An image that the desktop reads from a file without a name.
++        fn buffer(&self, (w, h): (u32, u32), pixels: &[u8]) -> Option<wl_buffer::WlBuffer> {
++            static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++            let name = format!(
++                "rustify-overlay-{}-{}",
++                std::process::id(),
++                COUNT.fetch_add(1, Ordering::Relaxed)
++            );
++            let path = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join(name);
++            let mut file = std::fs::OpenOptions::new()
++                .read(true)
++                .write(true)
++                .create_new(true)
++                .mode(0o600)
++                .open(&path)
++                .ok()?;
++            let _ = std::fs::remove_file(&path);
++            file.write_all(pixels).ok()?;
++            let qh = self.queue.handle();
++            let pool =
++                self.globals
++                    .shm
++                    .create_pool(file.as_fd(), pixels.len() as i32, &qh, ());
++            let format = wl_shm::Format::Argb8888;
++            let buffer =
++                pool.create_buffer(0, w as i32, h as i32, w as i32 * 4, format, &qh, ());
++            pool.destroy();
++            Some(buffer)
++        }
++        /// Puts the layer on the display the desktop chooses, and waits for
++        /// its size.
++        fn map(&mut self) -> Option<()> {
++            if !supported() {
++                return None;
++            }
++            if self.mapped.is_some() {
++                return Some(());
++            }
++            (self.input.area, self.input.closed, self.input.down) = (None, false, false);
++            let g = &self.globals;
++            let qh = self.queue.handle();
++            let nothing = g.compositor.create_region(&qh, ());
++            let root = g.compositor.create_surface(&qh, ());
++            root.set_input_region(Some(&nothing));
++            let layer = g.layers.get_layer_surface(
++                &root,
++                None,
++                Layer::Overlay,
++                "rustify-overlay".into(),
++                &qh,
++                (),
++            );
++            layer.set_anchor(Anchor::all());
++            root.commit();
++            let panel = g.compositor.create_surface(&qh, ());
++            panel.set_input_region(Some(&nothing));
++            nothing.destroy();
++            self.mapped = Some(Mapped {
++                root_view: g.viewporter.get_viewport(&root, &qh, ()),
++                panel_view: g.viewporter.get_viewport(&panel, &qh, ()),
++                place: g.subcompositor.get_subsurface(&panel, &root, &qh, ()),
++                root,
++                layer,
++                panel,
++            });
++            for _ in 0..3 {
++                if self.queue.roundtrip(&mut self.input).is_err() {
++                    self.fail();
++                    return None;
++                }
++                if self.input.area.is_some() {
++                    break;
++                }
++            }
++            let clear = self.buffer((1, 1), &[0; 4]);
++            let (Some(m), Some(clear), Some(_)) = (&self.mapped, clear, self.input.area) else {
++                self.mapped = None;
++                return None;
++            };
++            m.root.attach(Some(&clear), 0, 0);
++            m.root.damage_buffer(0, 0, 1, 1);
++            Some(())
++        }
++        fn work_area(&self) -> [i32; 4] {
++            let (w, h) = self.input.area.unwrap_or_default();
++            [0, 0, w, h]
++        }
++        /// Moves the panel to its place and shows what was attached.
++        fn commit(&self) {
++            let (Some(m), Some((w, h))) = (&self.mapped, self.input.area) else {
++                return;
++            };
++            m.root_view.set_destination(w.max(1), h.max(1));
++            m.place.set_position(self.at.0, self.at.1);
++            let region = self
++                .globals
++                .compositor
++                .create_region(&self.queue.handle(), ());
++            if self.solid {
++                region.add(self.at.0, self.at.1, self.size.0, self.size.1)
++            }
++            m.root.set_input_region(Some(&region));
++            region.destroy();
++            m.root.commit();
++            let _ = self.conn.flush();
++        }
++        /// Takes the mouse instead of letting it through.
++        pub fn set_solid(&mut self, on: bool) {
++            if self.solid != on {
++                self.solid = on;
++                self.commit()
++            }
++        }
++        /// Position of the mouse and whether its main button is down.
++        pub fn mouse(&self) -> ((i32, i32), bool) {
++            (self.input.mouse, self.input.down)
++        }
++        pub fn under(&self, (x, y): (i32, i32)) -> bool {
++            let (x, y) = (x - self.at.0, y - self.at.1);
++            self.solid && x >= 0 && y >= 0 && x < self.size.0 && y < self.size.1
++        }
++        pub fn center(&self) -> (i32, i32) {
++            (self.at.0 + self.size.0 / 2, self.at.1 + self.size.1 / 2)
++        }
++        /// The center it gets when it is moved to `center`.
++        pub fn settled(&self, center: (i32, i32)) -> (i32, i32) {
++            let (x, y) = settle(center, self.size, self.work_area());
++            (x + self.size.0 / 2, y + self.size.1 / 2)
++        }
++        pub fn hide(&mut self) {
++            self.mapped = None;
++            let _ = self.conn.flush();
++        }
++        pub fn draw(&mut self, s: &Shown, cover: Option<&(u32, Vec<u8>)>, ppp: f32) {
++            let points = size(s.settings.content);
++            self.frame = (
++                (points.x * ppp).round() as u32,
++                (points.y * ppp).round() as u32,
++            );
++            if let Some(old) = self.cover.take() {
++                self.canvas.ctx.remove_image(old)
++            }
++            self.cover = cover.map(|(n, px)| self.canvas.ctx.add_image(*n, *n, px.clone()));
++            let image = self.cover;
++            self.pixels = frame(&mut self.canvas, s, image, self.frame, ppp, self.start);
++            let points = points * s.settings.scale();
++            self.size = (points.x.round() as i32, points.y.round() as i32);
++            self.settings = s.settings;
++        }
++        /// Puts the last frame on the screen, above all other windows.
++        pub fn present(&mut self, alpha: f32) {
++            if self.pixels.is_empty() || self.map().is_none() {
++                return;
++            }
++            let area = self.work_area();
++            self.at = match self.settings.place {
++                Some(center) => settle(center, self.size, area),
++                None => {
++                    let gap = (16. * self.settings.scale()) as i32;
++                    let corner = self.settings.corner;
++                    (
++                        if corner % 2 == 0 { gap } else { area[2] - gap - self.size.0 },
++                        if corner < 2 { gap } else { area[3] - gap - self.size.1 },
++                    )
++                }
++            };
++            let faded: Vec<u8> = self
++                .pixels
++                .iter()
++                .map(|&c| (c as f32 * alpha) as u8)
++                .collect();
++            let Some(buffer) = self.buffer(self.frame, &faded) else {
++                return;
++            };
++            if let Some(m) = &self.mapped {
++                m.panel_view.set_destination(self.size.0, self.size.1);
++                m.panel.attach(Some(&buffer), 0, 0);
++                m.panel
++                    .damage_buffer(0, 0, self.frame.0 as i32, self.frame.1 as i32);
++                m.panel.commit()
++            }
++            self.commit()
++        }
++    }
++
++    impl Dispatch<ZwlrLayerSurfaceV1, ()> for Input {
++        fn event(
++            state: &mut Self,
++            layer: &ZwlrLayerSurfaceV1,
++            event: zwlr_layer_surface_v1::Event,
++            _: &(),
++            _: &Connection,
++            _: &QueueHandle<Self>,
++        ) {
++            match event {
++                zwlr_layer_surface_v1::Event::Configure {
++                    serial,
++                    width,
++                    height,
++                } => {
++                    layer.ack_configure(serial);
++                    state.area = Some((width as i32, height as i32))
++                }
++                zwlr_layer_surface_v1::Event::Closed => state.closed = true,
++                _ => {}
++            }
++        }
++    }
++    impl Dispatch<wl_seat::WlSeat, ()> for Input {
++        fn event(
++            state: &mut Self,
++            seat: &wl_seat::WlSeat,
++            event: wl_seat::Event,
++            _: &(),
++            _: &Connection,
++            qh: &QueueHandle<Self>,
++        ) {
++            let wl_seat::Event::Capabilities {
++                capabilities: WEnum::Value(has),
++            } = event
++            else {
++                return;
++            };
++            if !has.contains(wl_seat::Capability::Pointer) {
++                state.pointer = None
++            } else if state.pointer.is_none() {
++                state.pointer = Some(seat.get_pointer(qh, ()))
++            }
++        }
++    }
++    impl Dispatch<wl_pointer::WlPointer, ()> for Input {
++        fn event(
++            state: &mut Self,
++            pointer: &wl_pointer::WlPointer,
++            event: wl_pointer::Event,
++            _: &(),
++            _: &Connection,
++            qh: &QueueHandle<Self>,
++        ) {
++            const LEFT: u32 = 0x110;
++            match event {
++                wl_pointer::Event::Enter {
++                    serial,
++                    surface_x,
++                    surface_y,
++                    ..
++                } => {
++                    state.mouse = (surface_x as i32, surface_y as i32);
++                    if let Some(cursors) = &state.cursors {
++                        let device = cursors.get_pointer(pointer, qh, ());
++                        device.set_shape(serial, Shape::Move);
++                        device.destroy()
++                    }
++                }
++                wl_pointer::Event::Motion {
++                    surface_x,
++                    surface_y,
++                    ..
++                } => state.mouse = (surface_x as i32, surface_y as i32),
++                wl_pointer::Event::Button {
++                    button: LEFT,
++                    state: pressed,
++                    ..
++                } => {
++                    state.down = pressed == WEnum::Value(wl_pointer::ButtonState::Pressed)
++                }
++                wl_pointer::Event::Leave { .. } => state.down = false,
++                _ => {}
++            }
++        }
++    }
++    impl Dispatch<wl_buffer::WlBuffer, ()> for Input {
++        fn event(
++            _: &mut Self,
++            buffer: &wl_buffer::WlBuffer,
++            _: wl_buffer::Event,
++            _: &(),
++            _: &Connection,
++            _: &QueueHandle<Self>,
++        ) {
++            // The only event says that the desktop is done with it.
++            buffer.destroy()
++        }
++    }
++    impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Input {
++        fn event(
++            _: &mut Self,
++            _: &wl_registry::WlRegistry,
++            _: wl_registry::Event,
++            _: &GlobalListContents,
++            _: &Connection,
++            _: &QueueHandle<Self>,
++        ) {
++        }
++    }
++    delegate_noop!(Input: WlCompositor);
++    delegate_noop!(Input: WlSubcompositor);
++    delegate_noop!(Input: WlSubsurface);
++    delegate_noop!(Input: WlRegion);
++    delegate_noop!(Input: WlShmPool);
++    delegate_noop!(Input: WpViewporter);
++    delegate_noop!(Input: WpViewport);
++    delegate_noop!(Input: ZwlrLayerShellV1);
++    delegate_noop!(Input: WpCursorShapeManagerV1);
++    delegate_noop!(Input: WpCursorShapeDeviceV1);
++    delegate_noop!(Input: ignore wl_shm::WlShm);
++    delegate_noop!(Input: ignore WlSurface);
++}
++#[cfg(target_os = "linux")]
++pub use imp::supported;
 +
 +#[cfg(test)]
 +mod tests {
@@ -4693,7 +5621,7 @@ index 0000000..7c81024
 +    }
 +
 +    /// Set RUSTIFY_OVERLAY_OUT to a folder to look at the result.
-+    #[cfg(windows)]
++    #[cfg(any(windows, target_os = "linux"))]
 +    #[test]
 +    fn frames_are_rounded_and_filled() {
 +        let mut canvas = rust_glass::Offscreen::new();
@@ -4720,7 +5648,7 @@ index 0000000..7c81024
 +            };
 +            let points = size(content) * 1.5;
 +            let (w, h) = (points.x as u32, points.y as u32);
-+            let px = imp::frame(&mut canvas, &shown, Some(art), (w, h), 1.5, Instant::now());
++            let px = frame(&mut canvas, &shown, Some(art), (w, h), 1.5, Instant::now());
 +            assert_eq!(px.len(), (w * h * 4) as usize);
 +            assert_eq!(px[3], 0, "corner is cut out");
 +            let middle = ((h / 2 * w + w / 2) * 4 + 3) as usize;
@@ -4740,7 +5668,7 @@ index 0000000..7c81024
 +    }
 +
 +    /// Puts the overlay on the real screen for a few seconds.
-+    #[cfg(windows)]
++    #[cfg(any(windows, target_os = "linux"))]
 +    #[test]
 +    #[ignore]
 +    fn on_screen() {
@@ -4756,7 +5684,10 @@ index 0000000..7c81024
 +            cover: false,
 +            lyric: ["The line being sung".into(), "The next line".into()],
 +        };
++        #[cfg(windows)]
 +        let ppp = imp::scale(None);
++        #[cfg(target_os = "linux")]
++        let ppp = 1.;
 +        w.draw(&shown, None, ppp);
 +        w.present(1.);
 +        // Clicks go through it, unless it can be moved.
@@ -4767,8 +5698,18 @@ index 0000000..7c81024
 +        assert_eq!(w.settled(center), center);
 +        w.set_solid(false);
 +        assert!(!w.under(center));
++        #[cfg(windows)]
 +        let _ = imp::mouse();
 +        std::thread::sleep(Duration::from_secs(2));
++        #[cfg(target_os = "linux")]
++        {
++            // Hidden and shown again, and nothing the desktop objects to.
++            w.hide();
++            w.present(0.5);
++            std::thread::sleep(Duration::from_millis(300));
++            w.receive();
++            assert!(supported());
++        }
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
@@ -5468,7 +6409,7 @@ index 90428e6..762bd8c 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..b29694e 100644
+index 42ec3c9..34da4b6 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -5502,7 +6443,7 @@ index 42ec3c9..b29694e 100644
                  ..Default::default()
              });
          let language_first = extra.language.is_none();
-@@ -252,9 +260,13 @@ impl Desk {
+@@ -252,9 +260,17 @@ impl Desk {
              movie: Default::default(),
              updater: Default::default(),
              news: updater::News::startup(),
@@ -5513,10 +6454,14 @@ index 42ec3c9..b29694e 100644
          d.v.connect = d.connect.snapshot();
 +        #[cfg(windows)]
 +        hotkeys::apply(&d.extra.hotkeys);
++        #[cfg(target_os = "linux")]
++        if !cfg!(test) {
++            hotkeys::listen()
++        }
          if language_first || discord_migrated || new_id || search_history_migrated {
              d.save();
          }
-@@ -438,11 +450,14 @@ impl Desk {
+@@ -438,11 +454,14 @@ impl Desk {
          // Signing out stops playback but keeps the listening position for the
          // same account, just like closing and reopening the app.
          self.save();
@@ -5531,7 +6476,7 @@ index 42ec3c9..b29694e 100644
          self.movie.clear(ctx);
          self.art.clear(ctx);
          self.extra.history.clear();
-@@ -495,6 +510,8 @@ impl Desk {
+@@ -495,6 +514,8 @@ impl Desk {
          self.v.video = 0;
          self.v.search_at = None;
          self.v.filter = 0;
@@ -5540,7 +6485,7 @@ index 42ec3c9..b29694e 100644
          self.v.query = if let Route::Search(q) = &r {
              q.clone()
          } else {
-@@ -788,6 +805,41 @@ impl Desk {
+@@ -788,6 +809,41 @@ impl Desk {
              self.player.send(PlayerCommand::SetPaused(true));
          }
      }
@@ -5582,7 +6527,7 @@ index 42ec3c9..b29694e 100644
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1320,6 +1372,63 @@ impl Desk {
+@@ -1320,6 +1376,63 @@ impl Desk {
          if self.v.loading_since.is_none() && self.loading.contains_key(&self.route) {
              self.v.loading_since = Some(ctx.time);
          }
@@ -5612,7 +6557,7 @@ index 42ec3c9..b29694e 100644
 +        }
 +        self.sync_discord();
 +        self.sync_tray();
-+        #[cfg(windows)]
++        #[cfg(any(windows, target_os = "linux"))]
 +        self.desktop(ctx, true);
 +        if ctx.time > 0.5 {
 +            self.v.snapshot_ready = true
@@ -5646,7 +6591,7 @@ index 42ec3c9..b29694e 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1445,19 @@ impl Desk {
+@@ -1336,14 +1449,19 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -5673,7 +6618,7 @@ index 42ec3c9..b29694e 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1625,7 @@ impl Desk {
+@@ -1511,6 +1629,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -5681,7 +6626,7 @@ index 42ec3c9..b29694e 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1601,6 +1716,14 @@ impl Desk {
+@@ -1601,6 +1720,14 @@ impl Desk {
                          }
                      }
                  }
@@ -5696,7 +6641,7 @@ index 42ec3c9..b29694e 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,48 +1749,6 @@ impl Desk {
+@@ -1626,50 +1753,9 @@ impl Desk {
                  }
              }
          }
@@ -5744,8 +6689,26 @@ index 42ec3c9..b29694e 100644
 -        ctx.request_repaint_after(Duration::from_millis(delay))
      }
      fn sync_canvas(&mut self, ctx: &mut Context) {
++        const CANVAS: bool = cfg!(any(windows, target_os = "linux"));
          let uri = self
-@@ -1732,6 +1813,10 @@ impl Desk {
+             .audio
+             .now_playing
+@@ -1679,12 +1765,12 @@ impl Desk {
+         if uri != self.movie.uri {
+             self.movie.clear(ctx);
+             self.movie.uri = uri.to_owned();
+-            if !cfg!(windows) || !uri.starts_with("spotify:track:") {
++            if !CANVAS || !uri.starts_with("spotify:track:") {
+                 self.movie.available = Some(false);
+             }
+         }
+         let can_canvas =
+-            cfg!(windows) && uri.starts_with("spotify:track:") && !ctx.software_renderer();
++            CANVAS && uri.starts_with("spotify:track:") && !ctx.software_renderer();
+         let panel = (self.v.pane == Pane::Details || self.v.expanded)
+             && !ctx.software_renderer()
+             && !uri.is_empty();
+@@ -1732,6 +1818,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -7118,7 +8081,7 @@ index 0000000..2049888
 +    }
 +}
 diff --git a/crates/rustify/src/tray.rs b/crates/rustify/src/tray.rs
-index 0e50790..adcb500 100644
+index 0e50790..2b65347 100644
 --- a/crates/rustify/src/tray.rs
 +++ b/crates/rustify/src/tray.rs
 @@ -31,6 +31,10 @@ pub fn exiting() -> bool {
@@ -7132,7 +8095,126 @@ index 0e50790..adcb500 100644
  #[cfg(windows)]
  pub fn request_quit(hwnd: isize) {
      imp::request_quit(hwnd)
-@@ -994,6 +998,15 @@ mod imp {
+@@ -39,8 +43,11 @@ pub fn request_quit(hwnd: isize) {
+ pub fn shutdown() {
+     imp::shutdown()
+ }
++#[cfg(target_os = "linux")]
++pub use imp::show_running;
+ 
+ /// Wayland has no way to hide a mapped window: winit's `set_visible` does nothing there.
++/// KWin can do it for us, see [`place_window`].
+ static CAN_HIDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+ 
+ /// Whether the window can leave the screen and live only in the tray.
+@@ -48,6 +55,23 @@ pub fn can_hide() -> bool {
+     CAN_HIDE.load(std::sync::atomic::Ordering::Relaxed)
+ }
+ 
++/// The window is on Wayland and KWin of Plasma 6 manages it.
++#[cfg(target_os = "linux")]
++static KWIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Takes the window off the screen and the taskbar or brings it back to the
++/// front, where winit cannot do it.
++pub fn place_window(_shown: bool) {
++    #[cfg(target_os = "linux")]
++    if KWIN.load(std::sync::atomic::Ordering::Relaxed) {
++        std::thread::spawn(move || {
++            if let Err(e) = imp::kwin_script(_shown) {
++                eprintln!("window: {e}")
++            }
++        });
++    }
++}
++
+ pub fn init(window: std::sync::Arc<rust_glass::winit::window::Window>) {
+     #[cfg(target_os = "linux")]
+     {
+@@ -55,7 +79,11 @@ pub fn init(window: std::sync::Arc<rust_glass::winit::window::Window>) {
+         let wayland = window
+             .window_handle()
+             .is_ok_and(|h| matches!(h.as_raw(), RawWindowHandle::Wayland(_)));
+-        CAN_HIDE.store(!wayland, std::sync::atomic::Ordering::Relaxed);
++        if wayland {
++            let kwin = std::env::var("KDE_SESSION_VERSION").is_ok_and(|v| v == "6");
++            KWIN.store(kwin, std::sync::atomic::Ordering::Relaxed);
++            CAN_HIDE.store(kwin, std::sync::atomic::Ordering::Relaxed);
++        }
+     }
+     imp::init(window);
+ }
+@@ -216,11 +244,69 @@ mod imp {
+         fn activate(&self, _x: i32, _y: i32) {
+             toggle_visibility();
+         }
++        /// Our own addition, for a second start of the program.
++        fn show(&self) {
++            push(Command::Show)
++        }
+         fn context_menu(&self, _x: i32, _y: i32) {}
+         fn secondary_activate(&self, _x: i32, _y: i32) {}
+         fn scroll(&self, _delta: i32, _orientation: String) {}
+     }
+ 
++    /// Asks the running program to show its window.
++    pub fn show_running() -> zbus::Result<()> {
++        zbus::blocking::Connection::session()?
++            .call_method(
++                Some(BUS_NAME),
++                ITEM_PATH,
++                Some("org.kde.StatusNotifierItem"),
++                "Show",
++                &(),
++            )
++            .map(drop)
++    }
++
++    pub fn kwin_script(shown: bool) -> zbus::Result<()> {
++        // One at a time, in the order of the clicks.
++        static LOCK: Mutex<()> = Mutex::new(());
++        let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
++        // The overlay belongs to the same process but cannot be minimized.
++        let pid = std::process::id();
++        let hidden = !shown;
++        let script = format!(
++            "for (const w of workspace.windowList()) if (w.pid === {pid} && w.minimizable) {{
++                w.skipTaskbar = w.skipPager = w.skipSwitcher = w.minimized = {hidden};
++                if ({shown}) workspace.activeWindow = w;
++            }}"
++        );
++        let name = format!("rustify-window-{pid}");
++        let dir = std::env::var("XDG_RUNTIME_DIR")
++            .map_err(|_| zbus::Error::Failure("no XDG_RUNTIME_DIR".into()))?;
++        let path = format!("{dir}/{name}.js");
++        std::fs::write(&path, script).map_err(|e| zbus::Error::Failure(e.to_string()))?;
++        let conn = zbus::blocking::Connection::session()?;
++        let scripting = |method: &str, body: &[&str]| {
++            let (path, interface) = ("/Scripting", Some("org.kde.kwin.Scripting"));
++            match body {
++                [a, b] => conn.call_method(Some("org.kde.KWin"), path, interface, method, &(a, b)),
++                _ => conn.call_method(Some("org.kde.KWin"), path, interface, method, &(body[0],)),
++            }
++        };
++        let result = scripting("loadScript", &[&path, &name]).and_then(|id| {
++            let id: i32 = id.body().deserialize()?;
++            conn.call_method(
++                Some("org.kde.KWin"),
++                format!("/Scripting/Script{id}"),
++                Some("org.kde.kwin.Script"),
++                "run",
++                &(),
++            )
++        });
++        let _ = scripting("unloadScript", &[&name]);
++        let _ = std::fs::remove_file(&path);
++        result.map(drop)
++    }
++
+     fn toggle_visibility() {
+         push(if VISIBLE.load(Ordering::Relaxed) {
+             Command::Hide
+@@ -994,6 +1080,15 @@ mod imp {
          EXITING.load(Ordering::Relaxed)
      }
  
@@ -7529,7 +8611,7 @@ index 7cdd666..b3ff67a 100644
                      }
                      ui.space(tail);
 diff --git a/crates/rustify/src/worker.rs b/crates/rustify/src/worker.rs
-index a10c7d0..445b515 100644
+index a10c7d0..bb32f02 100644
 --- a/crates/rustify/src/worker.rs
 +++ b/crates/rustify/src/worker.rs
 @@ -10,6 +10,7 @@ pub enum Event {
@@ -7554,7 +8636,7 @@ index a10c7d0..445b515 100644
          });
      }
 +    /// Loads a cover as a square of `side` pixels.
-+    #[cfg(windows)]
++    #[cfg(any(windows, target_os = "linux"))]
 +    pub fn overlay_cover(&self, url: String, side: u32) {
 +        let j = self.clone();
 +        tokio::spawn(async move {
@@ -7612,7 +8694,7 @@ index b66cfd4..01ba59d 100644
 +[IO.File]::WriteAllLines("$out/SHA256SUMS.txt", [string[]]$sums)
 +Get-Item $portable, $setup, "$out/SHA256SUMS.txt"
 diff --git a/vendor/rust-glass/src/app.rs b/vendor/rust-glass/src/app.rs
-index 2b75ace..800e163 100644
+index 2b75ace..4458474 100644
 --- a/vendor/rust-glass/src/app.rs
 +++ b/vendor/rust-glass/src/app.rs
 @@ -94,8 +94,9 @@ pub trait App {
@@ -7646,24 +8728,53 @@ index 2b75ace..800e163 100644
      app.update(ctx, info);
      ctx.end_frame();
      let mut tries = 0;
-@@ -283,6 +294,8 @@ struct Host<A: App> {
+@@ -267,6 +278,25 @@ fn frames_the_surface_does_not_pace_are_limited() {
+     assert_eq!(frame_interval(Some(fps90), false), Some(fps90));
+ }
+ 
++/// How long the desktop may hold back a requested frame before the window
++/// counts as hidden.
++const STALL: Duration = Duration::from_millis(500);
++
++/// Wayland does not tell a program that its window is minimized or covered.
++/// It only stops asking for frames, so background work would stop as well.
++fn stalled(requested: Option<Instant>, now: Instant) -> bool {
++    cfg!(target_os = "linux") && requested.is_some_and(|at| now.duration_since(at) >= STALL)
++}
++
++#[cfg(target_os = "linux")]
++#[test]
++fn a_window_without_frames_counts_as_hidden() {
++    let at = Instant::now();
++    assert!(!stalled(None, at + STALL));
++    assert!(!stalled(Some(at), at + STALL / 2));
++    assert!(stalled(Some(at), at + STALL));
++}
++
+ struct Host<A: App> {
+     app: A,
+     ctx: Context,
+@@ -283,6 +313,10 @@ struct Host<A: App> {
      /// The last frame reached the GPU surface, whose present mode paces the next.
      paced: bool,
      error: Option<String>,
 +    /// Another thread or a hotkey asked for attention.
 +    woken: bool,
++    /// Since when a requested frame has been outstanding.
++    requested: Option<Instant>,
      /// When the app asked for a frame with `request_repaint_after`.
      wake_at: Option<Instant>,
      peaks: Peaks,
-@@ -313,6 +326,7 @@ pub fn run(options: Options, app: impl App + 'static) -> Result<(), String> {
+@@ -313,6 +347,8 @@ pub fn run(options: Options, app: impl App + 'static) -> Result<(), String> {
          was_animating: false,
          paced: false,
          error: None,
 +        woken: false,
++        requested: None,
          wake_at: None,
          peaks: Peaks::default(),
          trace: Trace::open(),
-@@ -478,8 +492,11 @@ impl<A: App> Host<A> {
+@@ -478,8 +514,11 @@ impl<A: App> Host<A> {
                          live.window.set_ime_allowed(true);
                      }
                      live.window.set_ime_cursor_area(
@@ -7677,7 +8788,7 @@ index 2b75ace..800e163 100644
                      );
                  }
                  None => live.window.set_ime_allowed(false),
-@@ -569,6 +586,7 @@ impl<A: App> Host<A> {
+@@ -569,6 +608,7 @@ impl<A: App> Host<A> {
                  Cursor::Text => CursorIcon::Text,
                  Cursor::Grab => CursorIcon::Default,
                  Cursor::ResizeHorizontal => CursorIcon::EwResize,
@@ -7685,7 +8796,7 @@ index 2b75ace..800e163 100644
                  Cursor::NotAllowed => CursorIcon::NotAllowed,
              });
          }
-@@ -712,6 +730,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+@@ -712,6 +752,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
          let ev = match ev {
              HostEvent::Access(ev) => ev,
              HostEvent::Wake => {
@@ -7693,9 +8804,21 @@ index 2b75ace..800e163 100644
                  self.redraw = true;
                  return;
              }
-@@ -879,9 +898,11 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+@@ -776,6 +817,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+             }
+             WindowEvent::RedrawRequested => {
+                 self.redraw = false;
++                self.requested = None;
+                 self.frame();
+                 dirty = false;
+             }
+@@ -877,11 +919,14 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+         let now = Instant::now();
+         if let Some(dt) = self.app.minimized_interval()
              && (live.window.is_minimized() == Some(true)
-                 || live.window.is_visible() == Some(false))
+-                || live.window.is_visible() == Some(false))
++                || live.window.is_visible() == Some(false)
++                || stalled(self.requested, now))
          {
 -            if now.duration_since(self.last) >= dt {
 +            if std::mem::take(&mut self.woken) || now.duration_since(self.last) >= dt {
@@ -7707,6 +8830,20 @@ index 2b75ace..800e163 100644
              }
              self.was_animating = false;
              self.redraw = true;
+@@ -901,7 +946,12 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
+                 }
+             }
+             live.window.request_redraw();
+-            el.set_control_flow(ControlFlow::Wait);
++            let requested = *self.requested.get_or_insert(now);
++            el.set_control_flow(if cfg!(target_os = "linux") {
++                ControlFlow::WaitUntil(requested + STALL)
++            } else {
++                ControlFlow::Wait
++            });
+             return;
+         }
+         // Nothing to draw, but measurements may still be on their way.
 diff --git a/vendor/rust-glass/src/context.rs b/vendor/rust-glass/src/context.rs
 index 4d1e9d3..d879ea3 100644
 --- a/vendor/rust-glass/src/context.rs
