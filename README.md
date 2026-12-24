@@ -12,6 +12,11 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Weather in the sky: snow, rain, fog or northern lights, with a slider for the strength. At first it snows in December only.
 - Songs can fade into each other over 2 to 12 seconds. It is off at first. When the next song is not loaded yet, the change is a normal one.
 - A part of a song can repeat: press `A` for the start, `A` for the end and `A` to stop, or right-click the progress bar
+- Quiet and loud songs play equally loud. Settings → Same loudness for all songs turns it off.
+- Mark several songs with `Ctrl` + click or `Shift` + click, `Ctrl` `A` takes the whole list. A bar then adds them to a playlist, the queue or your Liked Songs. In your own playlists it also moves and removes them.
+- Stars and a short note for every song, in its right-click menu. They stay on your computer.
+- Your own picture (JPG or PNG) behind the cards, with a slider for the blur: Settings → Appearance → Background picture
+- Game mode (Windows): effects and Canvas videos rest while a game or video fills a screen. Settings → Game mode turns it off.
 - Statistics in Recents: your most played songs and artists of the last 7 days, 30 days or all time. They count from the first start of this version and stay on your computer.
 - Lyrics that fill while they are sung, with a glow on the current line
 - Flat dark cards, light grey accents and smaller corner radii
@@ -19,9 +24,9 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
 - The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar. It runs along the bar, hops to the beat and comes to your click. Both can be turned off in the settings.
 - Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
-- Resizable panels: drag the edge of the library, the side panel or the player. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
+- Resizable panels: drag the edge of the library, the side panel or the player, in steps of 5 pixels. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
 - The window opens in the size it had when you closed Rustify
-- A slim volume slider that shows the value in percent. When there is no room for it, it slides up from the speaker button.
+- A slim volume slider that shows the value in percent and snaps to even numbers and multiples of five. When there is no room for it, it slides up from the speaker button.
 - A plus button in the player adds the current song to a playlist and marks the playlists that already have it
 - A search field in every playlist for title, artist and album. A match you play continues with the whole playlist.
 - "Duplicates" next to it shows only the songs that are in the playlist more than once
@@ -37,6 +42,10 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 ![Two color themes, rain and northern lights](preview-themes.png)
 
 ![Statistics with invented songs](preview-statistics.png)
+
+![Two marked songs and the bar with actions](preview-marks.png)
+
+![A picture behind the cards and its settings](preview-picture.png)
 
 ![Enlarged player while its edge is dragged](preview-sizes.png)
 

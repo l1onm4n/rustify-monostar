@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..43d14d2 100644
+index 1278600..9054675 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..43d14d2 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.10"
++version = "0.1.8-monostar.11"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..43d14d2 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.10"
++version = "0.1.8-monostar.11"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..43d14d2 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.10"
++version = "0.1.8-monostar.11"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..43d14d2 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.10"
++version = "0.1.8-monostar.11"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..43d14d2 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.10"
++version = "0.1.8-monostar.11"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..43d14d2 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.10"
++version = "0.1.8-monostar.11"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..0bd2f6b 100644
+index e6efcda..4579f11 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..0bd2f6b 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.10"
++version = "0.1.8-monostar.11"
  edition = "2021"
  license = "MIT"
  
@@ -93,21 +93,25 @@ index 53cf141..abb51e7 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..caa0d78 100644
+index b8ca7d7..da79a79 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,11 @@
+@@ -1,10 +1,15 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.10
++# Rustify 0.1.8-monostar.11
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Songs can fade into each other, and a part of a song can repeat.
-+- Six color themes, and rain, fog or northern lights in the sky.
-+- Statistics in Recents, a movable overlay and a livelier cat.
++- The volume snaps to even percentages and multiples of five.
++- Library, side panel and player snap to multiples of 5 pixels.
++- Quiet and loud songs play equally loud. **Settings → Same loudness for all songs** turns it off.
++- Mark several songs with Ctrl + click or Shift + click, then add, queue, like, move or remove them together.
++- Stars and a short note for every song, in its menu. They stay on your computer.
++- Your own picture behind the cards, with a slider for the blur.
++- Game mode: effects and videos rest while a full-screen game runs. **Settings → Game mode** turns it off.
 +- Linux: system-wide hotkeys, the overlay, Canvas videos and closing to the tray.
  
  ## Updating from 0.1.7
@@ -230,24 +234,231 @@ ez<~oF3jY8PEI&VRoR97R0000<MNUMnLSTYbxtd7;
 literal 0
 HcmV?d00001
 
+diff --git a/crates/rustify-audio/src/eq.rs b/crates/rustify-audio/src/eq.rs
+index 702a426..4591c5f 100644
+--- a/crates/rustify-audio/src/eq.rs
++++ b/crates/rustify-audio/src/eq.rs
+@@ -636,6 +636,7 @@ impl EqRuntime {
+             || self.active_effect != EqEffect::None
+             || self.wanted_effect != self.active_effect
+             || self.limit < 1.
++            || peak > 1.
+         {
+             self.limit += (1. - self.limit) * self.release;
+             if self.limit > 0.9998 {
 diff --git a/crates/rustify-audio/src/lib.rs b/crates/rustify-audio/src/lib.rs
-index aa414c3..974cfba 100644
+index aa414c3..a36ef0c 100644
 --- a/crates/rustify-audio/src/lib.rs
 +++ b/crates/rustify-audio/src/lib.rs
-@@ -12,7 +12,7 @@ pub use eq::{EqShared, EQ_BANDS, EQ_FREQUENCIES, EQ_MAX_DB};
+@@ -3,6 +3,7 @@
+ pub mod eq;
+ pub mod flac;
+ pub mod local;
++mod loudness;
+ pub mod ogg;
+ pub mod playback;
+ mod spectrum;
+@@ -11,8 +12,9 @@ pub use spectrum::Spectrum;
+ pub use eq::{EqShared, EQ_BANDS, EQ_FREQUENCIES, EQ_MAX_DB};
  pub use flac::decode_flac;
  pub use local::{decode_file, decode_file_bytes, probe_duration_ms, StreamDecoder};
++pub use loudness::leveling;
  pub use ogg::{decode_ogg_vorbis, vorbis_info, DecodedAudio};
 -pub use playback::Player;
 +pub use playback::{Player, FADE_SECS};
  
  /// Detects Ogg/FLAC by magic and decodes into interleaved f32 PCM.
  pub fn decode_audio(data: &[u8]) -> Result<DecodedAudio, String> {
+diff --git a/crates/rustify-audio/src/local.rs b/crates/rustify-audio/src/local.rs
+index a382c81..2341476 100644
+--- a/crates/rustify-audio/src/local.rs
++++ b/crates/rustify-audio/src/local.rs
+@@ -109,6 +109,11 @@ impl StreamDecoder {
+         self.rate
+     }
+ 
++    #[cfg(test)]
++    pub(crate) fn bytes(data: Vec<u8>, ext: &str) -> Result<Self, String> {
++        Self::open(Box::new(Cursor::new(data)), ext)
++    }
++
+     fn open(source: Box<dyn MediaSource>, ext: &str) -> Result<Self, String> {
+         Self::probe(MediaSourceStream::new(source, Default::default()), ext)
+     }
+diff --git a/crates/rustify-audio/src/loudness.rs b/crates/rustify-audio/src/loudness.rs
+new file mode 100644
+index 0000000..6f774f8
+--- /dev/null
++++ b/crates/rustify-audio/src/loudness.rs
+@@ -0,0 +1,163 @@
++//! Loudness of a song after ITU-R BS.1770, estimated from parts of it.
++use crate::StreamDecoder;
++use std::f64::consts::PI;
++
++/// Loudness every song is brought to, in LUFS.
++const TARGET: f64 = -14.;
++/// Quiet songs get at most this much louder, in dB. The limiter holds peaks.
++const MAX_BOOST: f64 = 8.;
++const PARTS: u64 = 20;
++
++/// Second order filter in transposed direct form II.
++#[derive(Clone, Copy)]
++struct Biquad {
++    b: [f64; 3],
++    a: [f64; 2],
++    z: [f64; 2],
++}
++impl Biquad {
++    fn run(&mut self, x: f64) -> f64 {
++        let y = self.b[0] * x + self.z[0];
++        self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
++        self.z[1] = self.b[2] * x - self.a[1] * y;
++        y
++    }
++    /// The two K-weighting filters: more treble, less deep bass.
++    fn weighting(rate: f64) -> [Self; 2] {
++        let k = (PI * 1681.974450955533 / rate).tan();
++        let q = 0.7071752369554196;
++        let vh = 10f64.powf(3.999843853973347 / 20.);
++        let vb = vh.powf(0.4996667741545416);
++        let a0 = 1. + k / q + k * k;
++        let shelf = Self {
++            b: [
++                (vh + vb * k / q + k * k) / a0,
++                2. * (k * k - vh) / a0,
++                (vh - vb * k / q + k * k) / a0,
++            ],
++            a: [2. * (k * k - 1.) / a0, (1. - k / q + k * k) / a0],
++            z: [0.; 2],
++        };
++        let k = (PI * 38.13547087602444 / rate).tan();
++        let q = 0.5003270373238773;
++        let a0 = 1. + k / q + k * k;
++        let pass = Self {
++            b: [1., -2., 1.],
++            a: [2. * (k * k - 1.) / a0, (1. - k / q + k * k) / a0],
++            z: [0.; 2],
++        };
++        [shelf, pass]
++    }
++}
++
++/// Mean powers of the 400 ms blocks to loudness, without silence and passages
++/// much quieter than the rest.
++fn gated(blocks: &[f64]) -> Option<f64> {
++    let level = |power: f64| -0.691 + 10. * power.log10();
++    let mean = |floor: f64| {
++        let loud: Vec<f64> = blocks.iter().copied().filter(|p| level(*p) > floor).collect();
++        (!loud.is_empty()).then(|| level(loud.iter().sum::<f64>() / loud.len() as f64))
++    };
++    mean(mean(-70.)? - 10.)
++}
++
++fn measure(mut song: StreamDecoder, duration_ms: u64) -> Option<f64> {
++    let (rate, channels) = (song.rate as u64, song.channels);
++    // A mono song comes out of both speakers.
++    let share = if channels == 1 { 2. } else { 1. };
++    let block = rate * 2 / 5;
++    let settle = rate / 10;
++    // A short song is read as a whole, a long one in parts of 1.2 seconds.
++    let long = duration_ms > 30_000;
++    let part = if long { settle + 3 * block } else { rate * 60 };
++    let mut blocks = Vec::new();
++    for n in 0..if long { PARTS } else { 1 } {
++        if long {
++            let at = duration_ms * (2 * n + 1) / (2 * PARTS) * rate / 1000;
++            // The song may be shorter than its stated duration.
++            if !matches!(song.seek(at), Ok(true)) {
++                break;
++            }
++        }
++        let mut filters = vec![Biquad::weighting(rate as f64); channels];
++        let (mut done, mut power) = (0, 0.);
++        'part: loop {
++            for frame in song.samples().chunks_exact(channels) {
++                let mut sum = 0.;
++                for (x, [shelf, pass]) in frame.iter().zip(&mut filters) {
++                    sum += pass.run(shelf.run(*x as f64)).powi(2);
++                }
++                done += 1;
++                if done > settle {
++                    power += sum * share;
++                    if (done - settle) % block == 0 {
++                        blocks.push(power / block as f64);
++                        power = 0.;
++                    }
++                }
++                if done == part {
++                    break 'part;
++                }
++            }
++            if !matches!(song.advance(), Ok(true)) {
++                break;
++            }
++        }
++    }
++    gated(&blocks)
++}
++
++/// Factor that brings the song to the common loudness. Nothing for silence.
++pub fn leveling(song: StreamDecoder, duration_ms: u64) -> Option<f32> {
++    let gain = (TARGET - measure(song, duration_ms)?).clamp(-24., MAX_BOOST);
++    Some(10f64.powf(gain / 20.) as f32)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Stereo sine of 997 Hz; the level changes in the second half.
++    fn song(secs: u32, first: f64, second: f64) -> StreamDecoder {
++        let rate = 48_000u32;
++        let frames = secs * rate;
++        let mut wav = b"RIFF".to_vec();
++        wav.extend((36 + frames * 4).to_le_bytes());
++        wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
++        wav.extend(rate.to_le_bytes());
++        wav.extend((rate * 4).to_le_bytes());
++        wav.extend(b"\x04\0\x10\0data");
++        wav.extend((frames * 4).to_le_bytes());
++        for i in 0..frames {
++            let level = if i < frames / 2 { first } else { second };
++            let v = (i as f64 * 997. / rate as f64 * 2. * PI).sin() * level;
++            let v = ((v * 32767.) as i16).to_le_bytes();
++            wav.extend(v);
++            wav.extend(v);
++        }
++        StreamDecoder::bytes(wav, "wav").unwrap()
++    }
++
++    #[test]
++    fn loudness_matches_the_standard() {
++        // A full scale sine in both channels has 0 LUFS.
++        for (secs, level, want) in [(4, 1., 0.), (60, 0.1, -20.)] {
++            let got = measure(song(secs, level, level), secs as u64 * 1000).unwrap();
++            assert!((got - want).abs() < 0.1, "{got} instead of {want}");
++        }
++        // A quiet half does not count.
++        let got = measure(song(60, 0.5, 0.01), 60_000).unwrap();
++        assert!((got + 6.).abs() < 0.2, "{got}");
++        // The stated duration may be too long.
++        let got = measure(song(60, 0.1, 0.1), 90_000).unwrap();
++        assert!((got + 20.).abs() < 0.1, "{got}");
++    }
++    #[test]
++    fn loud_and_quiet_songs_meet() {
++        let level = |amp: f64| amp * leveling(song(8, amp, amp), 8000).unwrap() as f64;
++        assert!((level(0.9) - level(0.12)).abs() < 0.01);
++        // Noise floors are not blown up, silence stays untouched.
++        assert!(leveling(song(8, 0.001, 0.001), 8000).unwrap() < 2.6);
++        assert!(leveling(song(8, 0., 0.), 8000).is_none());
++    }
++}
 diff --git a/crates/rustify-audio/src/playback.rs b/crates/rustify-audio/src/playback.rs
-index 0167821..e484480 100644
+index 0167821..588258b 100644
 --- a/crates/rustify-audio/src/playback.rs
 +++ b/crates/rustify-audio/src/playback.rs
-@@ -7,7 +7,22 @@ use std::sync::{Arc, Condvar, Mutex};
+@@ -7,10 +7,27 @@ use std::sync::{Arc, Condvar, Mutex};
  use std::thread;
  use std::time::{Duration, Instant};
  
@@ -271,7 +482,12 @@ index 0167821..e484480 100644
  
  pub struct Player {
      inner: PlayerInner,
-@@ -29,6 +44,7 @@ struct FullInner {
++    /// Factor on every volume, for songs of the same loudness.
++    level: f32,
+ }
+ 
+ enum PlayerInner {
+@@ -29,6 +46,7 @@ struct FullInner {
      finished: Arc<AtomicBool>,
      volume: Arc<AtomicU32>,
      gain: Arc<AtomicU32>,
@@ -279,7 +495,7 @@ index 0167821..e484480 100644
      eq: Arc<EqShared>,
  }
  
-@@ -50,6 +66,8 @@ struct StreamShared {
+@@ -50,6 +68,8 @@ struct StreamShared {
      finished: AtomicBool,
      volume: AtomicU32,
      gain: AtomicU32,
@@ -288,7 +504,7 @@ index 0167821..e484480 100644
      eq: Arc<EqShared>,
  }
  
-@@ -194,7 +212,7 @@ impl Player {
+@@ -194,7 +214,7 @@ impl Player {
          id: Option<&str>,
          eq: Arc<EqShared>,
      ) -> Result<Self, String> {
@@ -297,7 +513,7 @@ index 0167821..e484480 100644
      }
  
      pub fn play_owned(
-@@ -204,6 +222,7 @@ impl Player {
+@@ -204,6 +224,7 @@ impl Player {
          id: Option<&str>,
          eq: Arc<EqShared>,
          initial_volume: f32,
@@ -305,7 +521,7 @@ index 0167821..e484480 100644
      ) -> Result<Self, String> {
          let device = output(id)?;
          let supported = device
-@@ -222,19 +241,21 @@ impl Player {
+@@ -222,19 +243,21 @@ impl Player {
          let finished = Arc::new(AtomicBool::new(false));
          let volume = Arc::new(AtomicU32::new(initial_volume.clamp(0., 1.5).to_bits()));
          let gain = Arc::new(AtomicU32::new(0.0f32.to_bits()));
@@ -328,7 +544,7 @@ index 0167821..e484480 100644
                      let frames = output.len() / out_channels as usize;
                      let out_ch = out_channels as usize;
                      let playing_now = plying.load(Ordering::Relaxed);
-@@ -280,7 +301,7 @@ impl Player {
+@@ -280,7 +303,7 @@ impl Player {
                          let i1 = (i0 + 1).min(src_frames.saturating_sub(1));
                          let base0 = i0 as usize * src_channels;
                          let base1 = i1 as usize * src_channels;
@@ -337,7 +553,15 @@ index 0167821..e484480 100644
                          for c in 0..out_ch {
                              let sc = c % src_channels;
                              let s0 = *source.get(base0 + sc).unwrap_or(&0.0);
-@@ -310,6 +331,7 @@ impl Player {
+@@ -299,6 +322,7 @@ impl Player {
+             .map_err(|e| format!("build output stream: {e}"))?;
+         stream.play().map_err(|e| format!("play stream: {e}"))?;
+         Ok(Self {
++            level: 1.,
+             inner: PlayerInner::Full(FullInner {
+                 _stream: stream,
+                 _device: device,
+@@ -310,6 +334,7 @@ impl Player {
                  finished,
                  volume,
                  gain,
@@ -345,7 +569,7 @@ index 0167821..e484480 100644
                  eq,
              }),
          })
-@@ -334,7 +356,7 @@ impl Player {
+@@ -334,7 +359,7 @@ impl Player {
          id: Option<&str>,
          eq: Arc<EqShared>,
      ) -> Result<Self, String> {
@@ -354,7 +578,7 @@ index 0167821..e484480 100644
      }
  
      pub fn play_decoder(
-@@ -343,6 +365,7 @@ impl Player {
+@@ -343,6 +368,7 @@ impl Player {
          id: Option<&str>,
          eq: Arc<EqShared>,
          initial_volume: f32,
@@ -362,7 +586,7 @@ index 0167821..e484480 100644
      ) -> Result<Self, String> {
          let duration_ms = if duration_ms == 0 {
              reader.duration_ms
-@@ -369,11 +392,11 @@ impl Player {
+@@ -369,11 +395,11 @@ impl Player {
              finished: AtomicBool::new(false),
              volume: AtomicU32::new(initial_volume.clamp(0., 1.5).to_bits()),
              gain: AtomicU32::new(0.0f32.to_bits()),
@@ -375,7 +599,7 @@ index 0167821..e484480 100644
          let eq_rt = shared.eq.clone();
          let mut fx = EqRuntime::new(eq_rt, out_rate as f32, out_ch);
          let stream = device
-@@ -381,6 +404,7 @@ impl Player {
+@@ -381,6 +407,7 @@ impl Player {
                  config,
                  move |output: &mut [f32], _| {
                      fx.begin_buffer();
@@ -383,7 +607,7 @@ index 0167821..e484480 100644
                      let frames = output.len() / out_ch;
                      let playing_now = sh.playing.load(Ordering::Relaxed);
                      let mut fade = f32::from_bits(sh.gain.load(Ordering::Relaxed));
-@@ -426,7 +450,7 @@ impl Player {
+@@ -426,7 +453,7 @@ impl Player {
                          } else {
                              (fade - fade_step).max(target)
                          };
@@ -392,7 +616,30 @@ index 0167821..e484480 100644
                      }
                      if !playing_now && count < wanted * out_ch {
                          fade = 0.;
-@@ -508,7 +532,31 @@ impl Player {
+@@ -441,6 +468,7 @@ impl Player {
+         let producer_shared = shared.clone();
+         thread::spawn(move || run_stream_producer(reader, producer_shared, out_rate, out_channels));
+         Ok(Self {
++            level: 1.,
+             inner: PlayerInner::Stream(StreamInner {
+                 _stream: stream,
+                 _device: device,
+@@ -451,8 +479,13 @@ impl Player {
+         })
+     }
+ 
++    pub fn set_level(&mut self, level: f32, volume: f32) {
++        self.level = level;
++        self.set_volume(volume)
++    }
++
+     pub fn set_volume(&self, value: f32) {
+-        let bits = value.clamp(0.0, 1.5).to_bits();
++        let bits = (value.clamp(0.0, 1.5) * self.level).to_bits();
+         match &self.inner {
+             PlayerInner::Full(f) => f.volume.store(bits, Ordering::Relaxed),
+             PlayerInner::Stream(s) => s.shared.volume.store(bits, Ordering::Relaxed),
+@@ -508,7 +541,31 @@ impl Player {
          }
      }
  
@@ -424,7 +671,7 @@ index 0167821..e484480 100644
          match &self.inner {
              PlayerInner::Full(f) => {
                  let now = !f.playing.load(Ordering::Relaxed);
-@@ -524,6 +572,7 @@ impl Player {
+@@ -524,6 +581,7 @@ impl Player {
      }
  
      pub fn pause(&self) {
@@ -432,7 +679,7 @@ index 0167821..e484480 100644
          match &self.inner {
              PlayerInner::Full(f) => f.playing.store(false, Ordering::Relaxed),
              PlayerInner::Stream(s) => s.shared.playing.store(false, Ordering::Relaxed),
-@@ -531,6 +580,7 @@ impl Player {
+@@ -531,6 +589,7 @@ impl Player {
      }
  
      pub fn resume(&self) {
@@ -440,7 +687,7 @@ index 0167821..e484480 100644
          match &self.inner {
              PlayerInner::Full(f) => f.playing.store(true, Ordering::Relaxed),
              PlayerInner::Stream(s) => s.shared.playing.store(true, Ordering::Relaxed),
-@@ -540,19 +590,9 @@ impl Player {
+@@ -540,19 +599,9 @@ impl Player {
      /// Fades the current output to silence without cutting the waveform, then
      /// waits up to `wait` for the audio callback to reach zero gain.
      pub fn fade_out(&self, wait: Duration) {
@@ -462,7 +709,7 @@ index 0167821..e484480 100644
              thread::sleep(Duration::from_millis(2));
          }
      }
-@@ -592,3 +632,15 @@ impl Player {
+@@ -592,3 +641,15 @@ impl Player {
          }
      }
  }
@@ -545,7 +792,7 @@ index 52cdeda..448d1eb 100644
      fn list_changes_json_shape() {
          let body = list_changes(vec![json!({
 diff --git a/crates/rustify-player/src/lib.rs b/crates/rustify-player/src/lib.rs
-index 5494605..2e8a8e3 100644
+index 5494605..51c8561 100644
 --- a/crates/rustify-player/src/lib.rs
 +++ b/crates/rustify-player/src/lib.rs
 @@ -2,7 +2,7 @@
@@ -574,40 +821,47 @@ index 5494605..2e8a8e3 100644
              upcoming: Arc::new(Vec::new()),
          }
      }
-@@ -167,6 +170,10 @@ pub enum PlayerCommand {
+@@ -167,6 +170,12 @@ pub enum PlayerCommand {
      CycleRepeat,
      SetRepeat(RepeatMode),
      SetAutoAdvance(bool),
 +    /// Milliseconds during which two songs fade into each other; 0 is off.
 +    SetCrossfade(u64),
++    /// Plays quiet and loud songs at the same loudness.
++    SetLeveling(bool),
 +    /// Repeats this part of the current song until it changes.
 +    SetLoop(Option<(u64, u64)>),
      SetBlockedArtists(Vec<String>),
      SetOutput(Option<String>),
      ClearQueue,
-@@ -926,6 +933,11 @@ struct Engine {
+@@ -926,6 +935,14 @@ struct Engine {
      queue: QueueModel,
      state: PlayerState,
      player: Option<AudioOutput>,
 +    /// The previous song during a crossfade.
 +    fading: Option<AudioOutput>,
 +    crossfade_ms: u64,
++    leveling: bool,
++    /// Volume factors of measured songs.
++    levels: HashMap<String, f32>,
 +    /// How long the pending track fades in.
 +    fade_in_ms: u64,
      pending: Option<Track>,
      pending_seek: Option<u64>,
      transfer_sync: Option<(Instant, u64, String)>,
-@@ -998,6 +1010,9 @@ impl Engine {
+@@ -998,6 +1015,11 @@ impl Engine {
              queue: QueueModel::new(),
              state,
              player: None,
 +            fading: None,
 +            crossfade_ms: 0,
++            leveling: false,
++            levels: HashMap::new(),
 +            fade_in_ms: 0,
              pending: None,
              pending_seek: None,
              transfer_sync: None,
-@@ -1302,17 +1317,70 @@ impl Engine {
+@@ -1302,17 +1324,90 @@ impl Engine {
      }
  
      fn fade_player(&mut self) {
@@ -665,9 +919,29 @@ index 5494605..2e8a8e3 100644
 +        true
 +    }
 +    fn is_downloaded(&self, uri: &str) -> bool {
++        rustify_core::local_files::is_local_uri(uri) || self.open_cached(uri).is_some()
++    }
++    fn open_cached(&self, uri: &str) -> Option<(u32, std::fs::File)> {
 +        let known = relinked_uris().lock().ok().and_then(|m| m.get(uri).cloned());
-+        rustify_core::local_files::is_local_uri(uri)
-+            || self.cache.open(known.as_deref().unwrap_or(uri)).is_some()
++        self.cache.open(known.as_deref().unwrap_or(uri))
++    }
++    /// Volume factor of a song. 1 when it cannot be measured.
++    fn level(&mut self, uri: &str, duration_ms: u64) -> f32 {
++        if !self.leveling {
++            return 1.;
++        }
++        if let Some(level) = self.levels.get(uri) {
++            return *level;
++        }
++        let song = if rustify_core::local_files::is_local_uri(uri) {
++            rustify_core::local_files::path_for_uri(uri).map(|path| StreamDecoder::file(&path))
++        } else {
++            self.open_cached(uri).map(|(_, file)| StreamDecoder::cached(file))
++        };
++        let Some(Ok(song)) = song else { return 1. };
++        let level = rustify_audio::leveling(song, duration_ms).unwrap_or(1.);
++        self.levels.insert(uri.into(), level);
++        level
 +    }
 +
      fn fail(&mut self, message: String) {
@@ -680,7 +954,7 @@ index 5494605..2e8a8e3 100644
          self.player = None;
          self.publish();
      }
-@@ -1335,7 +1403,10 @@ impl Engine {
+@@ -1335,7 +1430,10 @@ impl Engine {
          // Load/decrypt/decode with command draining between blocking stages.
          let mut auto = self.pending_auto;
          self.pending_auto = false;
@@ -691,7 +965,7 @@ index 5494605..2e8a8e3 100644
              track = self.begin_track(track);
              if let Some(clip) = &track.narration {
                  match clip.decode() {
-@@ -1372,7 +1443,7 @@ impl Engine {
+@@ -1372,7 +1470,7 @@ impl Engine {
                      return;
                  }
                  match decoded {
@@ -700,7 +974,7 @@ index 5494605..2e8a8e3 100644
                      Err(e) => self.fail(format!("Decode error: {e}")),
                  }
                  return;
-@@ -1421,7 +1492,7 @@ impl Engine {
+@@ -1421,7 +1519,7 @@ impl Engine {
                  }
              };
              match decoded {
@@ -709,7 +983,7 @@ index 5494605..2e8a8e3 100644
                  Err(e) => self.fail(format!("Decode error: {e}")),
              }
              return;
-@@ -1446,10 +1517,11 @@ impl Engine {
+@@ -1446,11 +1544,17 @@ impl Engine {
          }
      }
  
@@ -717,13 +991,20 @@ index 5494605..2e8a8e3 100644
 +    fn play_stream(&mut self, track: Track, format: u32, audio: StreamDecoder, fade_in_ms: u64) {
 +        let fade_secs = (fade_in_ms as f32 / 1000.).max(FADE_SECS);
          let sample_rate = audio.sample_rate();
++        let level = self.level(&track.uri, track.duration_ms);
++        let volume = self.state.volume;
          let output = AudioOutput::play_decoder(
 -            audio, track.duration_ms, self.output.as_deref(), self.eq.clone(), self.state.volume,
-+            audio, track.duration_ms, self.output.as_deref(), self.eq.clone(), self.state.volume, fade_secs,
-         );
+-        );
++            audio, track.duration_ms, self.output.as_deref(), self.eq.clone(), volume * level, fade_secs,
++        ).map(|mut output| {
++            output.set_level(level, volume);
++            output
++        });
          self.start_output(output, track.duration_ms, format, sample_rate);
      }
-@@ -1494,6 +1566,9 @@ impl Engine {
+ 
+@@ -1494,6 +1598,9 @@ impl Engine {
      fn begin_track(&mut self, track: Track) -> Track {
          self.dj_levels.clear();
          self.state.dj_level = 0.;
@@ -733,7 +1014,7 @@ index 5494605..2e8a8e3 100644
          self.state.now_playing = Some(track.clone());
          self.state.audio_loading = true;
          self.state.playing = false;
-@@ -1606,6 +1681,7 @@ impl Engine {
+@@ -1606,6 +1713,7 @@ impl Engine {
              }
          }
          if interrupted {
@@ -741,11 +1022,21 @@ index 5494605..2e8a8e3 100644
              self.publish();
          }
          interrupted
-@@ -1640,6 +1716,11 @@ impl Engine {
+@@ -1640,6 +1748,21 @@ impl Engine {
              PlayerCommand::ToggleShuffle | PlayerCommand::SetShuffle(_)
              | PlayerCommand::SetRepeat(_) | PlayerCommand::CycleRepeat | PlayerCommand::SetAutoAdvance(_)
                  if self.queue.before_dj.is_some() => {}
 +            PlayerCommand::SetCrossfade(ms) => self.crossfade_ms = ms,
++            PlayerCommand::SetLeveling(on) => {
++                self.leveling = on;
++                let song = self.state.now_playing.as_ref().filter(|t| t.narration.is_none());
++                if let Some((uri, ms)) = song.map(|t| (t.uri.clone(), t.duration_ms)) {
++                    let (level, volume) = (self.level(&uri, ms), self.state.volume);
++                    if let Some(player) = self.player.as_mut() {
++                        player.set_level(level, volume)
++                    }
++                }
++            }
 +            PlayerCommand::SetLoop(part) => {
 +                self.state.loop_ms = part.filter(|(from, to)| *to >= from + 1000);
 +                self.publish();
@@ -753,7 +1044,7 @@ index 5494605..2e8a8e3 100644
              PlayerCommand::SetBlockedArtists(artists) => {
                  self.queue.set_blocked_artists(artists);
                  self.sync_queue_state();
-@@ -1837,7 +1918,7 @@ impl Engine {
+@@ -1837,7 +1960,7 @@ impl Engine {
      fn play_audio(&mut self, track: Track, format: u32, audio: DecodedAudio) {
          // DJ narration is already mastered speech; keep it out of music EQ/effects.
          let output = AudioOutput::play_owned(audio.samples, audio.sample_rate, audio.channels,
@@ -762,7 +1053,7 @@ index 5494605..2e8a8e3 100644
          self.start_output(output, track.duration_ms, format, audio.sample_rate);
      }
  
-@@ -1858,6 +1939,7 @@ impl Engine {
+@@ -1858,6 +1981,7 @@ impl Engine {
                      PlayerCommand::SetPaused(paused) => {
                          if let Some(player) = self.player.as_ref() {
                              if paused { player.pause(); } else { player.resume(); }
@@ -770,7 +1061,7 @@ index 5494605..2e8a8e3 100644
                              self.state.paused = paused;
                              self.state.playing = !paused;
                              self.publish();
-@@ -1870,6 +1952,7 @@ impl Engine {
+@@ -1870,6 +1994,7 @@ impl Engine {
                              None
                          };
                          if let Some(running) = toggled {
@@ -778,7 +1069,7 @@ index 5494605..2e8a8e3 100644
                              self.state.paused = !running;
                              self.state.playing = running;
                              self.publish();
-@@ -1877,7 +1960,7 @@ impl Engine {
+@@ -1877,7 +2002,7 @@ impl Engine {
                      }
                      PlayerCommand::SetVolume(v) => {
                          self.state.volume = v.clamp(0.0, 1.5);
@@ -787,7 +1078,7 @@ index 5494605..2e8a8e3 100644
                              player.set_volume(self.state.volume);
                          }
                          self.publish();
-@@ -1888,6 +1971,8 @@ impl Engine {
+@@ -1888,6 +2013,8 @@ impl Engine {
                              let _ = player.seek_ms(target);
                          }
                          self.state.position_ms = target;
@@ -796,7 +1087,7 @@ index 5494605..2e8a8e3 100644
                          self.publish();
                      }
                      PlayerCommand::Stop => {
-@@ -1963,6 +2048,23 @@ impl Engine {
+@@ -1963,6 +2090,23 @@ impl Engine {
              };
              let pos = player.position_ms();
              let finished = player.is_finished();
@@ -821,7 +1112,7 @@ index 5494605..2e8a8e3 100644
                  if let Some(error) = player.stream_error() {
                      self.fail(format!("Decode error: {error}"));
 diff --git a/crates/rustify/Cargo.toml b/crates/rustify/Cargo.toml
-index 58dc4e4..82e32f5 100644
+index 58dc4e4..2fa2da0 100644
 --- a/crates/rustify/Cargo.toml
 +++ b/crates/rustify/Cargo.toml
 @@ -28,11 +28,14 @@ base64 = "0.22"
@@ -829,7 +1120,7 @@ index 58dc4e4..82e32f5 100644
  
  [target.'cfg(windows)'.dependencies]
 -windows = { version = "0.62.2", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_System_WinRT", "Win32_Storage_FileSystem", "Media", "Foundation", "Win32_Security", "Win32_System_Threading"] }
-+windows = { version = "0.62.2", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Gdi", "Win32_System_WinRT", "Win32_Storage_FileSystem", "Media", "Foundation", "Win32_Security", "Win32_System_Threading"] }
++windows = { version = "0.62.2", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Gdi", "Win32_System_WinRT", "Win32_Storage_FileSystem", "Media", "Foundation", "Win32_Security", "Win32_System_Threading"] }
  windows-registry = "0.101"
  
  [target.'cfg(target_os = "linux")'.dependencies]
@@ -841,7 +1132,7 @@ index 58dc4e4..82e32f5 100644
  [target.'cfg(target_os = "macos")'.dependencies]
  objc2 = "0.6"
 diff --git a/crates/rustify/src/artist_modal.rs b/crates/rustify/src/artist_modal.rs
-index f31f276..0a4e80e 100644
+index f31f276..e5340b7 100644
 --- a/crates/rustify/src/artist_modal.rs
 +++ b/crates/rustify/src/artist_modal.rs
 @@ -134,10 +134,10 @@ impl Desk {
@@ -875,11 +1166,211 @@ index f31f276..0a4e80e 100644
                      );
                  }
                  if r.clicked() {
+@@ -321,7 +321,7 @@ impl Desk {
+         let w = (screen.width() - 96.).clamp(540., 880.);
+         let h = (screen.height() - 76.).clamp(480., 760.);
+         let area = Rect::from_center_size(screen.center(), vec2(w, h));
+-        let reduce = self.extra.reduce;
++        let reduce = self.calm();
+         let now = ctx.time;
+         let closing = m.closing_at.is_some();
+         let t = if reduce {
 diff --git a/crates/rustify/src/changes.rs b/crates/rustify/src/changes.rs
-index 3fc84e5..198362c 100644
+index 3fc84e5..d697add 100644
 --- a/crates/rustify/src/changes.rs
 +++ b/crates/rustify/src/changes.rs
-@@ -295,6 +295,7 @@ impl Desk {
+@@ -3,7 +3,7 @@ use super::*;
+ use actions::{PlaylistPosition as Position, RootlistPosition as Root};
+ #[derive(Clone)]
+ pub enum Change {
+-    Like(Track, bool),
++    Like(Vec<Track>, bool),
+     Save(LibraryItem, bool),
+     Follow(String, bool),
+     Pin(String, bool),
+@@ -11,12 +11,18 @@ pub enum Change {
+     Edit(String, String, String),
+     Public(String, bool),
+     Delete(String),
+-    Add(String, Track),
+-    Remove(String, String),
+-    Move(String, String, Position),
++    Add(String, Vec<Track>),
++    /// A playlist and the ids of its rows.
++    Remove(String, Vec<String>),
++    Move(String, Vec<String>, Position),
+     Place(String, Root),
+ }
+ use Change::*;
++/// Songs in one request.
++const BATCH: usize = 100;
++fn uris(tracks: &[Track]) -> Vec<String> {
++    tracks.iter().map(|t| t.uri.clone()).collect()
++}
+ pub struct Undo {
+     pages: Pages,
+     keys: Vec<Route>,
+@@ -45,6 +51,7 @@ impl Change {
+             Delete(_) => tr("Removed from library"),
+             Add(..) => tr("Added to playlist"),
+             Remove(..) => tr("Removed from playlist"),
++            Move(_, ids, _) if ids.len() > 1 => tr("Songs moved"),
+             Move(..) => tr("Track moved"),
+             Place(..) => tr("Playlist moved"),
+         }
+@@ -53,8 +60,15 @@ impl Change {
+         let a = &j.api;
+         let user = &j.user;
+         match self {
+-            Like(t, true) => actions::like_tracks(a, &[t.uri]).await?,
+-            Like(t, false) => actions::unlike_tracks(a, &[t.uri]).await?,
++            Like(t, on) => {
++                for part in uris(&t).chunks(BATCH) {
++                    if on {
++                        actions::like_tracks(a, part).await?
++                    } else {
++                        actions::unlike_tracks(a, part).await?
++                    }
++                }
++            }
+             Save(i, on) => match (i.kind, on) {
+                 (LibraryKind::Playlist, true) => {
+                     actions::add_to_rootlist(a, user, &[i.uri], Root::Top).await?
+@@ -95,9 +109,26 @@ impl Change {
+             Public(u, on) => actions::set_playlist_public(a, user, &u, on).await?,
+             Delete(u) if u.contains(":folder:") => actions::delete_folder(a, user, &u).await?,
+             Delete(u) => actions::delete_playlist(a, user, &u).await?,
+-            Add(u, t) => actions::add_to_playlist(a, &u, &[t.uri], Position::Bottom, None).await?,
+-            Remove(u, id) => actions::remove_from_playlist(a, &u, &[id]).await?,
+-            Move(u, id, pos) => actions::move_playlist_items(a, &u, &[id], pos).await?,
++            Add(u, t) => {
++                for part in uris(&t).chunks(BATCH) {
++                    actions::add_to_playlist(a, &u, part, Position::Bottom, None).await?
++                }
++            }
++            Remove(u, ids) => {
++                for part in ids.chunks(BATCH) {
++                    actions::remove_from_playlist(a, &u, part).await?
++                }
++            }
++            Move(u, ids, pos) => {
++                let mut parts: Vec<_> = ids.chunks(BATCH).collect();
++                // Each part goes in front of the one before it.
++                if matches!(pos, Position::Top | Position::AfterUid(_)) {
++                    parts.reverse()
++                }
++                for part in parts {
++                    actions::move_playlist_items(a, &u, part, pos.clone()).await?
++                }
++            }
+             Place(u, pos) => actions::move_in_rootlist(a, user, &[u], pos).await?,
+         }
+         Ok(None)
+@@ -167,14 +198,16 @@ impl Change {
+             Page::List(l) => {
+                 match self {
+                     Like(t, true) => {
+-                        l.tracks.insert(0, t.clone());
+-                        l.uids.insert(0, String::new())
++                        l.tracks.splice(0..0, t.iter().cloned());
++                        l.uids.splice(0..0, t.iter().map(|_| String::new()));
+                     }
+                     Like(t, false) => {
+-                        if let Some(i) = l.tracks.iter().position(|x| x.uri == t.uri) {
+-                            l.tracks.remove(i);
+-                            if i < l.uids.len() {
+-                                l.uids.remove(i);
++                        for t in t {
++                            if let Some(i) = l.tracks.iter().position(|x| x.uri == t.uri) {
++                                l.tracks.remove(i);
++                                if i < l.uids.len() {
++                                    l.uids.remove(i);
++                                }
+                             }
+                         }
+                     }
+@@ -183,30 +216,28 @@ impl Change {
+                         l.description = d.clone()
+                     }
+                     Add(_, t) => {
+-                        l.tracks.push(t.clone());
+-                        l.uids.push(String::new())
++                        l.tracks.extend(t.iter().cloned());
++                        l.uids.extend(t.iter().map(|_| String::new()))
+                     }
+-                    Remove(_, id) | Move(_, id, _)
+-                        if !id.is_empty() && l.uids.len() == l.tracks.len() =>
+-                    {
+-                        if let Some(i) = l.uids.iter().position(|x| x == id) {
+-                            let t = l.tracks.remove(i);
+-                            let uid = l.uids.remove(i);
+-                            if let Move(_, _, pos) = self {
+-                                let dest = match pos {
+-                                    Position::Top => 0,
+-                                    Position::Bottom => l.uids.len(),
+-                                    Position::BeforeUid(k) => {
+-                                        l.uids.iter().position(|x| x == k).unwrap_or(i)
+-                                    }
+-                                    Position::AfterUid(k) => {
+-                                        l.uids.iter().position(|x| x == k).map_or(i, |j| j + 1)
+-                                    }
+-                                };
+-                                l.tracks.insert(dest, t);
+-                                l.uids.insert(dest, uid)
+-                            }
++                    Remove(_, ids) | Move(_, ids, _) if l.uids.len() == l.tracks.len() => {
++                        let ids: HashSet<_> = ids.iter().filter(|id| !id.is_empty()).collect();
++                        let first = l.uids.iter().position(|x| ids.contains(x)).unwrap_or(0);
++                        let rows = std::mem::take(&mut l.uids)
++                            .into_iter()
++                            .zip(std::mem::take(&mut l.tracks));
++                        let (taken, mut rows): (Vec<_>, Vec<_>) =
++                            rows.partition(|(uid, _)| ids.contains(uid));
++                        if let Move(_, _, pos) = self {
++                            let at = |k: &String| rows.iter().position(|(uid, _)| uid == k);
++                            let dest = match pos {
++                                Position::Top => 0,
++                                Position::Bottom => rows.len(),
++                                Position::BeforeUid(k) => at(k).unwrap_or(first),
++                                Position::AfterUid(k) => at(k).map_or(first, |j| j + 1),
++                            };
++                            rows.splice(dest..dest, taken);
+                         }
++                        (l.uids, l.tracks) = rows.into_iter().unzip();
+                     }
+                     _ => (),
+                 }
+@@ -241,10 +272,12 @@ impl Desk {
+             }
+         }
+         if let Like(t, val) = &c {
+-            if *val {
+-                self.likes.insert(t.uri.clone());
+-            } else {
+-                self.likes.remove(&t.uri);
++            for t in t {
++                if *val {
++                    self.likes.insert(t.uri.clone());
++                } else {
++                    self.likes.remove(&t.uri);
++                }
+             }
+         }
+         self.v.revision += 1;
+@@ -283,10 +316,10 @@ impl Desk {
+         let Some(undo) = self.pending.take() else {
+             return;
+         };
+-        let mut add_after: Option<(String, Track)> = None;
++        let mut add_after: Option<(String, Vec<Track>)> = None;
+         match res {
+             Err(msg) => {
+-                self.v.create_add_track = None;
++                self.v.create_add_tracks.clear();
+                 if let Some((u, value)) = undo.membership {
+                     self.v.membership.insert(u, value);
+                 }
+@@ -295,6 +328,7 @@ impl Desk {
                  {
                      self.likes = l.tracks.iter().map(|t| t.uri.clone()).collect()
                  }
@@ -887,6 +1378,77 @@ index 3fc84e5..198362c 100644
                  ctx.toast(Some(Icon::Warning), msg)
              }
              Ok(new) => {
+@@ -307,10 +341,10 @@ impl Desk {
+                     }
+                 }
+                 if let Some(u) = new {
+-                    if let Some(track) = self.v.create_add_track.take() {
+-                        add_after = Some((u, track));
+-                    } else {
++                    if self.v.create_add_tracks.is_empty() {
+                         self.go(Route::item(&u))
++                    } else {
++                        add_after = Some((u, std::mem::take(&mut self.v.create_add_tracks)));
+                     }
+                 }
+             }
+@@ -320,8 +354,8 @@ impl Desk {
+                 self.reload(k)
+             }
+         }
+-        if let Some((u, track)) = add_after {
+-            self.change(ctx, Change::Add(u, track));
++        if let Some((u, tracks)) = add_after {
++            self.change(ctx, Change::Add(u, tracks));
+         }
+     }
+     pub fn like(&mut self, ctx: &mut Context, t: &Track) {
+@@ -344,7 +378,7 @@ impl Desk {
+                 ctx.toast(Some(Icon::Clock), tr("Refreshing Liked Songs"));
+                 return;
+             }
+-            self.change(ctx, Like(t.clone(), !self.saved(&t.uri)))
++            self.change(ctx, Like(vec![t.clone()], !self.saved(&t.uri)))
+         }
+     }
+ }
+@@ -362,10 +396,34 @@ mod tests {
+             uids: vec!["a".into(), "b".into(), "c".into()],
+             ..Default::default()
+         });
+-        Move("p".into(), "a".into(), Position::AfterUid("b".into())).preview(&mut p, false);
+-        Remove("p".into(), "c".into()).preview(&mut p, false);
++        Move("p".into(), vec!["a".into()], Position::AfterUid("b".into())).preview(&mut p, false);
++        Remove("p".into(), vec!["c".into()]).preview(&mut p, false);
+         let Page::List(l) = p else { panic!() };
+         assert_eq!(l.uids, ["b", "a"]);
+         assert_eq!(l.total_tracks, 2);
+     }
++    #[test]
++    fn many_songs_move_and_go_together() {
++        let ids = |s: &str| s.chars().map(String::from).collect::<Vec<_>>();
++        let song = |uri: String| Track { uri, ..Default::default() };
++        let after = |c: Change| {
++            let mut p = Page::List(PlaylistPage {
++                tracks: ids("abcdef").into_iter().map(song).collect(),
++                uids: ids("abcdef"),
++                ..Default::default()
++            });
++            c.preview(&mut p, false);
++            let Page::List(l) = p else { panic!() };
++            assert_eq!(l.uids, uris(&l.tracks), "rows and songs belong together");
++            l.uids.concat()
++        };
++        let mv = |s: &str, pos| after(Move("p".into(), ids(s), pos));
++        assert_eq!(mv("bde", Position::Top), "bdeacf");
++        assert_eq!(mv("bd", Position::Bottom), "acefbd");
++        assert_eq!(mv("af", Position::BeforeUid("d".into())), "bcafde");
++        assert_eq!(mv("ab", Position::AfterUid("e".into())), "cdeabf");
++        assert_eq!(after(Remove("p".into(), ids("ace"))), "bdf");
++        let songs: Vec<Track> = ids("db").into_iter().map(song).collect();
++        assert_eq!(after(Like(songs, false)), "acef");
++    }
+ }
 diff --git a/crates/rustify/src/chrome.rs b/crates/rustify/src/chrome.rs
 index e9d15a7..2a289a2 100644
 --- a/crates/rustify/src/chrome.rs
@@ -924,9 +1486,18 @@ index e9d15a7..2a289a2 100644
          return;
      }
 diff --git a/crates/rustify/src/credits.rs b/crates/rustify/src/credits.rs
-index 37d4f8c..64245a1 100644
+index 37d4f8c..f0eb844 100644
 --- a/crates/rustify/src/credits.rs
 +++ b/crates/rustify/src/credits.rs
+@@ -27,7 +27,7 @@ impl Desk {
+         let Some(mut m) = self.v.credits.take() else {
+             return;
+         };
+-        let reduce = self.extra.reduce;
++        let reduce = self.calm();
+         let now = ctx.time;
+         let closing = m.closing.is_some();
+         let t = if reduce {
 @@ -173,7 +173,7 @@ impl Desk {
                          for (gi, group) in data.groups.iter().enumerate() {
                              ui.space(if gi == 0 { 4. } else { 10. });
@@ -1189,9 +1760,18 @@ index 5119b4d..22c8e26 100644
      fn parses_hex_rgb_hsl_and_named_colors() {
          assert_eq!(parse_color("#ff0000"), Some(Color::rgb(1.0, 0.0, 0.0)));
 diff --git a/crates/rustify/src/dj.rs b/crates/rustify/src/dj.rs
-index f675f29..a9818a9 100644
+index f675f29..1f4c217 100644
 --- a/crates/rustify/src/dj.rs
 +++ b/crates/rustify/src/dj.rs
+@@ -480,7 +480,7 @@ impl Desk {
+             return;
+         }
+         let id = Id::new("dj-chat");
+-        let t = if self.extra.reduce {
++        let t = if self.calm() {
+             self.dj.open as u8 as f32
+         } else {
+             let tuning = if self.dj.open {
 @@ -494,9 +494,10 @@ impl Desk {
          let home = self.dj.anchor;
          let layer = ctx.layer(id, Order::Popover);
@@ -1205,8 +1785,29 @@ index f675f29..a9818a9 100644
          let spread = smoothstep(0.14, 1., t);
          let seed = home.width() * 0.5;
          let size = Vec2::splat(seed).lerp(vec2(w, h), spread);
+@@ -547,17 +548,17 @@ impl Desk {
+         let live = speaking && self.audio.is_playing();
+         let level = ui.ctx.animate(
+             id.with("voice"),
+-            if speaking && !self.extra.reduce {
++            if speaking && !self.calm() {
+                 self.audio.dj_level
+             } else {
+                 0.
+             },
+             Tuning::new(0.095, 1.),
+         );
+-        if !self.extra.reduce && (live || self.dj.waiting()) {
++        if !self.calm() && (live || self.dj.waiting()) {
+             ui.ctx.request_repaint_after(Duration::from_millis(32));
+         }
+-        let motion = if self.extra.reduce {
++        let motion = if self.calm() {
+             0.
+         } else if self.dj.waiting() {
+             ui.ctx.time as f32
 diff --git a/crates/rustify/src/equalizer.rs b/crates/rustify/src/equalizer.rs
-index 27c2984..231f88a 100644
+index 27c2984..8545a17 100644
 --- a/crates/rustify/src/equalizer.rs
 +++ b/crates/rustify/src/equalizer.rs
 @@ -574,7 +574,7 @@ impl Desk {
@@ -1245,6 +1846,15 @@ index 27c2984..231f88a 100644
                  self.connect.refresh();
                  self.v.pane = Pane::Connect;
              }
+@@ -843,7 +843,7 @@ impl Desk {
+             && self.audio.is_playing()
+             && graph.intersects(&ui.clip);
+         if live {
+-            let period = if self.extra.eco || self.extra.reduce {
++            let period = if self.saving() || self.calm() {
+                 0.085
+             } else {
+                 0.033
 @@ -888,7 +888,7 @@ impl Desk {
                      b,
                      Corner::Capsule,
@@ -1254,6 +1864,93 @@ index 27c2984..231f88a 100644
                      vec2(0., 1.),
                  );
              }
+diff --git a/crates/rustify/src/game.rs b/crates/rustify/src/game.rs
+new file mode 100644
+index 0000000..059fdd2
+--- /dev/null
++++ b/crates/rustify/src/game.rs
+@@ -0,0 +1,81 @@
++//! Notices a full-screen game, or another program that fills a screen.
++use windows::Win32::{
++    Foundation::{HWND, RECT},
++    Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST},
++    UI::WindowsAndMessaging::*,
++};
++
++/// Follows the window that filled a screen when it was last in front. It counts
++/// until it closes, shrinks or is minimized, also while the user is in Rustify.
++#[derive(Default)]
++pub struct Watch(HWND);
++impl Watch {
++    pub fn running(&mut self) -> bool {
++        let front = unsafe { GetForegroundWindow() };
++        if front != self.0 && foreign(front) && fills_screen(front) {
++            self.0 = front
++        }
++        if !fills_screen(self.0) {
++            self.0 = HWND::default()
++        }
++        !self.0.is_invalid()
++    }
++}
++/// Not a window of Rustify, the desktop or the task switcher.
++fn foreign(window: HWND) -> bool {
++    let mut process = 0;
++    let mut name = [0; 64];
++    let len = unsafe {
++        GetWindowThreadProcessId(window, Some(&mut process));
++        GetClassNameW(window, &mut name)
++    };
++    let shell = [
++        "Progman",
++        "WorkerW",
++        "Windows.UI.Core.CoreWindow",
++        "XamlExplorerHostIslandWindow",
++        "MultitaskingViewFrame",
++        "ForegroundStaging",
++    ];
++    let name = String::from_utf16_lossy(&name[..len.max(0) as usize]);
++    process != std::process::id() && !shell.contains(&name.as_str())
++}
++fn fills_screen(window: HWND) -> bool {
++    unsafe {
++        if !IsWindowVisible(window).as_bool() || IsIconic(window).as_bool() {
++            return false;
++        }
++        // A maximized window keeps its caption, even if it draws its own.
++        let caption = GetWindowLongW(window, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0;
++        let tool = GetWindowLongW(window, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 != 0;
++        let mut a = RECT::default();
++        let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
++        let screen = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
++        if caption || tool || GetWindowRect(window, &mut a).is_err() || !GetMonitorInfoW(screen, &mut info).as_bool() {
++            return false;
++        }
++        let b = info.rcMonitor;
++        a.left <= b.left && a.top <= b.top && a.right >= b.right && a.bottom >= b.bottom
++    }
++}
++#[test]
++#[ignore = "opens an invisible window and needs a desktop"]
++fn only_a_window_without_caption_that_fills_the_screen_counts() {
++    use windows::core::w;
++    let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
++    let open = |style, w, h| unsafe {
++        let ex = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
++        let style = style | WS_POPUP;
++        let window = CreateWindowExW(ex, w!("STATIC"), w!(""), style, 0, 0, w, h, None, None, None, None).unwrap();
++        SetLayeredWindowAttributes(window, Default::default(), 0, LWA_ALPHA).unwrap();
++        let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
++        window
++    };
++    let game = open(WS_POPUP, w, h);
++    assert!(fills_screen(game) && !foreign(game));
++    assert!(!fills_screen(open(WS_POPUP, w, h - 48)), "leaves room for the taskbar");
++    assert!(!fills_screen(open(WS_CAPTION, w, h)), "only maximized");
++    assert!(Watch(game).running());
++    unsafe { DestroyWindow(game).unwrap() };
++    assert!(!fills_screen(game), "closed");
++}
 diff --git a/crates/rustify/src/hotkeys.rs b/crates/rustify/src/hotkeys.rs
 new file mode 100644
 index 0000000..08be4a4
@@ -1904,7 +2601,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..455e6ae 100644
+index 69ab775..2bb0817 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -1916,7 +2613,7 @@ index 69ab775..455e6ae 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,92 @@
+@@ -341,5 +343,115 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -2008,7 +2705,30 @@ index 69ab775..455e6ae 100644
 +  "Loop from {time}": "Schleife ab {time}",
 +  "Loop until {time}": "Schleife bis {time}",
 +  "End loop": "Schleife beenden",
-+  "Clear sky": "Klar"
++  "Clear sky": "Klar",
++  "Songs moved": "Titel verschoben",
++  "{n} marked": "{n} markiert",
++  "Remove {songs}?": "{songs} entfernen?",
++  "Unmark all": "Markierung aufheben",
++  "Mark": "Markieren",
++  "Unmark": "Nicht mehr markieren",
++  "Mark songs": "Songs markieren",
++  "Ctrl + click": "Strg + Klick",
++  "Move marked songs here": "Markierte hierher verschieben",
++  "Stars and note": "Sterne und Notiz",
++  "{n} of 5 stars": "{n} von 5 Sternen",
++  "Note, only on this computer": "Notiz, nur auf diesem PC",
++  "Note saved": "Notiz gespeichert",
++  "Couldn’t save the note": "Notiz konnte nicht gespeichert werden",
++  "Same loudness for all songs": "Lautstärke angleichen",
++  "Background picture": "Eigenes Hintergrundbild",
++  "Choose a picture": "Bild auswählen",
++  "Remove picture": "Bild entfernen",
++  "Blur of the picture": "Unschärfe des Bildes",
++  "The picture can’t be opened": "Das Bild lässt sich nicht öffnen",
++  "Game mode": "Spielmodus",
++  "On now: a program fills the screen, so effects rest.": "Gerade an: Ein Programm läuft im Vollbild, die Effekte pausieren.",
++  "Effects rest while a full-screen game or video runs.": "Die Effekte pausieren, solange ein Spiel oder Video im Vollbild läuft."
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -2023,7 +2743,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..3a452cf 100644
+index 56dacb0..3e00688 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -2035,7 +2755,7 @@ index 56dacb0..3a452cf 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,92 @@
+@@ -341,5 +343,115 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -2127,7 +2847,30 @@ index 56dacb0..3a452cf 100644
 +  "Loop from {time}": "Bucle desde {time}",
 +  "Loop until {time}": "Bucle hasta {time}",
 +  "End loop": "Terminar bucle",
-+  "Clear sky": "Despejado"
++  "Clear sky": "Despejado",
++  "Songs moved": "Canciones movidas",
++  "{n} marked": "{n} marcadas",
++  "Remove {songs}?": "¿Quitar {songs}?",
++  "Unmark all": "Desmarcar todo",
++  "Mark": "Marcar",
++  "Unmark": "Desmarcar",
++  "Mark songs": "Marcar canciones",
++  "Ctrl + click": "Ctrl + clic",
++  "Move marked songs here": "Mover las marcadas aquí",
++  "Stars and note": "Estrellas y nota",
++  "{n} of 5 stars": "{n} de 5 estrellas",
++  "Note, only on this computer": "Nota, solo en este equipo",
++  "Note saved": "Nota guardada",
++  "Couldn’t save the note": "No se pudo guardar la nota",
++  "Same loudness for all songs": "Igualar el volumen de las canciones",
++  "Background picture": "Imagen de fondo propia",
++  "Choose a picture": "Elegir imagen",
++  "Remove picture": "Quitar imagen",
++  "Blur of the picture": "Desenfoque de la imagen",
++  "The picture can’t be opened": "No se puede abrir la imagen",
++  "Game mode": "Modo juego",
++  "On now: a program fills the screen, so effects rest.": "Activo ahora: un programa ocupa toda la pantalla y los efectos descansan.",
++  "Effects rest while a full-screen game or video runs.": "Los efectos descansan mientras hay un juego o vídeo a pantalla completa."
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -2142,7 +2885,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..c07dddd 100644
+index f396a4d..6888ec8 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -2154,7 +2897,7 @@ index f396a4d..c07dddd 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,92 @@
+@@ -341,5 +343,115 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -2246,7 +2989,30 @@ index f396a4d..c07dddd 100644
 +  "Loop from {time}": "Pętla od {time}",
 +  "Loop until {time}": "Pętla do {time}",
 +  "End loop": "Zakończ pętlę",
-+  "Clear sky": "Bezchmurnie"
++  "Clear sky": "Bezchmurnie",
++  "Songs moved": "Przeniesiono utwory",
++  "{n} marked": "Zaznaczono: {n}",
++  "Remove {songs}?": "Usunąć {songs}?",
++  "Unmark all": "Odznacz wszystko",
++  "Mark": "Zaznacz",
++  "Unmark": "Odznacz",
++  "Mark songs": "Zaznacz utwory",
++  "Ctrl + click": "Ctrl + klik",
++  "Move marked songs here": "Przenieś zaznaczone tutaj",
++  "Stars and note": "Gwiazdki i notatka",
++  "{n} of 5 stars": "Gwiazdki: {n} z 5",
++  "Note, only on this computer": "Notatka, tylko na tym komputerze",
++  "Note saved": "Zapisano notatkę",
++  "Couldn’t save the note": "Nie udało się zapisać notatki",
++  "Same loudness for all songs": "Wyrównaj głośność utworów",
++  "Background picture": "Własny obraz w tle",
++  "Choose a picture": "Wybierz obraz",
++  "Remove picture": "Usuń obraz",
++  "Blur of the picture": "Rozmycie obrazu",
++  "The picture can’t be opened": "Nie można otworzyć obrazu",
++  "Game mode": "Tryb gry",
++  "On now: a program fills the screen, so effects rest.": "Teraz włączony: program działa na pełnym ekranie, efekty są wstrzymane.",
++  "Effects rest while a full-screen game or video runs.": "Efekty są wstrzymane, gdy gra lub film działa na pełnym ekranie."
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -2261,7 +3027,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..cb16922 100644
+index 4d51c12..91ddc7f 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -2273,7 +3039,7 @@ index 4d51c12..cb16922 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,92 @@
+@@ -341,5 +343,115 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -2365,7 +3131,30 @@ index 4d51c12..cb16922 100644
 +  "Loop from {time}": "Повтор с {time}",
 +  "Loop until {time}": "Повтор до {time}",
 +  "End loop": "Закончить повтор",
-+  "Clear sky": "Ясно"
++  "Clear sky": "Ясно",
++  "Songs moved": "Треки перемещены",
++  "{n} marked": "Отмечено: {n}",
++  "Remove {songs}?": "Убрать {songs}?",
++  "Unmark all": "Снять все отметки",
++  "Mark": "Отметить",
++  "Unmark": "Снять отметку",
++  "Mark songs": "Отметить треки",
++  "Ctrl + click": "Ctrl + клик",
++  "Move marked songs here": "Переместить отмеченные сюда",
++  "Stars and note": "Звёзды и заметка",
++  "{n} of 5 stars": "Звёзды: {n} из 5",
++  "Note, only on this computer": "Заметка, только на этом компьютере",
++  "Note saved": "Заметка сохранена",
++  "Couldn’t save the note": "Не удалось сохранить заметку",
++  "Same loudness for all songs": "Одинаковая громкость треков",
++  "Background picture": "Своя картинка на фоне",
++  "Choose a picture": "Выбрать картинку",
++  "Remove picture": "Убрать картинку",
++  "Blur of the picture": "Размытие картинки",
++  "The picture can’t be opened": "Не удалось открыть картинку",
++  "Game mode": "Игровой режим",
++  "On now: a program fills the screen, so effects rest.": "Сейчас включён: программа на весь экран, эффекты на паузе.",
++  "Effects rest while a full-screen game or video runs.": "Эффекты на паузе, пока игра или видео идёт на весь экран."
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..9b80c0c 100644
@@ -2392,7 +3181,7 @@ index f4ed753..9b80c0c 100644
          {
              for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..648d167 100644
+index 1a6d32c..da04ccc 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -2652,7 +3441,7 @@ index 1a6d32c..648d167 100644
          let plays = has_plays && if album { w >= 900. } else { w >= 700. };
          let liked_page = u == LIKED || u == LIKED_SONGS_URI;
          let added = liked_page && w > 820.;
-@@ -329,15 +329,18 @@ impl Desk {
+@@ -329,15 +329,34 @@ impl Desk {
              0.,
              Color::white(0.1),
          );
@@ -2662,27 +3451,69 @@ index 1a6d32c..648d167 100644
          let area = row(ui, 60. * n as f32);
          let first = ((ui.clip.top() - area.top()) / 60.).floor().max(0.) as usize;
          let last = (((ui.clip.bottom() - area.top()) / 60.).ceil().max(0.) as usize).min(n);
-         for i in first..last {
-+            let y = 60. * i as f32;
+-        for i in first..last {
+-            let src = order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
++        // Row on the page to its place in the list and in `ts`.
++        let place = |row: usize| {
++            let i = rows.map_or(row, |r| r[row]);
++            (i, order.map_or(i, |o| o.get(i).copied().unwrap_or(i)))
++        };
++        let mark = |row: usize| {
++            let (i, src) = place(row);
++            let uid = editable.and_then(|l| l.uids.get(src)).filter(|x| !x.is_empty());
++            marks::Mark::new(i, src, uid, &ts[src])
++        };
++        if self.v.marks.take_all(u) {
++            self.v.marks.add(u, (0..n).map(mark))
++        }
++        if limit.is_none() && self.v.marks.active(u) {
++            // The bar with the actions must not cover the last songs.
++            row(ui, 70.);
++        }
++        for row in first..last {
++            let y = 60. * row as f32;
 +            // Place in the whole list, which also plays on after a filtered song.
-+            let i = rows.map_or(i, |r| r[i]);
-             let src = order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
++            let (i, src) = place(row);
              let t = &ts[src];
 -            let b = sub(area, 0., 60. * i as f32, w, 58.);
 +            let b = sub(area, 0., y, w, 58.);
              let id = ui.make_id(("track", limit, i, &t.uri));
              let source = editable.and_then(|l| {
                  l.uids
-@@ -365,7 +368,7 @@ impl Desk {
+@@ -350,6 +369,8 @@ impl Desk {
+                 .push((b, Menu::track(t.clone(), source.clone())));
+             let (r, _) = hit(ui, id, b, &t.title);
+             let on = self.current(&t.uri);
++            let marking = self.v.marks.active(u);
++            let marked = marking && self.v.marks.has(&mark(row).id);
+             let inside = r.hovered
+                 || ui
+                     .ctx
+@@ -365,11 +386,21 @@ impl Desk {
              ui.painter().fill(
                  b,
                  13.,
 -                Color::white(0.075 * hover).lerp(ACCENT.fade(0.115), active),
-+                Color::white(0.075 * hover).lerp(accent_color().fade(0.115), active),
++                Color::white(0.075 * hover)
++                    .lerp(accent_color().fade(if marked { 0.2 } else { 0.115 }), if marked { 1. } else { active }),
              );
              let index = sub(b, 0., 0., 39., 58.);
              let vis = hover.max(active).clamp(0., 1.);
-@@ -378,7 +381,7 @@ impl Desk {
+-            if vis > 0.01 {
++            if marking {
++                let dot = Rect::from_center_size(index.center(), Vec2::splat(20.));
++                let mut p = ui.painter();
++                if marked {
++                    p.fill(dot, Corner::Capsule, accent_color());
++                    p.icon(dot.center(), 14., Icon::Check, ink_color());
++                } else {
++                    p.stroke(dot, Corner::Capsule, 1.5, MUTED.fade(0.7));
++                }
++            } else if vis > 0.01 {
+                 ui.painter().icon(
+                     index.center(),
+                     18.,
+@@ -378,10 +409,10 @@ impl Desk {
                      } else {
                          Icon::Play
                      },
@@ -2690,17 +3521,56 @@ index 1a6d32c..648d167 100644
 +                    accent_color().fade(vis),
                  );
              }
-             if vis < 0.99 {
-@@ -398,7 +401,7 @@ impl Desk {
-                 item_title(&t.uri, &t.title),
+-            if vis < 0.99 {
++            if vis < 0.99 && !marking {
+                 center(
+                     ui,
+                     index,
+@@ -392,14 +423,20 @@ impl Desk {
+                 );
+             }
+             self.cover(ui, sub(b, 44., 7., 44., 44.), &t.art, false, Icon::Music);
++            let song = item_title(&t.uri, &t.title);
++            let badge = self.note_width(&t.uri);
+             text(
+                 ui,
+-                sub(b, 102., 4., title_w, 26.),
+-                item_title(&t.uri, &t.title),
++                sub(b, 102., 4., title_w - badge, 26.),
++                song,
                  15.5,
                  Weight::Semibold,
 -                WHITE.lerp(ACCENT, active),
 +                WHITE.lerp(accent_color(), active),
              );
++            if badge > 0. {
++                let used = ui.ctx.measure(song, 15.5, Weight::Semibold).x.min(title_w - badge);
++                self.note_badge(ui, sub(b, 102. + used + 8., 4., badge - 8., 26.), &t.uri, id)
++            }
              let artist_x = if t.explicit {
                  102. + explicit_badge(ui, sub(b, 102., 29., 17., 22.))
-@@ -616,7 +619,7 @@ impl Desk {
+             } else {
+@@ -510,9 +547,17 @@ impl Desk {
+             );
+             ui.opacity = old_opacity;
+             if dots_clicked || (r.secondary_clicked && !artist_menu) {
+-                self.popup(ui.ctx, Menu::track(t.clone(), source))
++                self.popup(ui.ctx, Menu::track(t.clone(), source));
++                self.v.marks.row = Some((mark(row), u.to_owned()))
+             }
+-            if r.clicked() {
++            let held = ui.ctx.input.modifiers;
++            if r.clicked() && held.shift {
++                let from = self.v.marks.anchor(u).unwrap_or(row).min(n - 1);
++                self.v.marks.add(u, (from.min(row)..=from.max(row)).map(mark))
++            } else if r.clicked() && (marking || held.command) {
++                self.v.marks.toggle(u, mark(row));
++                self.v.marks.set_anchor(row)
++            } else if r.clicked() {
+                 if let Route::Search(q) = &self.route {
+                     let q = q.clone();
+                     self.extra.remember(&q);
+@@ -616,7 +661,7 @@ impl Desk {
                  tr("Add a music folder or adjust your search."),
              )
          } else {
@@ -2709,7 +3579,7 @@ index 1a6d32c..648d167 100644
          }
      }
      pub fn settings(&mut self, ui: &mut Ui) {
-@@ -785,6 +788,19 @@ impl Desk {
+@@ -785,6 +830,22 @@ impl Desk {
          if self.setting_switch(ui, tr("Auto-advance"), self.audio.auto_advance) {
              self.player.set_auto_advance(!self.audio.auto_advance)
          }
@@ -2726,10 +3596,13 @@ index 1a6d32c..648d167 100644
 +        }) {
 +            self.extra.crossfade = FADES[i]
 +        }
++        if self.setting_switch(ui, tr("Same loudness for all songs"), !self.extra.no_leveling) {
++            self.extra.no_leveling ^= true
++        }
          ui.enabled = enabled;
          if self.setting_switch(ui, tr("Canvas in Now Playing"), self.extra.canvas) {
              self.extra.canvas ^= true
-@@ -814,10 +830,83 @@ impl Desk {
+@@ -814,10 +875,115 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
@@ -2739,6 +3612,38 @@ index 1a6d32c..648d167 100644
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
              self.extra.plain ^= true
          }
++        let b = self.setting(ui, tr("Background picture"));
++        let file = self.extra.picture.as_ref().map(|p| {
++            let name = std::path::Path::new(p).file_name();
++            name.map_or(p.clone(), |n| n.to_string_lossy().into_owned())
++        });
++        let room = if file.is_some() { 42. } else { 0. };
++        let choose = sub(b, 0., 0., b.width() - room, 34.);
++        let label = file.as_deref().map_or(tr("Choose a picture").into(), |n| ellipsize(n, 24));
++        if pill(ui, "picture", choose, &label, None, false) {
++            self.jobs.pick_picture()
++        }
++        if file.is_some() {
++            let at = sub(b, b.width() - 34., 0., 34., 34.);
++            if icon(ui, "picture-off", at, Icon::Close, tr("Remove picture"), false) {
++                self.extra.picture = None;
++                self.art.picture.clear(ui.ctx)
++            }
++            let b = self.setting(ui, tr("Blur of the picture"));
++            let mut v = self.extra.picture_blur.unwrap_or(PICTURE_BLUR) as f32;
++            let r = ui.in_rect("picture-blur", b, |ui| {
++                ui.add(
++                    Slider::new(&mut v, 0. ..=100.)
++                        .width(b.width())
++                        .scale(0.76)
++                        .step(5.)
++                        .tint(accent_color()),
++                )
++            });
++            if r.changed() {
++                self.extra.picture_blur = Some(v.round() as u32)
++            }
++        }
 +        let b = self.setting(ui, tr("Color theme"));
 +        let mut i = self.extra.color_theme;
 +        let names: Vec<&str> = std::iter::once("Monostar")
@@ -2813,7 +3718,28 @@ index 1a6d32c..648d167 100644
          let b = self.setting(ui, tr("Frame rate limit"));
          let mut limit = match self.extra.fps_limit {
              FpsLimit::Fps60 => 0,
-@@ -866,6 +955,71 @@ impl Desk {
+@@ -844,6 +1010,20 @@ impl Desk {
+         if self.setting_switch(ui, tr("Energy saver · 30 fps"), self.extra.eco) {
+             self.extra.eco ^= true
+         }
++        #[cfg(windows)]
++        {
++            if self.setting_switch(ui, tr("Game mode"), !self.extra.no_game_mode) {
++                self.extra.no_game_mode ^= true
++            }
++            para(
++                ui,
++                if self.v.game {
++                    tr("On now: a program fills the screen, so effects rest.")
++                } else {
++                    tr("Effects rest while a full-screen game or video runs.")
++                },
++            );
++        }
+         // Closing always quits where the window cannot be hidden (Wayland).
+         if tray::can_hide() {
+             let close_to_tray = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
+@@ -866,6 +1046,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -2853,7 +3779,7 @@ index 1a6d32c..648d167 100644
 +            ),
 +        ] {
 +            let b = self.setting(ui, label);
-+            let step = if key == "bar-size" { 4. } else { 10. };
++            let step = if key == "bar-size" { 5. } else { 10. };
 +            let mut picked = None;
 +            let less = sub(b, 0., 0., 34., 34.);
 +            if icon(ui, (key, "less"), less, Icon::Minus, tr("Smaller"), false) {
@@ -2885,7 +3811,16 @@ index 1a6d32c..648d167 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1046,6 +1200,167 @@ impl Desk {
+@@ -1001,7 +1246,7 @@ impl Desk {
+         heading(ui, tr("About Rustify"));
+         let status = row(ui, 26.);
+         let checking = self.updater.checking();
+-        let spinning = checking && !self.extra.reduce;
++        let spinning = checking && !self.calm();
+         if spinning {
+             sized_spinner(ui, status.min + vec2(10., 13.), 0.9, 8.);
+         }
+@@ -1046,6 +1291,167 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -3053,7 +3988,7 @@ index 1a6d32c..648d167 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,8 +1396,10 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,8 +1487,11 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -3061,16 +3996,20 @@ index 1a6d32c..648d167 100644
          ("L", tr("Lyrics")),
          ("Q", tr("Queue")),
 +        ("A", tr("Loop: start, end, off")),
++        (tr("Ctrl + click"), tr("Mark songs")),
          (tr("F11"), tr("Full screen")),
          (tr("Esc"), tr("Close")),
      ];
 diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
-index fcd2d86..228289c 100644
+index fcd2d86..d7c385e 100644
 --- a/crates/rustify/src/main.rs
 +++ b/crates/rustify/src/main.rs
-@@ -6,11 +6,14 @@ mod credits;
+@@ -5,21 +5,30 @@ mod connect;
+ mod credits;
  mod css;
  mod dj;
++#[cfg(windows)]
++mod game;
  mod equalizer;
 +mod hotkeys;
  mod i18n;
@@ -3083,15 +4022,20 @@ index fcd2d86..228289c 100644
  mod verse;
  use rust_glass::winit::window::{Fullscreen, Window};
  #[cfg(any(not(windows), test))]
-@@ -19,6 +22,7 @@ mod changes;
+ mod canvas_codec;
+ mod changes;
  mod library;
++mod marks;
  mod menus;
  mod native;
++mod notes;
 +mod overlay;
  mod pages;
++mod picture;
  mod playback;
  mod session;
-@@ -73,15 +77,20 @@ struct Rustify {
+ #[cfg(windows)]
+@@ -73,15 +82,20 @@ struct Rustify {
      desk: Option<Desk>,
      glow: Option<ImageId>,
      login_since: Option<f64>,
@@ -3114,7 +4058,7 @@ index fcd2d86..228289c 100644
              tray::set_visible(shown);
          }
      }
-@@ -122,6 +131,7 @@ impl Rustify {
+@@ -122,6 +136,7 @@ impl Rustify {
                  w.focus_window();
                  w.request_redraw();
              }
@@ -3122,7 +4066,7 @@ index fcd2d86..228289c 100644
              tray::set_visible(true);
              if let Some(d) = self.desk.as_mut() {
                  d.v.transition = Transition::Reveal;
-@@ -142,12 +152,14 @@ impl Rustify {
+@@ -142,12 +157,14 @@ impl Rustify {
                  }
                  w.set_visible(false);
              }
@@ -3137,7 +4081,7 @@ index fcd2d86..228289c 100644
              d.connect.close();
              d.player.stop();
              if let Some(r) = &d.presence {
-@@ -330,22 +342,24 @@ impl App for Rustify {
+@@ -330,27 +347,29 @@ impl App for Rustify {
          !cfg!(windows)
      }
      fn minimized_interval(&self) -> Option<Duration> {
@@ -3170,7 +4114,13 @@ index fcd2d86..228289c 100644
          }
      }
      fn frame_limit(&self) -> Option<Duration> {
-@@ -360,12 +374,16 @@ impl App for Rustify {
+         self.desk.as_ref().and_then(|d| {
+-            if d.extra.eco {
++            if d.saving() {
+                 Some(Duration::from_micros(33333))
+             } else {
+                 d.extra.fps_limit.interval()
+@@ -360,12 +379,16 @@ impl App for Rustify {
      fn host_window(&mut self, w: Arc<Window>) {
          chrome::native_frame(&w, true);
          tray::init(w.clone());
@@ -3187,7 +4137,7 @@ index fcd2d86..228289c 100644
          ctx.theme.dark = true;
          ctx.theme.accent = ACCENT;
          ctx.theme.focus_ring = false;
-@@ -383,7 +401,7 @@ impl App for Rustify {
+@@ -383,7 +406,7 @@ impl App for Rustify {
      }
      fn update(&mut self, ctx: &mut Context, _info: &FrameInfo) {
          ctx.request_repaint_after(Duration::from_millis(400));
@@ -3196,7 +4146,7 @@ index fcd2d86..228289c 100644
          self.pump_tray();
          while let Ok(event) = self.rx.try_recv() {
              match event {
-@@ -405,7 +423,7 @@ impl App for Rustify {
+@@ -405,7 +428,7 @@ impl App for Rustify {
              }
          }
          self.css
@@ -3205,7 +4155,7 @@ index fcd2d86..228289c 100644
          self.css.poll();
          css::apply_to_context(ctx, ACCENT);
          if let Some(d) = self.desk.as_mut() {
-@@ -425,6 +443,8 @@ impl App for Rustify {
+@@ -425,6 +448,8 @@ impl App for Rustify {
              }
          } else {
              background(ctx, self.glow.unwrap(), 0x8056fa);
@@ -3214,7 +4164,7 @@ index fcd2d86..228289c 100644
              self.login_screen(ctx)
          }
          if let Some(w) = &self.window {
-@@ -456,6 +476,7 @@ impl App for Rustify {
+@@ -456,6 +481,7 @@ impl App for Rustify {
              && minimize
          {
              ctx.hide_window();
@@ -3222,7 +4172,7 @@ index fcd2d86..228289c 100644
              tray::set_visible(false);
              return false;
          }
-@@ -481,6 +502,7 @@ fn run_app() -> Result<(), String> {
+@@ -481,6 +507,7 @@ fn run_app() -> Result<(), String> {
          .build()
          .map_err(|e| e.to_string())?;
      let _enter = rt.enter();
@@ -3230,7 +4180,7 @@ index fcd2d86..228289c 100644
      let app = Rustify {
          window: None,
          auth: Auth::Start(tr("Sign in to listen on this device.")),
-@@ -489,13 +511,14 @@ fn run_app() -> Result<(), String> {
+@@ -489,13 +516,14 @@ fn run_app() -> Result<(), String> {
          desk: None,
          glow: None,
          login_since: None,
@@ -3246,48 +4196,328 @@ index fcd2d86..228289c 100644
              min_size: (760., 540.),
              ..Default::default()
          },
-@@ -569,5 +592,7 @@ struct Desk {
+@@ -569,5 +597,8 @@ struct Desk {
      movie: playback::Movie,
      updater: updater::Updater,
      news: Option<updater::News>,
 +    overlay: overlay::Overlay,
 +    listener: stats::Listener,
++    notes: notes::Notes,
      v: View,
  }
+diff --git a/crates/rustify/src/marks.rs b/crates/rustify/src/marks.rs
+new file mode 100644
+index 0000000..62b65b0
+--- /dev/null
++++ b/crates/rustify/src/marks.rs
+@@ -0,0 +1,256 @@
++//! Several songs of one list, marked to add, move or remove them together.
++use super::*;
++use actions::PlaylistPosition as Position;
++use changes::Change;
++
++#[derive(Clone)]
++pub struct Mark {
++    /// Place in the list, for the order.
++    place: usize,
++    /// The row id of a playlist the user can edit, else place and song.
++    pub id: String,
++    uid: Option<String>,
++    track: Track,
++}
++impl Mark {
++    pub fn new(place: usize, src: usize, uid: Option<&String>, track: &Track) -> Self {
++        Self {
++            place,
++            id: uid.cloned().unwrap_or_else(|| format!("{src}:{}", track.uri)),
++            uid: uid.cloned(),
++            track: track.clone(),
++        }
++    }
++}
++#[derive(Default)]
++pub struct Marks {
++    route: Option<Route>,
++    list: String,
++    songs: Vec<Mark>,
++    /// Row the next click with Shift starts from.
++    anchor: usize,
++    /// Ctrl+A was pressed.
++    pub all: bool,
++    /// Removing waits for a second click.
++    confirm: bool,
++    /// The row whose menu is open, and its list.
++    pub row: Option<(Mark, String)>,
++}
++impl Marks {
++    #[cfg(test)]
++    pub fn len(&self) -> usize {
++        self.songs.len()
++    }
++    pub fn is_empty(&self) -> bool {
++        self.songs.is_empty()
++    }
++    pub fn active(&self, list: &str) -> bool {
++        !self.songs.is_empty() && self.list == list
++    }
++    pub fn has(&self, id: &str) -> bool {
++        self.songs.iter().any(|m| m.id == id)
++    }
++    /// All marked songs are rows of a playlist the user can edit.
++    pub fn movable(&self) -> bool {
++        !self.songs.is_empty() && self.songs.iter().all(|m| m.uid.is_some())
++    }
++    pub fn anchor(&self, list: &str) -> Option<usize> {
++        self.active(list).then_some(self.anchor)
++    }
++    pub fn set_anchor(&mut self, row: usize) {
++        self.anchor = row
++    }
++    pub fn take_all(&mut self, list: &str) -> bool {
++        self.active(list) && std::mem::take(&mut self.all)
++    }
++    pub fn clear(&mut self) {
++        *self = Self {
++            route: self.route.take(),
++            ..Default::default()
++        }
++    }
++    /// Another page has other songs.
++    pub fn keep_for(&mut self, route: &Route) {
++        if self.route.as_ref() != Some(route) {
++            self.clear();
++            self.route = Some(route.clone())
++        }
++    }
++    pub fn add(&mut self, list: &str, songs: impl Iterator<Item = Mark>) {
++        if self.list != list {
++            self.songs.clear();
++            self.list = list.into()
++        }
++        let known: HashSet<String> = self.songs.iter().map(|m| m.id.clone()).collect();
++        self.songs.extend(songs.filter(|m| !known.contains(&m.id)));
++        self.songs.sort_by_key(|m| m.place);
++        self.confirm = false
++    }
++    pub fn toggle(&mut self, list: &str, song: Mark) {
++        if self.active(list) && self.has(&song.id) {
++            self.songs.retain(|m| m.id != song.id);
++            self.confirm = false
++        } else {
++            self.anchor = song.place;
++            self.add(list, std::iter::once(song))
++        }
++    }
++    pub fn toggle_row(&mut self) {
++        if let Some((song, list)) = self.row.take() {
++            self.toggle(&list, song)
++        }
++    }
++}
++impl Desk {
++    /// Starts a change of the marked songs, which are no longer marked then.
++    fn change_marked(&mut self, ctx: &mut Context, change: Change) {
++        if self.pending.is_none() {
++            self.v.marks.clear()
++        }
++        self.change(ctx, change)
++    }
++    /// Rows that are still in the playlist.
++    fn marked_rows(&self) -> Vec<String> {
++        let page = self.pages.get(&Route::item(&self.v.marks.list));
++        let Some(Page::List(l)) = page.map(AsRef::as_ref) else {
++            return Vec::new();
++        };
++        let known: HashSet<&String> = l.uids.iter().collect();
++        let rows = self.v.marks.songs.iter().filter_map(|m| m.uid.clone());
++        rows.filter(|uid| known.contains(uid)).collect()
++    }
++    pub fn move_marked(&mut self, ctx: &mut Context, to: Position) {
++        let list = self.v.marks.list.clone();
++        self.change_marked(ctx, Change::Move(list, self.marked_rows(), to))
++    }
++    /// What can be done with the marked songs, at the bottom of `area`.
++    pub fn marks_bar(&mut self, ctx: &mut Context, area: Rect) {
++        let marks = &self.v.marks;
++        if marks.is_empty() {
++            return;
++        }
++        let tracks: Vec<Track> = marks.songs.iter().map(|m| m.track.clone()).collect();
++        let online: Vec<Track> = tracks
++            .iter()
++            .filter(|t| !local_files::is_local_uri(&t.uri))
++            .cloned()
++            .collect();
++        let likes: Vec<Track> = online
++            .iter()
++            .filter(|t| t.uri.starts_with("spotify:track:") && !self.saved(&t.uri))
++            .cloned()
++            .collect();
++        let liked_list = marks.list == LIKED || marks.list == LIKED_SONGS_URI;
++        let own = marks.movable();
++        let sorted = self.playlist_sort_for(&marks.list, false).key != PlaylistSort::Custom;
++        let confirm = marks.confirm;
++        let mut buttons = Vec::new();
++        if !online.is_empty() {
++            buttons.push((Icon::Plus, tr("Add to playlist")))
++        }
++        buttons.push((Icon::Queue, tr("Add to queue")));
++        if !likes.is_empty() {
++            buttons.push((Icon::Heart, tr("Add to Liked Songs")))
++        }
++        if own && !sorted {
++            buttons.push((Icon::ArrowUp, tr("Move to top")));
++            buttons.push((Icon::ArrowDown, tr("Move to bottom")))
++        }
++        let label = tf("{n} marked", &[("n", &tracks.len().to_string())]);
++        let label_w = ctx.measure(&label, 14., Weight::Semibold).x + 4.;
++        let songs = pages::song_count(tracks.len() as u64);
++        let ask = tf("Remove {songs}?", &[("songs", &songs)]);
++        let remove_w = if !own && !liked_list {
++            0.
++        } else if confirm {
++            ctx.measure(&ask, 14., Weight::Semibold).x + 34.
++        } else {
++            38.
++        };
++        let w = 68. + label_w + buttons.len() as f32 * 42. + remove_w + 10.;
++        let bar = rect(area.center().x - w * 0.5, area.top(), w, 50.);
++        let mut clicked = None;
++        let mut remove = false;
++        let mut close = false;
++        Panel::new("marks", bar)
++            .order(Order::Popover)
++            .padding(0.)
++            .corner(Corner::Capsule)
++            .show(ctx, |ui| {
++                ui.painter()
++                    .fill(bar, Corner::Capsule, Color::hex(0x1b1b1f).fade(0.96));
++                ui.painter()
++                    .stroke(bar, Corner::Capsule, 1., Color::white(0.14));
++                close = icon(ui, "marks-close", sub(bar, 8., 6., 38., 38.), Icon::Close, tr("Unmark all"), false);
++                text(ui, sub(bar, 52., 0., label_w, 50.), &label, 14., Weight::Semibold, WHITE);
++                let mut x = 60. + label_w;
++                for (i, label) in &buttons {
++                    if icon(ui, ("marks", *label), sub(bar, x, 6., 38., 38.), *i, label, false) {
++                        clicked = Some((*i, sub(bar, x, 6., 38., 38.)))
++                    }
++                    x += 42.
++                }
++                if remove_w > 0. {
++                    let at = sub(bar, x, 6., remove_w, 38.);
++                    remove = if confirm {
++                        pill(ui, "marks-remove-now", at, &ask, None, true)
++                    } else {
++                        let label = if own {
++                            tr("Remove from playlist")
++                        } else {
++                            tr("Remove from Liked Songs")
++                        };
++                        icon(ui, "marks-remove", at, Icon::Trash, label, false)
++                    }
++                }
++            });
++        if close {
++            return self.v.marks.clear();
++        }
++        if remove && !confirm {
++            self.v.marks.confirm = true;
++            ctx.request_repaint()
++        } else if remove && own {
++            let list = self.v.marks.list.clone();
++            self.change_marked(ctx, Change::Remove(list, self.marked_rows()))
++        } else if remove {
++            self.change_marked(ctx, Change::Like(tracks.clone(), false))
++        }
++        match clicked {
++            Some((Icon::Plus, at)) => self.pick_playlist(ctx, online, at),
++            Some((Icon::Queue, _)) => {
++                for t in tracks.iter().filter(|t| !self.track_blocked(t)).cloned().collect::<Vec<_>>() {
++                    self.queue_track_active(&t, false)
++                }
++                self.v.marks.clear();
++                ctx.toast(Some(Icon::Queue), tr("Added to queue"))
++            }
++            Some((Icon::Heart, _)) => self.change_marked(ctx, Change::Like(likes, true)),
++            Some((Icon::ArrowUp, _)) => self.move_marked(ctx, Position::Top),
++            Some((Icon::ArrowDown, _)) => self.move_marked(ctx, Position::Bottom),
++            _ => {}
++        }
++    }
++}
++#[test]
++fn marks_keep_the_order_of_the_list() {
++    let song = |i: usize| {
++        let track = Track { uri: format!("song{i}"), ..Default::default() };
++        Mark::new(i, i, None, &track)
++    };
++    let mut m = Marks::default();
++    let page = Route::item("a");
++    m.keep_for(&page);
++    m.toggle("a", song(4));
++    m.toggle("a", song(1));
++    m.add("a", (1..=3).map(song));
++    let places = |m: &Marks| m.songs.iter().map(|s| s.place).collect::<Vec<_>>();
++    assert_eq!(places(&m), [1, 2, 3, 4]);
++    m.toggle("a", song(2));
++    assert_eq!(places(&m), [1, 3, 4]);
++    assert!(!m.movable() && m.active("a") && !m.active("b"));
++    m.keep_for(&page);
++    assert!(!m.is_empty());
++    m.keep_for(&Route::item("b"));
++    assert!(m.is_empty());
++}
 diff --git a/crates/rustify/src/menus.rs b/crates/rustify/src/menus.rs
-index c9281a6..d36207d 100644
+index c9281a6..6e6588f 100644
 --- a/crates/rustify/src/menus.rs
 +++ b/crates/rustify/src/menus.rs
-@@ -28,6 +28,10 @@ pub enum Menu {
+@@ -28,6 +28,12 @@ pub enum Menu {
      Library(LibraryItem),
      Details(String, String, bool),
      Move(String),
 +    /// Only the playlist picker, which is the submenu.
-+    Pick(Box<Track>),
++    Pick(Vec<Track>),
++    /// Song, stars and text.
++    Note(Box<Track>, u8, String),
 +    /// A place in the current song, in milliseconds.
 +    Timeline(u64),
  }
  impl Menu {
      pub fn track(t: Track, src: Option<(String, String)>) -> Self {
-@@ -65,6 +69,8 @@ impl Menu {
+@@ -65,6 +71,9 @@ impl Menu {
              Edit { uri, folder, .. } => format!("edit:{uri}:{folder}"),
              Delete(u, _) => format!("delete:{u}"),
              Move(u) => format!("move:{u}"),
-+            Pick(t) => format!("pick:{}", t.uri),
++            Pick(t) => format!("pick:{}", t.first().map_or("", |t| &t.uri)),
++            Note(t, ..) => format!("note:{}", t.uri),
 +            Timeline(ms) => format!("timeline:{ms}"),
              Logout => "logout".into(),
              Clear => "clear".into(),
          }
-@@ -89,6 +95,8 @@ pub struct PickState {
+@@ -82,24 +91,27 @@ pub enum SleepChoice {
+ }
+ 
+ pub struct PickState {
+-    pub track: Track,
++    pub tracks: Vec<Track>,
+     pub query: String,
+     pub folder: Option<LibraryItem>,
+     pub items: Option<Vec<LibraryItem>>,
      pub loading: bool,
      pub request: u64,
      pub focus: bool,
-+    /// Playlists that already contain the song.
++    /// Playlists that already contain the song; empty for several songs.
 +    pub contains: HashSet<String>,
  }
  impl PickState {
-     fn new(track: Track) -> Self {
-@@ -100,6 +108,7 @@ impl PickState {
+-    fn new(track: Track) -> Self {
++    fn new(tracks: Vec<Track>) -> Self {
+         Self {
+-            track,
++            tracks,
+             query: String::new(),
+             folder: None,
+             items: None,
              loading: false,
              request: 0,
              focus: true,
@@ -3295,34 +4525,73 @@ index c9281a6..d36207d 100644
          }
      }
  }
-@@ -187,6 +196,9 @@ enum Do {
+@@ -114,7 +126,7 @@ pub enum Submenu {
+ enum SubKind {
+     Sleep,
+     Artists(Vec<ArtistRef>),
+-    Pick(Box<Track>),
++    Pick(Vec<Track>),
+ }
+ 
+ struct Entry {
+@@ -187,6 +199,12 @@ enum Do {
          blocked: bool,
      },
      Credits(Box<Track>),
++    Mark,
++    /// Puts the marked songs in front of the row with this id.
++    MoveMarked(String),
 +    LoopStart(u64),
 +    LoopEnd(u64),
 +    LoopOff,
  }
  use Menu::*;
  
-@@ -228,9 +240,39 @@ impl Desk {
+@@ -207,8 +225,8 @@ const PICK_W: f32 = 300.;
+ enum PickAction {
+     Back,
+     OpenFolder(LibraryItem),
+-    Add(LibraryItem, Track),
+-    Create(Track),
++    Add(LibraryItem, Vec<Track>),
++    Create(Vec<Track>),
+ }
+ 
+ impl Desk {
+@@ -219,6 +237,7 @@ impl Desk {
+         }
+         self.v.menu_focus = matches!(menu, Edit { .. });
+         self.v.menu = Some(menu);
++        self.v.marks.row = None;
+         self.v.menu_exit = None;
+         self.v.menu_time = ctx.time;
+         self.v.menu_pos = ctx.pointer_or(ctx.screen.center());
+@@ -228,9 +247,47 @@ impl Desk {
          ctx.request_repaint()
      }
  
-+    /// Opens the playlist picker for `track` above `anchor`.
-+    pub fn pick_playlist(&mut self, ctx: &mut Context, track: &Track, anchor: Rect) {
-+        self.popup(ctx, Pick(Box::new(track.clone())));
-+        self.jobs.containing(track.uri.clone(), None);
-+        let sub = Submenu::Pick(PickState::new(track.clone()));
++    /// Opens the playlist picker for `tracks` above `anchor`.
++    pub fn pick_playlist(&mut self, ctx: &mut Context, tracks: Vec<Track>, anchor: Rect) {
++        self.popup(ctx, Pick(tracks.clone()));
++        self.find_containing(&tracks, None);
++        let sub = Submenu::Pick(PickState::new(tracks));
 +        let size = self.submenu_size(ctx, &sub);
 +        self.v.submenu_pos = vec2(anchor.center().x - size.x * 0.5, anchor.top() - 8. - size.y);
 +        self.v.submenu = Some(sub);
 +    }
 +
++    /// Marks the playlists that already have the song. Several songs would
++    /// need one request each, and rarely agree.
++    fn find_containing(&self, tracks: &[Track], folder: Option<String>) {
++        if let [track] = tracks {
++            self.jobs.containing(track.uri.clone(), folder)
++        }
++    }
++
      fn options(&self, m: &Menu, ctx: &Context) -> Vec<Entry> {
          let mut list = Vec::new();
          match m {
-+            Pick(_) => {}
++            Pick(_) | Note(..) => {}
 +            Timeline(ms) => {
 +                let label = |key| tf(key, &[("time", &format_ms(*ms))]);
 +                let marks = self.loop_marks();
@@ -3345,16 +4614,142 @@ index c9281a6..d36207d 100644
              Create => {
                  for folder in [false, true] {
                      list.push(Entry::new(
-@@ -725,6 +767,8 @@ impl Desk {
+@@ -259,7 +316,7 @@ impl Desk {
+                         Entry::submenu(
+                             Icon::Plus,
+                             tr("Add to playlist"),
+-                            SubKind::Pick(Box::new(track.clone())),
++                            SubKind::Pick(vec![track.clone()]),
+                         )
+                         .divider(),
+                     );
+@@ -272,7 +329,7 @@ impl Desk {
+                             } else {
+                                 tr("Add to Liked Songs")
+                             },
+-                            Do::Change(Change::Like(track.clone(), !saved)),
++                            Do::Change(Change::Like(vec![track.clone()], !saved)),
+                         ));
+                     }
+                     list.push(Entry::new(
+@@ -287,6 +344,36 @@ impl Desk {
+                         Do::Queue(false),
+                     ));
+                 }
++                let note = self.notes.get(&track.uri);
++                let entry = Entry::new(
++                    Icon::Star,
++                    tr("Stars and note"),
++                    Do::Next(Note(t.clone(), note.stars, note.text.clone())),
++                );
++                list.push(if note.stars > 0 {
++                    entry.hint(note.stars.to_string())
++                } else {
++                    entry
++                });
++                if let Some((row, _)) = &self.v.marks.row {
++                    let marked = self.v.marks.has(&row.id);
++                    list.push(Entry::new(
++                        if marked { Icon::Close } else { Icon::Check },
++                        if marked { tr("Unmark") } else { tr("Mark") },
++                        Do::Mark,
++                    ));
++                    if let Some((_, id)) = src.as_ref().filter(|(u, _)| {
++                        !marked
++                            && self.v.marks.movable()
++                            && self.playlist_sort_for(u, false).key == PlaylistSort::Custom
++                    }) {
++                        list.push(Entry::new(
++                            Icon::ArrowUp,
++                            tr("Move marked songs here"),
++                            Do::MoveMarked(id.clone()),
++                        ));
++                    }
++                }
+                 let sleep =
+                     Entry::submenu(Icon::Clock, tr("Sleep timer"), SubKind::Sleep).divider();
+                 list.push(if let Some(hint) = self.sleep_status() {
+@@ -345,7 +432,7 @@ impl Desk {
+                             self.pages.get(&Route::item(u)).map(AsRef::as_ref)
+                         {
+                             if let Some(i) = p.uids.iter().position(|v| v == id) {
+-                                let mv = |pos| Do::Change(Change::Move(u.clone(), id.clone(), pos));
++                                let mv = |pos| Do::Change(Change::Move(u.clone(), vec![id.clone()], pos));
+                                 let mut added = false;
+                                 let mut add = |entry: Entry| {
+                                     if !added {
+@@ -387,7 +474,7 @@ impl Desk {
+                                 add(Entry::new(
+                                     Icon::Trash,
+                                     tr("Remove from playlist"),
+-                                    Do::Change(Change::Remove(u.clone(), id.clone())),
++                                    Do::Change(Change::Remove(u.clone(), vec![id.clone()])),
+                                 )
+                                 .danger())
+                             }
+@@ -600,7 +687,7 @@ impl Desk {
+ 
+     fn dismiss_menu(&mut self, ctx: &mut Context, menu: Menu, confirmed: bool) {
+         if matches!(menu, Edit { .. }) {
+-            self.v.create_add_track = None;
++            self.v.create_add_tracks.clear();
+         }
+         ctx.set_focus(None);
+         ctx.request_repaint();
+@@ -616,7 +703,7 @@ impl Desk {
+     }
+ 
+     fn menu_dims(&self, ctx: &Context, m: &Menu, entries: &[Entry]) -> (f32, f32, f32) {
+-        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear);
++        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | Note(..));
+         let w = if dialog {
+             428.
+         } else if matches!(m, Song(..)) || matches!(m, Artist { .. }) {
+@@ -634,6 +721,7 @@ impl Desk {
+             Edit { uri, folder, .. } if !uri.is_empty() && !*folder => 300.,
+             Edit { .. } => 200.,
+             Delete(..) | Clear => 206.,
++            Note(..) => 312.,
+             _ => (content + pad * 2. + 2.).clamp(62., ctx.screen.height() - 24.),
+         };
+         (w, h, pad)
+@@ -708,7 +796,9 @@ impl Desk {
+             (Submenu::Artists(a), SubKind::Artists(b)) => {
+                 a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.uri == y.uri)
+             }
+-            (Submenu::Pick(p), SubKind::Pick(t)) => p.track.uri == t.uri,
++            (Submenu::Pick(p), SubKind::Pick(t)) => {
++                p.tracks.iter().map(|t| &t.uri).eq(t.iter().map(|t| &t.uri))
++            }
+             _ => false,
+         }
+     }
+@@ -725,6 +815,7 @@ impl Desk {
          if let Some(Submenu::Pick(pick)) = self.v.submenu.as_ref() {
              if let Some(folder) = &pick.folder {
                  self.jobs.library_folder(folder.uri.clone(), request);
-+                self.jobs
-+                    .containing(pick.track.uri.clone(), Some(folder.uri.clone()));
++                self.find_containing(&pick.tracks, Some(folder.uri.clone()));
              }
          }
      }
-@@ -819,7 +863,8 @@ impl Desk {
+@@ -745,7 +836,7 @@ impl Desk {
+                 .find(|(rect, _)| rect.contains(pointer))
+                 .map(|(_, menu)| menu.clone());
+             let (w, h, _) = self.menu_dims(ctx, &m, &entries);
+-            let area = if matches!(m, Edit { .. } | Delete(..) | Clear | Logout) {
++            let area = if matches!(m, Edit { .. } | Delete(..) | Clear | Logout | Note(..)) {
+                 Rect::from_center_size(ctx.screen.center(), vec2(w, h))
+             } else {
+                 Rect::from_min_size(self.v.menu_pos, vec2(w, h))
+@@ -764,6 +855,7 @@ impl Desk {
+                     }
+                 } else if !inside {
+                     self.v.menu = Some(target_menu.clone());
++                    self.v.marks.row = None;
+                     self.v.menu_exit = None;
+                     self.v.menu_time = ctx.time;
+                     self.v.menu_pos = pointer;
+@@ -819,17 +911,20 @@ impl Desk {
              }
              return;
          }
@@ -3364,7 +4759,11 @@ index c9281a6..d36207d 100644
              self.v.submenu = None;
              self.v.submenu_time = ctx.time;
              escape = false;
-@@ -830,6 +875,8 @@ impl Desk {
+             ctx.set_focus(None);
+             ctx.request_repaint();
+         }
+-        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear);
++        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | Note(..));
          let (w, h, pad) = self.menu_dims(ctx, &m, &entries);
          let area = if dialog {
              Rect::from_center_size(ctx.screen.center(), vec2(w, h))
@@ -3373,7 +4772,13 @@ index c9281a6..d36207d 100644
          } else {
              Rect::from_min_size(self.v.menu_pos, vec2(w, h)).clamp_inside(ctx.screen.shrink(12.))
          };
-@@ -866,6 +913,7 @@ impl Desk {
+@@ -861,11 +956,13 @@ impl Desk {
+             }
+         }
+         let mut selected: Option<Do> = None;
++        let mut save_note: Option<(Box<Track>, u8, String)> = None;
+         let mut pick_action: Option<PickAction> = None;
+         let mut open_sub: Option<(SubKind, Rect)> = None;
          let mut plain_hover = false;
          let offset = 1. - presence;
          let panel_rect = area.scale_from_center(1. - 0.08 * offset, 1. - 0.12 * offset);
@@ -3381,27 +4786,91 @@ index c9281a6..d36207d 100644
          Panel::new(("options", self.v.menu_time.to_bits()), panel_rect)
              .presence(1. - offset)
              .order(Order::Popup)
-@@ -1056,6 +1104,7 @@ impl Desk {
+@@ -921,6 +1018,31 @@ impl Desk {
+                             }))
+                         }
+                     }
++                    Note(track, stars, body) => {
++                        heading(ui, tr("Stars and note"));
++                        let b = row(ui, 22.);
++                        let song = format!("{} · {}", track.title, track.artist_names);
++                        text(ui, b, &song, 14., Weight::Regular, MUTED);
++                        let b = row(ui, 40.);
++                        for n in 1..=5 {
++                            let at = sub(b, (n - 1) as f32 * 42., 0., 40., 40.);
++                            let label = tf("{n} of 5 stars", &[("n", &n.to_string())]);
++                            if icon(ui, ("star", n), at, Icon::Star, &label, n <= *stars) {
++                                // The same star again takes the rating away.
++                                *stars = if *stars == n { 0 } else { n }
++                            }
++                        }
++                        ui.add(
++                            TextEdit::new(body)
++                                .width(a.width())
++                                .rows(3)
++                                .hint(tr("Note, only on this computer")),
++                        );
++                        if buttons(ui, a, tr("Save"), &mut close) {
++                            save_note = Some((track.clone(), *stars, body.trim().to_owned()));
++                            close = true
++                        }
++                    }
+                     Delete(..) | Clear => {
+                         let (label, body, ok) = match &m {
+                             Delete(u, n) => (
+@@ -1056,6 +1178,10 @@ impl Desk {
                      }
                  }
              });
 +        }
++        if let Some((track, stars, text)) = save_note {
++            self.save_note(ctx, &track, stars, text)
++        }
          if let Some((kind, anchor)) = open_sub {
              if !submenu
                  .as_ref()
-@@ -1064,7 +1113,10 @@ impl Desk {
+@@ -1064,7 +1190,10 @@ impl Desk {
                  let (sub, size) = match kind {
                      SubKind::Sleep => (Submenu::Sleep, Vec2::ZERO),
                      SubKind::Artists(a) => (Submenu::Artists(a), Vec2::ZERO),
 -                    SubKind::Pick(t) => (Submenu::Pick(PickState::new(*t)), Vec2::ZERO),
 +                    SubKind::Pick(t) => {
-+                        self.jobs.containing(t.uri.clone(), None);
-+                        (Submenu::Pick(PickState::new(*t)), Vec2::ZERO)
++                        self.find_containing(&t, None);
++                        (Submenu::Pick(PickState::new(t)), Vec2::ZERO)
 +                    }
                  };
                  let size = if size.x > 0. {
                      size
-@@ -1237,6 +1289,9 @@ impl Desk {
+@@ -1157,21 +1286,22 @@ impl Desk {
+                     self.open_pick_folder(folder, request);
+                     self.v.menu = Some(m);
+                 }
+-                PickAction::Add(item, track) => {
++                PickAction::Add(item, mut tracks) => {
+                     self.v.submenu = None;
+                     ctx.set_focus(None);
+                     if item.kind == LibraryKind::LikedSongs {
+-                        if !self.saved(&track.uri) {
+-                            self.change(ctx, Change::Like(track, true));
++                        tracks.retain(|t| !self.saved(&t.uri));
++                        if !tracks.is_empty() {
++                            self.change(ctx, Change::Like(tracks, true));
+                         } else {
+                             ctx.toast(Some(Icon::Info), tr("Already in Liked Songs"));
+                         }
+                     } else {
+-                        self.change(ctx, Change::Add(item.uri, track));
++                        self.change(ctx, Change::Add(item.uri, tracks));
+                     }
+                 }
+-                PickAction::Create(track) => {
+-                    self.v.create_add_track = Some(track);
++                PickAction::Create(tracks) => {
++                    self.v.create_add_tracks = tracks;
+                     self.v.submenu = None;
+                     self.popup(
+                         ctx,
+@@ -1237,6 +1367,9 @@ impl Desk {
                          }
                      }
                  }
@@ -3411,12 +4880,34 @@ index c9281a6..d36207d 100644
                  Do::Sleep(choice) => match choice {
                      SleepChoice::Minutes(minutes) => self.set_sleep_minutes(ctx, minutes),
                      SleepChoice::EndOfTrack => self.set_sleep_end_of_track(ctx),
-@@ -1466,9 +1521,28 @@ impl Desk {
+@@ -1301,6 +1434,8 @@ impl Desk {
+                     self.save();
+                 }
+                 Do::Credits(track) => self.open_credits(ctx, *track),
++                Do::Mark => self.v.marks.toggle_row(),
++                Do::MoveMarked(id) => self.move_marked(ctx, Position::BeforeUid(id)),
+             }
+         } else if close {
+             self.v.submenu = None;
+@@ -1387,10 +1522,10 @@ impl Desk {
+                         return Some(SubAction::Pick(PickAction::Back));
+                     }
+                 }
+-                let track = pick.track.clone();
++                let tracks = pick.tracks.clone();
+                 let create = submenu_row(ui, tr("Create playlist"), Some(Icon::Plus), false);
+                 if create.clicked {
+-                    return Some(SubAction::Pick(PickAction::Create(track)));
++                    return Some(SubAction::Pick(PickAction::Create(tracks)));
+                 }
+                 let line = row(ui, 10.);
+                 ui.painter().fill(
+@@ -1466,9 +1601,28 @@ impl Desk {
                              ui.painter()
                                  .icon(vec2(b.left() + 19., b.center().y), 17., icon, ic);
                              let c = MUTED.lerp(WHITE, h);
 +                            let has = if is_liked {
-+                                self.saved(&track.uri)
++                                tracks.iter().all(|t| self.saved(&t.uri))
 +                            } else {
 +                                pick.contains.contains(&item.uri)
 +                            };
@@ -3441,11 +4932,20 @@ index c9281a6..d36207d 100644
                                  item_title(&item.uri, &item.name),
                                  14.5,
                                  Weight::Medium,
+@@ -1486,7 +1640,7 @@ impl Desk {
+                                 if is_folder {
+                                     action = Some(PickAction::OpenFolder(item.clone()));
+                                 } else {
+-                                    action = Some(PickAction::Add(item.clone(), track.clone()));
++                                    action = Some(PickAction::Add(item.clone(), tracks.clone()));
+                                 }
+                             }
+                         }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..dc330f9 100644
+index ad2b6f4..f5328f0 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
-@@ -304,6 +304,97 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
+@@ -304,6 +304,98 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
      });
      order
  }
@@ -3540,10 +5040,11 @@ index ad2b6f4..dc330f9 100644
 +    let old = |v: &str| serde_json::from_str::<Extras>(&format!(r#"{{"snow":"{v}"}}"#)).unwrap();
 +    assert_eq!(["Off", "December", "Always"].map(|v| old(v).weather), [Clear, December, Snow]);
 +}
++pub const PICTURE_BLUR: u32 = 30;
  #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
  #[serde(default)]
  pub struct Extras {
-@@ -314,15 +405,42 @@ pub struct Extras {
+@@ -314,15 +406,50 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
@@ -3558,9 +5059,15 @@ index ad2b6f4..dc330f9 100644
 +    /// Window size to open with, in points at 100 %.
 +    pub window: Option<(f32, f32)>,
      pub eco: bool,
++    /// Keep the effects while a game fills the screen.
++    pub no_game_mode: bool,
      pub fps_limit: FpsLimit,
      pub close_behavior: CloseBehavior,
      pub plain: bool,
++    /// File of the picture behind the cards.
++    pub picture: Option<String>,
++    /// Its blur in percent; `None` is [`PICTURE_BLUR`].
++    pub picture_blur: Option<u32>,
 +    /// Keep the accent of the theme instead of the color of the cover.
 +    pub no_cover_colors: bool,
 +    /// Saturation of the cover colors; `None` is 1.
@@ -3576,6 +5083,8 @@ index ad2b6f4..dc330f9 100644
 +    pub color_theme: usize,
 +    /// Seconds during which two songs fade into each other.
 +    pub crossfade: u64,
++    /// Keep the loudness each song was made with.
++    pub no_leveling: bool,
      pub output: Option<String>,
      pub audio_quality: AudioQuality,
      #[serde(default)]
@@ -3586,7 +5095,7 @@ index ad2b6f4..dc330f9 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +480,33 @@ pub struct Extras {
+@@ -362,6 +489,37 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -3598,29 +5107,33 @@ index ad2b6f4..dc330f9 100644
 +    let steps = steps.clamp(*ZOOM_STEPS.start(), *ZOOM_STEPS.end());
 +    (10 + steps.min(room.max(0))) as f32 / 10.
 +}
++/// Panel sizes are multiples of 5 pixels.
++fn snap_size(v: f32) -> f32 {
++    (v / 5.).round() * 5.
++}
 +/// Width of the library sidebar in a window `w` wide. The page next to it
 +/// keeps at least the room it has in the smallest window.
 +pub fn side_width(want: Option<f32>, w: f32) -> f32 {
-+    want.unwrap_or((w * 0.184).clamp(216., 284.))
-+        .clamp(190., (w - 692.).clamp(284., 520.))
++    snap_size(want.unwrap_or((w * 0.184).clamp(216., 284.)))
++        .clamp(190., snap_size(w - 692.).clamp(285., 520.))
 +}
 +/// Width of the queue, lyrics and device panel.
 +pub fn pane_width(want: Option<f32>, w: f32) -> f32 {
-+    want.unwrap_or((w * 0.28).clamp(314., 460.))
-+        .clamp(280., (w * 0.6).clamp(314., 720.))
++    snap_size(want.unwrap_or((w * 0.28).clamp(314., 460.)))
++        .clamp(280., snap_size(w * 0.6).clamp(315., 720.))
 +}
 +pub const BAR_HEIGHT: f32 = 94.;
 +/// Height of the player bar. Enlarging stops where the bar or the view above
 +/// it would get less room than in the smallest window.
 +pub fn bar_height(want: Option<f32>, size: Vec2) -> f32 {
 +    let room = ((size.x - 32.) / 728. * BAR_HEIGHT).min(size.y - 446.);
-+    want.unwrap_or(BAR_HEIGHT)
-+        .clamp(72., room.clamp(BAR_HEIGHT, 140.))
++    want.map_or(BAR_HEIGHT, snap_size)
++        .clamp(75., room.clamp(BAR_HEIGHT, 140.))
 +}
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +571,7 @@ impl Extras {
+@@ -426,6 +584,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -3628,7 +5141,7 @@ index ad2b6f4..dc330f9 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -441,6 +587,8 @@ pub struct View {
+@@ -441,6 +600,8 @@ pub struct View {
      pub editing: bool,
      pub filter: usize,
      pub local_filter: String,
@@ -3637,16 +5150,20 @@ index ad2b6f4..dc330f9 100644
      pub pane: Pane,
      pub last_pane: Pane,
      pub expanded: bool,
-@@ -457,6 +605,8 @@ pub struct View {
+@@ -455,8 +616,11 @@ pub struct View {
+     pub submenu_pos: Vec2,
+     pub submenu_time: f64,
      pub right_targets: Vec<(Rect, menus::Menu)>,
-     pub create_add_track: Option<Track>,
+-    pub create_add_track: Option<Track>,
++    pub create_add_tracks: Vec<Track>,
++    pub marks: marks::Marks,
      pub sleep: Option<SleepTimer>,
 +    /// Action in Settings that waits for a key.
 +    pub capture: Option<hotkeys::Action>,
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -475,6 +625,15 @@ pub struct View {
+@@ -475,7 +639,22 @@ pub struct View {
      pub started: bool,
      pub outputs: Option<Vec<(String, String)>>,
      pub history_tab: usize,
@@ -3654,15 +5171,22 @@ index ad2b6f4..dc330f9 100644
 +    pub loop_from: Option<(String, u64)>,
 +    /// Seconds the player was last told.
 +    pub crossfade: u64,
++    pub leveling: bool,
 +    /// The page "Recents" shows the statistics.
 +    pub stats_tab: usize,
 +    pub stats_period: usize,
 +    /// Counted for the chosen period; empty after a new entry.
 +    pub stats: Option<stats::Summary>,
      pub fullscreen: bool,
++    /// Another program fills a screen, probably a game.
++    pub game: bool,
++    pub game_checked: f64,
++    #[cfg(windows)]
++    pub game_watch: game::Watch,
      pub media_tried: bool,
      pub media_error: bool,
-@@ -508,7 +667,7 @@ pub struct View {
+     pub stage: stage::Stage,
+@@ -508,7 +687,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -3671,7 +5195,7 @@ index ad2b6f4..dc330f9 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -898,6 +1057,33 @@ mod tests {
+@@ -898,6 +1077,35 @@ mod tests {
          );
      }
      #[test]
@@ -3690,14 +5214,16 @@ index ad2b6f4..dc330f9 100644
 +        let extras: Extras = serde_json::from_str("{}").unwrap();
 +        let (big, smallest) = (vec2(1340., 844.), vec2(760., 540.));
 +        assert_eq!(bar_height(extras.bar_height, big), BAR_HEIGHT);
-+        assert_eq!((bar_height(Some(1.), big), bar_height(Some(999.), big)), (72., 140.));
++        assert_eq!((bar_height(Some(1.), big), bar_height(Some(999.), big)), (75., 140.));
 +        assert_eq!(bar_height(Some(140.), smallest), BAR_HEIGHT);
 +        for w in [500., 760., 1010., 1340., 3840.] {
 +            let auto = side_width(None, w);
-+            assert!((216. ..=284.).contains(&auto));
++            assert!((215. ..=285.).contains(&auto) && auto % 5. == 0.);
++            let sizes = [231., 247.4, 263.].map(|v| side_width(Some(v), w));
++            assert_eq!(sizes, [230., 245., 265.]);
 +            assert!(side_width(Some(1.), w) <= auto && side_width(Some(9e9), w) >= auto);
 +            let auto = pane_width(None, w);
-+            assert!((314. ..=460.).contains(&auto));
++            assert!((315. ..=460.).contains(&auto) && auto % 5. == 0.);
 +            assert!(pane_width(Some(1.), w) <= auto && pane_width(Some(9e9), w) >= auto);
 +        }
 +    }
@@ -3705,7 +5231,7 @@ index ad2b6f4..dc330f9 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1112,33 @@ mod tests {
+@@ -926,3 +1134,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -4336,9 +5862,216 @@ index 0000000..fec8acf
 +    cat.step(300., [(50., 60.), (90., 100.)], &mut rng);
 +    assert!(cat.at.unwrap() <= 100.);
 +}
+diff --git a/crates/rustify/src/native.rs b/crates/rustify/src/native.rs
+index 1d5e22d..a2729e5 100644
+--- a/crates/rustify/src/native.rs
++++ b/crates/rustify/src/native.rs
+@@ -8,7 +8,7 @@ use super::worker::{FPS, VH, VW};
+ #[cfg(windows)]
+ use windows::{
+     core::Interface,
+-    Win32::{Media::MediaFoundation::*, System::Com::*, UI::Shell::*},
++    Win32::{Media::MediaFoundation::*, System::Com::*, UI::Shell::{Common::COMDLG_FILTERSPEC, *}},
+ };
+ 
+ /// Every track needs a few short-lived buffers of many megabytes. After the
+@@ -31,11 +31,22 @@ pub fn tune_allocator() {}
+ 
+ #[cfg(all(not(windows), not(target_os = "macos")))]
+ pub fn pick_folder() -> Option<String> {
+-    use std::process::Command;
+-    for (bin, args) in [
++    pick([
+         ("zenity", vec!["--file-selection", "--directory"]),
+         ("kdialog", vec!["--getexistingdirectory", "."]),
+-    ] {
++    ])
++}
++#[cfg(all(not(windows), not(target_os = "macos")))]
++pub fn pick_picture() -> Option<String> {
++    pick([
++        ("zenity", vec!["--file-selection", "--file-filter=*.jpg *.jpeg *.png *.JPG *.PNG"]),
++        ("kdialog", vec!["--getopenfilename", ".", "*.jpg *.jpeg *.png *.JPG *.PNG"]),
++    ])
++}
++#[cfg(all(not(windows), not(target_os = "macos")))]
++fn pick(tools: [(&str, Vec<&str>); 2]) -> Option<String> {
++    use std::process::Command;
++    for (bin, args) in tools {
+         let Ok(out) = Command::new(bin).args(args).output() else {
+             continue;
+         };
+@@ -52,12 +63,16 @@ pub fn pick_folder() -> Option<String> {
+ 
+ #[cfg(target_os = "macos")]
+ pub fn pick_folder() -> Option<String> {
+-    use std::process::Command;
+-    let script = format!(
+-        r#"POSIX path of (choose folder with prompt "{}")"#,
+-        crate::i18n::tr("Choose a music folder")
+-    );
+-    let out = Command::new("osascript")
++    let prompt = crate::i18n::tr("Choose a music folder");
++    pick(format!(r#"POSIX path of (choose folder with prompt "{prompt}")"#))
++}
++#[cfg(target_os = "macos")]
++pub fn pick_picture() -> Option<String> {
++    pick(r#"POSIX path of (choose file of type {"public.jpeg", "public.png"})"#.into())
++}
++#[cfg(target_os = "macos")]
++fn pick(script: String) -> Option<String> {
++    let out = std::process::Command::new("osascript")
+         .args(["-e", script.as_str()])
+         .output()
+         .ok()?;
+@@ -95,15 +110,31 @@ impl Drop for Media {
+ 
+ #[cfg(windows)]
+ pub fn pick_folder() -> Option<String> {
++    pick(false)
++}
++#[cfg(windows)]
++pub fn pick_picture() -> Option<String> {
++    pick(true)
++}
++#[cfg(windows)]
++fn pick(picture: bool) -> Option<String> {
+     // A fresh STA avoids inheriting a media worker's MTA.
+-    std::thread::spawn(|| unsafe {
++    std::thread::spawn(move || unsafe {
+         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().ok()?;
+         let _apt = Apartment;
+         let dialog: IFileOpenDialog =
+             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
++        let kind = if picture { FOS_FILEMUSTEXIST } else { FOS_PICKFOLDERS };
+         dialog
+-            .SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)
++            .SetOptions(kind | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)
+             .ok()?;
++        if picture {
++            let filter = COMDLG_FILTERSPEC {
++                pszName: windows::core::w!("JPG, PNG"),
++                pszSpec: windows::core::w!("*.jpg;*.jpeg;*.png"),
++            };
++            dialog.SetFileTypes(&[filter]).ok()?
++        }
+         dialog.Show(None).ok()?;
+         let path = dialog
+             .GetResult()
+diff --git a/crates/rustify/src/notes.rs b/crates/rustify/src/notes.rs
+new file mode 100644
+index 0000000..9471673
+--- /dev/null
++++ b/crates/rustify/src/notes.rs
+@@ -0,0 +1,105 @@
++//! Stars and a short text per song. They stay on this computer.
++use super::*;
++use std::collections::BTreeMap;
++
++#[derive(Clone, Default, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
++#[serde(default)]
++pub struct Note {
++    pub stars: u8,
++    pub text: String,
++    /// Only so that the file is readable.
++    song: String,
++}
++#[derive(Default)]
++pub struct Notes(BTreeMap<String, Note>);
++
++fn path() -> PathBuf {
++    user_data::data_dir().join("notes.json")
++}
++fn write(path: &std::path::Path, notes: &BTreeMap<String, Note>) -> std::io::Result<()> {
++    if let Some(dir) = path.parent() {
++        std::fs::create_dir_all(dir)?
++    }
++    let new = path.with_extension("json.new");
++    std::fs::write(&new, serde_json::to_vec_pretty(notes)?)?;
++    std::fs::rename(new, path)
++}
++fn read(path: &std::path::Path) -> BTreeMap<String, Note> {
++    let Ok(data) = std::fs::read(path) else {
++        return BTreeMap::new();
++    };
++    serde_json::from_slice(&data).unwrap_or_else(|_| {
++        // The next note would overwrite a file that cannot be read.
++        let _ = std::fs::rename(path, path.with_extension("json.broken"));
++        BTreeMap::new()
++    })
++}
++impl Notes {
++    pub fn load() -> Self {
++        Self(read(&path()))
++    }
++    pub fn get(&self, uri: &str) -> Note {
++        self.0.get(uri).cloned().unwrap_or_default()
++    }
++    fn set(&mut self, uri: &str, note: Note) {
++        if note.stars == 0 && note.text.is_empty() {
++            self.0.remove(uri);
++        } else {
++            self.0.insert(uri.into(), note);
++        }
++    }
++}
++impl Desk {
++    pub fn save_note(&mut self, ctx: &mut Context, t: &Track, stars: u8, text: String) {
++        let song = format!("{} - {}", t.artist_names, t.title);
++        self.notes.set(&t.uri, Note { stars, text, song });
++        match write(&path(), &self.notes.0) {
++            Ok(()) => ctx.toast(Some(Icon::Check), tr("Note saved")),
++            Err(_) => ctx.toast(Some(Icon::Warning), tr("Couldn’t save the note")),
++        }
++    }
++    /// Room for [`Self::note_badge`], 0 for a song without a note.
++    pub fn note_width(&self, uri: &str) -> f32 {
++        let Some(note) = self.notes.0.get(uri) else {
++            return 0.;
++        };
++        8. + if note.stars > 0 { 30. } else { 0. } + if note.text.is_empty() { 0. } else { 22. }
++    }
++    pub fn note_badge(&self, ui: &mut Ui, a: Rect, uri: &str, id: Id) {
++        let Some(note) = self.notes.0.get(uri) else {
++            return;
++        };
++        let mut x = a.left();
++        if note.stars > 0 {
++            let c = accent_color();
++            ui.painter().icon(vec2(x + 7., a.center().y), 13., Icon::Star, c);
++            let at = rect(x + 16., a.top(), 14., a.height());
++            text(ui, at, &note.stars.to_string(), 13., Weight::Semibold, c);
++            x += 30.
++        }
++        if !note.text.is_empty() {
++            ui.painter().icon(vec2(x + 7., a.center().y), 14., Icon::Pencil, MUTED);
++        }
++        let over = ui.ctx.input.pointer.is_some_and(|p| a.contains(p) && ui.clip.contains(p));
++        if over && !note.text.is_empty() && self.v.menu.is_none() {
++            tooltip(ui.ctx, id.with("note"), a, &ellipsize(&note.text, 160))
++        }
++    }
++}
++#[test]
++fn notes_survive_a_restart_and_a_broken_file() {
++    let dir = std::env::temp_dir().join(format!("rustify-notes-{}", std::process::id()));
++    let file = dir.join("notes.json");
++    let mut notes = Notes::default();
++    let note = |stars, text: &str| Note { stars, text: text.into(), song: "Demo".into() };
++    notes.set("a", note(4, "Für den „Sommer“\nlaut"));
++    notes.set("b", note(2, ""));
++    notes.set("b", note(0, ""));
++    write(&file, &notes.0).unwrap();
++    assert_eq!(read(&file), notes.0);
++    assert_eq!(notes.0.len(), 1, "an empty note goes away");
++    std::fs::write(&file, b"{\"a\": {\"stars\"").unwrap();
++    assert!(read(&file).is_empty());
++    assert!(file.with_extension("json.broken").exists());
++    std::fs::remove_dir_all(dir).unwrap();
++}
 diff --git a/crates/rustify/src/overlay.rs b/crates/rustify/src/overlay.rs
 new file mode 100644
-index 0000000..2c48524
+index 0000000..19c44c5
 --- /dev/null
 +++ b/crates/rustify/src/overlay.rs
 @@ -0,0 +1,1370 @@
@@ -4643,7 +6376,7 @@ index 0000000..2c48524
 +            Action::Previous => self.skip(-1),
 +            Action::Louder | Action::Quieter => {
 +                let step = if action == Action::Louder { 0.05 } else { -0.05 };
-+                let volume = (self.shown_volume() + step).clamp(0., 1.);
++                let volume = step_volume(self.shown_volume(), step);
 +                self.drag_volume(volume, ctx.time);
 +                self.overlay.note(Note::Volume)
 +            }
@@ -5713,7 +7446,7 @@ index 0000000..2c48524
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..26d85d4 100644
+index 1e64890..a537eaf 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
 @@ -17,7 +17,7 @@ const SEARCH_FILTERS: &[&str] = &[
@@ -5914,6 +7647,42 @@ index 1e64890..26d85d4 100644
          let combo_w = 240.;
          let combo = sub(a, 0., 2., combo_w, 34.);
          let picked = ui.in_rect(("playlist-sort", uri), combo, |ui| {
+@@ -1381,7 +1431,7 @@ impl Desk {
+     }
+     fn reveal_hero_rect(&self, ui: &mut Ui, a: Rect) -> Rect {
+         if self.v.rendering_old
+-            || self.extra.reduce
++            || self.calm()
+             || !matches!(self.v.transition, Transition::Reveal)
+             || self.v.entered < 0.
+         {
+@@ -1404,7 +1454,7 @@ impl Desk {
+         page_ready: bool,
+         scroll_y: f32,
+     ) {
+-        if self.extra.reduce {
++        if self.calm() {
+             self.v.cover_morph = None;
+             return;
+         }
+@@ -1499,7 +1549,7 @@ impl Desk {
+         }
+         let w = ui.available_width();
+         let top = ui.next_pos().y;
+-        let reduce = self.extra.reduce;
++        let reduce = self.calm();
+         let switching = self.v.home_prev.is_some();
+         let fade_only = switching && self.v.home_fade_only;
+         let t = if switching && !reduce {
+@@ -1596,7 +1646,7 @@ impl Desk {
+         self.popup(ctx, menu)
+     }
+     fn reveal(&self, ui: &mut Ui, a: Rect) -> f32 {
+-        if self.extra.reduce {
++        if self.calm() {
+             return 1.;
+         }
+         let age = (ui.ctx.time - self.v.entered) as f32;
 @@ -1609,13 +1659,9 @@ impl Desk {
          }
          f
@@ -5957,8 +7726,121 @@ index 1e64890..26d85d4 100644
      let inside = ui
          .ctx
          .input
+diff --git a/crates/rustify/src/picture.rs b/crates/rustify/src/picture.rs
+new file mode 100644
+index 0000000..96c6992
+--- /dev/null
++++ b/crates/rustify/src/picture.rs
+@@ -0,0 +1,107 @@
++//! A picture of the user behind the cards.
++use super::*;
++use image::{imageops, DynamicImage, ImageDecoder, ImageReader, RgbaImage};
++
++/// Longest side of the picture on the GPU.
++const SIDE: u32 = 2560;
++/// Deviation of the strongest blur, for a picture of that size.
++const BLUR: f32 = 70.;
++
++#[derive(Default)]
++pub struct Picture {
++    /// The image and its aspect.
++    shown: Option<(ImageId, f32)>,
++    /// File and blur of `shown`, or of the last failure.
++    made: (String, u32),
++    loading: bool,
++}
++impl Picture {
++    pub fn idle(&self) -> bool {
++        !self.loading
++    }
++    pub fn clear(&mut self, ctx: &mut Context) {
++        if let Some((id, _)) = std::mem::take(self).shown {
++            ctx.remove_image(id)
++        }
++    }
++    /// Draws the picture `path`. `false` while there is nothing to draw.
++    pub fn show(&mut self, ctx: &mut Context, jobs: &Jobs, path: &str, blur: u32) -> bool {
++        if !self.loading && (self.made.0 != path || self.made.1 != blur) {
++            self.loading = true;
++            jobs.picture(path.into(), blur)
++        }
++        let Some((id, aspect)) = self.shown else {
++            return false;
++        };
++        let s = ctx.screen;
++        let mut p = ctx.background();
++        p.image(s, 0., id, fill_uv(aspect, s.width() / s.height()), Color::WHITE);
++        // Keeps text readable on a bright picture. Dark panels need less of it.
++        let share = if css::active().panel_bg.is_some() { 0.5 } else { 1. };
++        let dark = Color::hex(0x080714).fade(share);
++        p.gradient(s, 0., dark.fade(0.48), dark.fade(0.75), vec2(-0.14, 1.));
++        true
++    }
++    /// `false` if the file could not be read.
++    pub fn loaded(&mut self, ctx: &mut Context, path: String, blur: u32, data: Option<RgbaImage>) -> bool {
++        self.clear(ctx);
++        self.made = (path, blur);
++        self.shown = data.map(|img| {
++            let (w, h) = img.dimensions();
++            (ctx.add_image(w, h, img.into_raw()), w as f32 / h as f32)
++        });
++        ctx.request_repaint();
++        self.shown.is_some()
++    }
++}
++/// The middle part of an image that fills the screen without distortion.
++fn fill_uv(image: f32, screen: f32) -> Rect {
++    let (w, h) = ((screen / image).min(1.), (image / screen).min(1.));
++    rect((1. - w) * 0.5, (1. - h) * 0.5, w, h)
++}
++/// Reads a picture, upright and with `blur` from 0 to 100.
++pub fn load(path: &str, blur: u32) -> Option<RgbaImage> {
++    let mut decoder = ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_decoder().ok()?;
++    let turn = decoder.orientation().ok()?;
++    let mut img = DynamicImage::from_decoder(decoder).ok()?;
++    // A blurred picture needs fewer pixels, which also makes the blur quick.
++    let sigma = BLUR * (blur.min(100) as f32 / 100.).powi(2);
++    let shrink = (sigma / 6.).max(1.);
++    let side = (SIDE as f32 / shrink) as u32;
++    if img.width().max(img.height()) > side {
++        img = img.thumbnail(side, side)
++    }
++    img.apply_orientation(turn);
++    let mut img = img.into_rgba8();
++    // Clear parts would show nothing at all behind the cards.
++    for px in img.pixels_mut() {
++        let a = px[3] as u32;
++        for c in &mut px.0[..3] {
++            *c = (*c as u32 * a / 255) as u8
++        }
++        px[3] = 255
++    }
++    // The deviation belongs to a picture of full size, small ones get less.
++    let sigma = sigma * img.width().max(img.height()) as f32 / SIDE as f32;
++    Some(if sigma > 0.3 { imageops::fast_blur(&img, sigma) } else { img })
++}
++#[test]
++fn a_picture_fills_the_window_and_blurs() {
++    assert_eq!(fill_uv(2., 1.), rect(0.25, 0., 0.5, 1.));
++    assert_eq!(fill_uv(1., 2.), rect(0., 0.25, 1., 0.5));
++    let file = std::env::temp_dir().join(format!("rustify-picture-{}.png", std::process::id()));
++    let path = file.to_str().unwrap();
++    // Left half white, right half clear.
++    let img = RgbaImage::from_fn(3000, 1500, |x, _| image::Rgba([255, 255, 255, if x < 1500 { 255 } else { 0 }]));
++    img.save(&file).unwrap();
++    let sharp = load(path, 0).unwrap();
++    assert_eq!(sharp.dimensions(), (2560, 1280));
++    assert_eq!((sharp[(1270, 600)].0, sharp[(1290, 600)].0), ([255; 4], [0, 0, 0, 255]));
++    let soft = load(path, 100).unwrap();
++    let (w, h) = soft.dimensions();
++    let edge = soft[(w / 2, h / 2)].0;
++    assert!((90..165).contains(&edge[0]) && edge[3] == 255, "{edge:?}");
++    std::fs::write(&file, b"no picture").unwrap();
++    assert!(load(path, 0).is_none());
++    std::fs::remove_file(file).unwrap();
++}
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..762bd8c 100644
+index 90428e6..970feee 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
 @@ -195,13 +195,15 @@ impl Desk {
@@ -6045,7 +7927,7 @@ index 90428e6..762bd8c 100644
          let (speaker, label) = if v == 0.0 {
              (Icon::VolumeX, tr("Unmute  ·  M"))
          } else if v < 0.5 {
-@@ -270,58 +283,68 @@ impl Desk {
+@@ -270,58 +283,69 @@ impl Desk {
          } else {
              (Icon::Volume, tr("Mute  ·  M"))
          };
@@ -6070,7 +7952,8 @@ index 90428e6..762bd8c 100644
 +        let mut changed = false;
 +        if !locked {
 +            let wheel = ui.scroll_wheel(ui.make_id("volume-wheel"), a, false, true);
-+            changed |= turn_volume(&mut v, wheel.y);
++            let rest = ui.make_id("volume-rest");
++            changed |= turn_volume(ui.ctx, rest, &mut v, wheel.y);
 +        }
 +        if folded {
 +            changed |= volume_popup(ui, speaker_at, over && !locked, &mut v, k);
@@ -6158,7 +8041,7 @@ index 90428e6..762bd8c 100644
          }
      }
      fn expand_player(&mut self, now: f64) {
-@@ -339,12 +362,14 @@ impl Desk {
+@@ -339,16 +363,18 @@ impl Desk {
      }
      pub fn bar(&mut self, ui: &mut Ui, a: Rect) {
          let audio = self.audio.clone();
@@ -6177,7 +8060,12 @@ index 90428e6..762bd8c 100644
          if let Some(t) = &audio.now_playing {
              let old = self.v.bar_old.clone();
              let sign = self.v.bar_sign;
-@@ -407,9 +432,11 @@ impl Desk {
+-            let ease = if old.is_some() && !self.extra.reduce {
++            let ease = if old.is_some() && !self.calm() {
+                 stage::phase(ui.ctx.time, self.v.bar_since, 0.34)
+             } else {
+                 1.
+@@ -407,9 +433,11 @@ impl Desk {
              if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
                  self.expand_player(ui.ctx.time)
              }
@@ -6192,7 +8080,7 @@ index 90428e6..762bd8c 100644
              let mut secondary = false;
              if sliding {
                  let clip = ui.clip;
-@@ -425,7 +452,7 @@ impl Desk {
+@@ -425,7 +453,7 @@ impl Desk {
                          ui,
                          title.translate(vec2(dx_old, 0.)),
                          &old.title,
@@ -6201,7 +8089,7 @@ index 90428e6..762bd8c 100644
                          Weight::Semibold,
                          WHITE,
                      );
-@@ -435,7 +462,7 @@ impl Desk {
+@@ -435,7 +463,7 @@ impl Desk {
                      ui,
                      title.translate(vec2(dx_new, 0.)),
                      &t.title,
@@ -6210,7 +8098,7 @@ index 90428e6..762bd8c 100644
                      Weight::Semibold,
                      WHITE,
                  );
-@@ -446,7 +473,7 @@ impl Desk {
+@@ -446,7 +474,7 @@ impl Desk {
                          ui,
                          ar.translate(vec2(dx_old, 0.)),
                          &old.artist_names,
@@ -6219,7 +8107,7 @@ index 90428e6..762bd8c 100644
                          Weight::Regular,
                          MUTED,
                      );
-@@ -456,7 +483,7 @@ impl Desk {
+@@ -456,7 +484,7 @@ impl Desk {
                      ui,
                      ar.translate(vec2(dx_new, 0.)),
                      &t.artist_names,
@@ -6228,7 +8116,7 @@ index 90428e6..762bd8c 100644
                      Weight::Regular,
                      MUTED,
                  );
-@@ -468,9 +495,9 @@ impl Desk {
+@@ -468,9 +496,9 @@ impl Desk {
                      ui,
                      title,
                      &t.title,
@@ -6240,7 +8128,7 @@ index 90428e6..762bd8c 100644
                  );
                  if r.clicked() {
                      self.expand_player(ui.ctx.time)
-@@ -491,7 +518,7 @@ impl Desk {
+@@ -491,7 +519,7 @@ impl Desk {
                      bar_artists,
                      &t.artists,
                      &t.artist_names,
@@ -6249,7 +8137,7 @@ index 90428e6..762bd8c 100644
                      Weight::Regular,
                      MUTED,
                      &mut artist_targets,
-@@ -522,7 +549,7 @@ impl Desk {
+@@ -522,7 +550,7 @@ impl Desk {
                  && icon(
                      ui,
                      "fav",
@@ -6258,7 +8146,7 @@ index 90428e6..762bd8c 100644
                      Icon::Heart,
                      tr("Like"),
                      self.saved(&t.uri),
-@@ -530,25 +557,33 @@ impl Desk {
+@@ -530,25 +558,33 @@ impl Desk {
              {
                  self.like(ui.ctx, t)
              }
@@ -6268,7 +8156,7 @@ index 90428e6..762bd8c 100644
 +                && !local_files::is_local_uri(&t.uri)
 +                && icon(ui, "add", b, Icon::Plus, tr("Add to playlist"), false)
 +            {
-+                self.pick_playlist(ui.ctx, t, b)
++                self.pick_playlist(ui.ctx, vec![t.clone()], b)
 +            }
              if secondary && t.narration.is_none() {
                  self.popup(ui.ctx, Menu::track(t.clone(), None))
@@ -6297,7 +8185,7 @@ index 90428e6..762bd8c 100644
                  Weight::Regular,
                  MUTED,
              );
-@@ -556,11 +591,24 @@ impl Desk {
+@@ -556,11 +592,24 @@ impl Desk {
                  self.go(Route::item(LIKED))
              }
          }
@@ -6324,7 +8212,7 @@ index 90428e6..762bd8c 100644
              audio.is_playing(),
              audio.audio_loading || self.v.pending_play.is_some(),
          ) {
-@@ -592,7 +640,7 @@ impl Desk {
+@@ -592,7 +641,7 @@ impl Desk {
                      && icon(
                          ui,
                          "skip-dj",
@@ -6333,7 +8221,7 @@ index 90428e6..762bd8c 100644
                          Icon::Music,
                          tr("Skip speech"),
                          false,
-@@ -602,7 +650,7 @@ impl Desk {
+@@ -602,7 +651,7 @@ impl Desk {
                  }
                  continue;
              }
@@ -6342,7 +8230,7 @@ index 90428e6..762bd8c 100644
                  match i {
                      Icon::Shuffle => self.toggle_shuffle_active(),
                      Icon::Backward => self.skip(-1),
-@@ -611,16 +659,17 @@ impl Desk {
+@@ -611,16 +660,17 @@ impl Desk {
                  }
              }
          }
@@ -6368,7 +8256,7 @@ index 90428e6..762bd8c 100644
          for (i, s, on) in [
              (
                  Icon::TrackDetails,
-@@ -647,6 +696,10 @@ impl Desk {
+@@ -647,6 +697,10 @@ impl Desk {
              if i == Icon::TrackDetails && small {
                  continue;
              }
@@ -6379,7 +8267,7 @@ index 90428e6..762bd8c 100644
              let b = rect(xx, a.center().y - step * 0.5, step, step);
              if icon(ui, s, b, i, s, on) {
                  match i {
-@@ -686,7 +739,7 @@ impl Desk {
+@@ -686,7 +740,7 @@ impl Desk {
                  label,
                  13.5,
                  Weight::Semibold,
@@ -6388,7 +8276,7 @@ index 90428e6..762bd8c 100644
              );
              if clear
                  && self.remote_target().is_none()
-@@ -800,8 +853,9 @@ impl Desk {
+@@ -800,8 +854,9 @@ impl Desk {
              .presence(pane_t)
              .order(Order::Window)
              .padding(17.)
@@ -6399,7 +8287,7 @@ index 90428e6..762bd8c 100644
                  ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                  let b = row(ui, 40.);
                  if pane == Pane::Queue {
-@@ -880,7 +934,7 @@ impl Desk {
+@@ -880,7 +935,7 @@ impl Desk {
                              tr("NOW PLAYING"),
                              10.5,
                              Weight::Bold,
@@ -6409,7 +8297,7 @@ index 90428e6..762bd8c 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..34da4b6 100644
+index 42ec3c9..1b3ba3f 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -6443,12 +8331,13 @@ index 42ec3c9..34da4b6 100644
                  ..Default::default()
              });
          let language_first = extra.language.is_none();
-@@ -252,9 +260,17 @@ impl Desk {
+@@ -252,9 +260,18 @@ impl Desk {
              movie: Default::default(),
              updater: Default::default(),
              news: updater::News::startup(),
 +            overlay: Default::default(),
 +            listener: Default::default(),
++            notes: notes::Notes::load(),
              v: View::default(),
          };
          d.v.connect = d.connect.snapshot();
@@ -6461,7 +8350,7 @@ index 42ec3c9..34da4b6 100644
          if language_first || discord_migrated || new_id || search_history_migrated {
              d.save();
          }
-@@ -438,11 +454,14 @@ impl Desk {
+@@ -438,11 +455,14 @@ impl Desk {
          // Signing out stops playback but keeps the listening position for the
          // same account, just like closing and reopening the app.
          self.save();
@@ -6476,7 +8365,7 @@ index 42ec3c9..34da4b6 100644
          self.movie.clear(ctx);
          self.art.clear(ctx);
          self.extra.history.clear();
-@@ -495,6 +514,8 @@ impl Desk {
+@@ -495,6 +515,8 @@ impl Desk {
          self.v.video = 0;
          self.v.search_at = None;
          self.v.filter = 0;
@@ -6485,7 +8374,7 @@ index 42ec3c9..34da4b6 100644
          self.v.query = if let Route::Search(q) = &r {
              q.clone()
          } else {
-@@ -788,6 +809,41 @@ impl Desk {
+@@ -788,6 +810,41 @@ impl Desk {
              self.player.send(PlayerCommand::SetPaused(true));
          }
      }
@@ -6527,19 +8416,38 @@ index 42ec3c9..34da4b6 100644
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1320,6 +1376,63 @@ impl Desk {
+@@ -1314,12 +1371,82 @@ impl Desk {
+             )
+         }
+     }
++    /// Animations rest, because the user wants it or a game runs.
++    pub fn calm(&self) -> bool {
++        self.extra.reduce || self.v.game
++    }
++    /// Fewer frames and simpler glass.
++    pub fn saving(&self) -> bool {
++        self.extra.eco || self.v.game
++    }
+     pub fn tick(&mut self, ctx: &mut Context) {
+         #[cfg(windows)]
+         setup::handoff(ctx, &mut self.setup_child);
          if self.v.loading_since.is_none() && self.loading.contains_key(&self.route) {
              self.v.loading_since = Some(ctx.time);
          }
 +        self.refresh(ctx);
 +        self.dj_tick(ctx);
 +        self.sleep_poll(Some(ctx));
-+        ctx.quality = if self.extra.eco {
++        #[cfg(windows)]
++        if ctx.time - self.v.game_checked >= 1. {
++            self.v.game_checked = ctx.time;
++            self.v.game = !self.extra.no_game_mode && self.v.game_watch.running()
++        }
++        ctx.quality = if self.saving() {
 +            Quality::Low
 +        } else {
 +            Quality::Reduced
 +        };
-+        ctx.theme.reduce_motion = self.extra.reduce;
++        ctx.theme.reduce_motion = self.calm();
 +        self.receive(ctx);
 +        self.art.trim(ctx);
 +        self.sync_canvas(ctx);
@@ -6579,7 +8487,7 @@ index 42ec3c9..34da4b6 100644
 +            20
 +        } else if busy {
 +            35
-+        } else if self.audio.is_playing() {
++        } else if self.audio.is_playing() && !self.v.game {
 +            125
 +        } else {
 +            420
@@ -6591,7 +8499,7 @@ index 42ec3c9..34da4b6 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1449,19 @@ impl Desk {
+@@ -1336,14 +1463,23 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -6612,13 +8520,17 @@ index 42ec3c9..34da4b6 100644
 +            self.v.crossfade = secs;
 +            self.player.send(PlayerCommand::SetCrossfade(secs * 1000))
 +        }
++        if self.v.leveling == self.extra.no_leveling {
++            self.v.leveling = !self.extra.no_leveling;
++            self.player.send(PlayerCommand::SetLeveling(self.v.leveling))
++        }
 +    }
 +    /// Takes in finished background work.
 +    pub fn receive(&mut self, ctx: &mut Context) {
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1629,7 @@ impl Desk {
+@@ -1511,6 +1647,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -6626,13 +8538,33 @@ index 42ec3c9..34da4b6 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1601,6 +1720,14 @@ impl Desk {
+@@ -1545,6 +1682,19 @@ impl Desk {
+                 Event::Changed(result) => self.finish_change(ctx, result),
+                 Event::Picked(Some(path)) => self.add_folder(path),
+                 Event::Picked(None) => (),
++                Event::PickedPicture(path) => {
++                    self.extra.picture = Some(path);
++                    // The same file may have changed.
++                    self.art.picture.clear(ctx);
++                    self.save()
++                }
++                // Another picture may have been chosen meanwhile.
++                Event::Picture(path, ..) if self.extra.picture.as_ref() != Some(&path) => (),
++                Event::Picture(path, blur, img) => {
++                    if !self.art.picture.loaded(ctx, path, blur, img) {
++                        ctx.toast(Some(Icon::Warning), tr("The picture can’t be opened"))
++                    }
++                }
+                 Event::Scanned(ok) => {
+                     self.v.scanning = false;
+                     if std::mem::take(&mut self.v.rescan) {
+@@ -1601,6 +1751,14 @@ impl Desk {
                          }
                      }
                  }
 +                Event::Containing(uri, list) => {
 +                    if let Some(menus::Submenu::Pick(pick)) = self.v.submenu.as_mut() {
-+                        if pick.track.uri == uri {
++                        if matches!(&pick.tracks[..], [t] if t.uri == uri) {
 +                            pick.contains.extend(list);
 +                            ctx.request_repaint()
 +                        }
@@ -6641,7 +8573,7 @@ index 42ec3c9..34da4b6 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1753,9 @@ impl Desk {
+@@ -1626,50 +1784,9 @@ impl Desk {
                  }
              }
          }
@@ -6693,7 +8625,7 @@ index 42ec3c9..34da4b6 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1765,12 @@ impl Desk {
+@@ -1679,12 +1796,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -6702,13 +8634,35 @@ index 42ec3c9..34da4b6 100644
                  self.movie.available = Some(false);
              }
          }
++        let canvas = self.extra.canvas && !self.v.game;
          let can_canvas =
 -            cfg!(windows) && uri.starts_with("spotify:track:") && !ctx.software_renderer();
 +            CANVAS && uri.starts_with("spotify:track:") && !ctx.software_renderer();
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1732,6 +1818,10 @@ impl Desk {
+@@ -1692,7 +1810,7 @@ impl Desk {
+         // depend on the first request completing. Failures are retried instead of cached as
+         // "unavailable", which used to last until the next track change.
+         if can_canvas
+-            && self.extra.canvas
++            && canvas
+             && self.movie.available.is_none()
+             && self.movie.meta_task.is_none()
+             && self.movie.meta_due(ctx.time)
+@@ -1701,9 +1819,9 @@ impl Desk {
+             self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
+         }
+         let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
+-        if !visible || !self.extra.canvas {
++        if !visible || !canvas {
+             // Let the closing animation finish and avoid decoding again on a quick reopen.
+-            if !self.extra.canvas || ctx.time - self.movie.last_visible > 1. {
++            if !canvas || ctx.time - self.movie.last_visible > 1. {
+                 self.movie.release_video(ctx);
+             }
+             return;
+@@ -1732,6 +1850,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -6755,10 +8709,19 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..8741c82 100644
+index 384c3de..2a5ed12 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
-@@ -78,6 +78,17 @@ impl Desk {
+@@ -50,6 +50,8 @@ impl Desk {
+             } else if self.v.editing {
+                 ctx.set_focus(None);
+                 self.v.editing = false
++            } else if !self.v.marks.is_empty() {
++                self.v.marks.clear()
+             } else if self.v.fullscreen {
+                 self.v.fullscreen = false
+             } else if self.v.pane != Pane::None {
+@@ -78,12 +80,26 @@ impl Desk {
                  self.go(Route::Search(String::new()))
              }
          }
@@ -6776,10 +8739,26 @@ index 384c3de..8741c82 100644
          if self.v.editing {
              return;
          }
-@@ -114,11 +125,33 @@ impl Desk {
-         if command(ctx, Key::Down) {
-             self.set_volume_active((self.audio.volume - 0.05).max(0.))
+         if ctx.input.take_key(Key::Space) {
+             self.toggle()
          }
++        if !self.v.marks.is_empty() && command(ctx, Key::Char('a')) {
++            self.v.marks.all = true
++        }
+         if ctx.input.take_key(Key::Char('l')) {
+             if self.v.expanded {
+                 self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 }, ctx.time)
+@@ -109,16 +125,38 @@ impl Desk {
+             self.skip(1)
+         }
+         if command(ctx, Key::Up) {
+-            self.set_volume_active((self.audio.volume + 0.05).min(1.))
++            self.set_volume_active(step_volume(self.audio.volume, 0.05))
+         }
+         if command(ctx, Key::Down) {
+-            self.set_volume_active((self.audio.volume - 0.05).max(0.))
++            self.set_volume_active(step_volume(self.audio.volume, -0.05))
++        }
 +        if ctx.input.take_key(Key::Char('a')) && self.remote_target().is_none() {
 +            let now = self.audio.position_ms;
 +            match self.loop_marks() {
@@ -6787,7 +8766,7 @@ index 384c3de..8741c82 100644
 +                (_, None) => self.loop_end(ctx, now),
 +                _ => self.loop_clear(ctx),
 +            }
-+        }
+         }
          if ctx.input.take_key(Key::Char('m')) {
              self.mute()
          }
@@ -6810,7 +8789,14 @@ index 384c3de..8741c82 100644
          self.v.right_targets.clear();
          let show_news = self.news.as_ref().is_some_and(|news| {
              news.visible()
-@@ -147,6 +180,19 @@ impl Desk {
+@@ -141,12 +179,26 @@ impl Desk {
+         let a = ctx.screen;
+         let w = a.width();
+         let h = a.height();
++        self.v.marks.keep_for(&self.route);
+         let p = self.pages.get(&self.route).cloned();
+         let color = self
+             .audio
              .now_playing
              .as_ref()
              .and_then(|t| t.color.or_else(|| self.art.color(&t.art)));
@@ -6830,20 +8816,39 @@ index 384c3de..8741c82 100644
          let hint = p.as_deref().and_then(Page::color);
          let wall = self
              .audio
-@@ -173,20 +219,31 @@ impl Desk {
-             g,
-             hint.or(color).unwrap_or(0x9a60ac),
-         );
+@@ -167,26 +219,47 @@ impl Desk {
+                 Some(Page::User(p)) if !p.image.sources.is_empty() => Some(&p.image),
+                 _ => None,
+             });
+-        self.art.wallpaper(
++        let picture = self.extra.picture.as_ref().is_some_and(|path| {
++            let blur = self.extra.picture_blur.unwrap_or(PICTURE_BLUR);
++            self.art.picture.show(ctx, &self.jobs, path, blur)
++        });
++        if !picture {
++            self.art.wallpaper(
++                ctx,
++                wall.filter(|_| !self.extra.plain),
++                g,
++                hint.or(color).unwrap_or(0x9a60ac),
++            )
++        }
 +        let audible = self.remote_target().is_none() && self.audio.is_playing();
-+        self.v.sky.weather = self.extra.weather.today(session::now_ms());
++        self.v.sky.weather = if self.v.game {
++            Weather::Clear
++        } else {
++            self.extra.weather.today(session::now_ms())
++        };
 +        self.v.sky.amount = self.extra.weather_strength.unwrap_or(1.);
 +        self.v.sky.show(
-+            ctx,
-+            g,
+             ctx,
+-            wall.filter(|_| !self.extra.plain),
+             g,
+-            hint.or(color).unwrap_or(0x9a60ac),
 +            audible.then(|| self.player.equalizer()),
-+            self.extra.reduce || ctx.theme.reduce_motion,
-+            self.extra.eco,
-+        );
++            self.calm() || ctx.theme.reduce_motion,
++            self.saving(),
+         );
          let top = if self.v.fullscreen { 12. } else { 42. };
          let compact_target = w < 1010. || self.extra.compact;
          let fold = ctx
@@ -6865,7 +8870,16 @@ index 384c3de..8741c82 100644
          let side = rect(16., top, sw, bar.top() - top - 14.);
          let left = side.right() + 24.;
          let main = rect(left, top + 59., w - left - 26., h - top - 59.);
-@@ -315,9 +372,22 @@ impl Desk {
+@@ -304,7 +377,7 @@ impl Desk {
+             )
+             .clamp(0., 1.);
+         let chrome = (1. - expand * 2.15).max(0.);
+-        let lang_ease = if self.v.lang_at > 0. && !self.extra.reduce {
++        let lang_ease = if self.v.lang_at > 0. && !self.calm() {
+             let v = ((ctx.time - self.v.lang_at) / 0.34).clamp(0., 1.) as f32;
+             if v < 1. {
+                 ctx.request_repaint();
+@@ -315,9 +388,22 @@ impl Desk {
          };
          let lang_alpha = lang_ease.unwrap_or(1.);
          let lang_slide = lang_ease.map_or(0., |e| 8. * (1. - e));
@@ -6888,7 +8902,7 @@ index 384c3de..8741c82 100644
                  ui.clip = clip;
                  if let Some((_, _, inn, _)) = slide {
                      if old_a > 0.001 {
-@@ -382,8 +452,9 @@ impl Desk {
+@@ -382,8 +468,9 @@ impl Desk {
              Panel::new("sidebar", side)
                  .presence(chrome)
                  .padding(11.)
@@ -6899,7 +8913,7 @@ index 384c3de..8741c82 100644
                      let opacity = ui.opacity;
                      ui.opacity = opacity * lang_alpha;
                      self.side(ui, narrow);
-@@ -403,13 +474,15 @@ impl Desk {
+@@ -403,13 +490,19 @@ impl Desk {
          self.search_history(ctx, bar.top());
          Panel::new("player", bar)
              .padding(0.)
@@ -6912,11 +8926,20 @@ index 384c3de..8741c82 100644
                  self.bar(ui, bar);
                  ui.opacity = opacity;
              });
++        if !self.v.expanded {
++            let right = if pane > 0.001 { w - 16. - pw } else { main.right() };
++            self.marks_bar(ctx, rect(left, bar.top() - 72., right - left, 58.));
++        }
 +        self.grips(ctx, side, bar, main.top(), pane);
          self.dj_panel(ctx);
          self.menu(ctx);
          self.credits_modal(ctx);
-@@ -424,6 +497,50 @@ impl Desk {
+@@ -420,10 +513,54 @@ impl Desk {
+                 ctx.request_repaint();
+             }
+         } else {
+-            self.updater.show(ctx, self.extra.reduce);
++            self.updater.show(ctx, self.calm());
          }
          self.dj_dismiss(ctx);
      }
@@ -6967,7 +8990,7 @@ index 384c3de..8741c82 100644
      fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
          let mut allowed = self.v.search_history_open
              && !self.v.expanded
-@@ -877,14 +994,37 @@ impl Desk {
+@@ -877,14 +1014,37 @@ impl Desk {
          ui.painter()
              .fill(rect(x + 7., y, w - 14., 1.), 0., Color::white(0.1));
          if !narrow {
@@ -7008,7 +9031,7 @@ index 384c3de..8741c82 100644
          }
          if icon(
              ui,
-@@ -896,12 +1036,22 @@ impl Desk {
+@@ -896,12 +1056,22 @@ impl Desk {
          ) {
              self.popup(ui.ctx, Menu::Create)
          }
@@ -7033,7 +9056,7 @@ index 384c3de..8741c82 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
-@@ -1018,3 +1168,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+@@ -1018,3 +1188,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
      }
      r.clicked()
  }
@@ -7099,7 +9122,7 @@ index 384c3de..8741c82 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..e721ce8 100644
+index 1e2bf12..1739d0e 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -7110,7 +9133,7 @@ index 1e2bf12..e721ce8 100644
          css: css::CssWatcher::new(css::default_css_path()),
      };
      let save = |h: &Headless, name: &str| {
-@@ -298,6 +299,124 @@ async fn live_memory_navigation() {
+@@ -298,6 +299,125 @@ async fn live_memory_navigation() {
      tokio::time::sleep(Duration::from_secs(2)).await;
  }
  
@@ -7143,6 +9166,7 @@ index 1e2bf12..e721ce8 100644
 +    let session = rt.block_on(AuthSession::from_default()).ok().unwrap();
 +    let player = Player::spawn_with(session, AudioCache::new(dir.join("cache"), 1 << 20));
 +    player.set_volume(0.);
++    player.send(PlayerCommand::SetLeveling(true));
 +    let wait = |ms| std::thread::sleep(Duration::from_millis(ms));
 +    // Position at which the player left the song.
 +    let leave = |uri: &str| {
@@ -7235,7 +9259,7 @@ index 1e2bf12..e721ce8 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +806,391 @@ async fn live_search_scroll() {
+@@ -687,3 +807,481 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -7397,10 +9421,10 @@ index 1e2bf12..e721ce8 100644
 +    let top = |app: &Scene| size.y - 14. - bar_height(app.0.extra.bar_height, size) - 5.;
 +    let y = top(&app);
 +    grab(&mut host, &mut app, vec2(640., y), vec2(640., y - 40.), "size-bar-large.png");
-+    assert_eq!(app.0.extra.bar_height, Some(BAR_HEIGHT + 40.));
++    assert_eq!(app.0.extra.bar_height, Some(135.));
 +    let y = top(&app);
 +    grab(&mut host, &mut app, vec2(640., y), vec2(640., size.y - 40.), "size-bar-small.png");
-+    assert_eq!(app.0.extra.bar_height, Some(72.));
++    assert_eq!(app.0.extra.bar_height, Some(75.));
 +    app.0.v.pane = Pane::Queue;
 +    host.settle(&mut app, 1.);
 +    let left = vec2(size.x - 16. - pane_width(None, size.x) - 4., 300.);
@@ -7445,7 +9469,7 @@ index 1e2bf12..e721ce8 100644
 +    grab(&mut host, &mut app, vec2(x, 640.), vec2(x, 520.), "volume-up.png");
 +    let up = level(&app);
 +    grab(&mut host, &mut app, vec2(x, 520.), vec2(x, 640.), "volume-down.png");
-+    assert!(up > 0.5 && level(&app) < up - 0.3, "{up} {}", level(&app));
++    assert!(up >= 0.5 && level(&app) < up - 0.25, "{up} {}", level(&app));
 +    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(500., 300.))]);
 +    host.settle(&mut app, 1.);
 +    save(&host, "volume-closed.png");
@@ -7622,13 +9646,103 @@ index 1e2bf12..e721ce8 100644
 +    }
 +    app.0.player.stop();
 +    app.0.v.playlist_filter.clear();
++    // Mark songs with Ctrl and Shift, then all of them.
++    host.settle(&mut app, 1.);
++    let shift = rust_glass::input::Modifiers { shift: true, ..Default::default() };
++    for (held, y) in [(ctrl, 550.), (shift, 675.)] {
++        host.step(&mut app, 0.02, &[E::Modifiers(held)]);
++        click(&mut host, &mut app, 440., y);
++    }
++    host.step(&mut app, 0.02, &[E::Modifiers(Default::default())]);
++    assert_eq!(app.0.v.marks.len(), 3);
++    host.settle(&mut app, 1.);
++    save(&host, "marks.png");
++    press(&mut host, &mut app, 'a', 1);
++    assert_eq!(app.0.v.marks.len(), 12);
++    host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
++    assert!(app.0.v.marks.is_empty());
++    // In a playlist of the user the marked songs also move.
++    let own = Route::item("spotify:playlist:demo");
++    let page = Arc::make_mut(app.0.pages.get_mut(&own).unwrap());
++    let Page::List(list) = page else { unreachable!() };
++    list.owner = "You".into();
++    list.uids = (1..=12).map(|i| format!("row{i}")).collect();
++    host.settle(&mut app, 0.5);
++    for (held, y) in [(ctrl, 550.), (shift, 610.)] {
++        host.step(&mut app, 0.02, &[E::Modifiers(held)]);
++        click(&mut host, &mut app, 440., y);
++    }
++    host.step(&mut app, 0.02, &[E::Modifiers(Default::default())]);
++    host.settle(&mut app, 1.);
++    save(&host, "marks-own.png");
++    app.0.move_marked(&mut host.ctx, actions::PlaylistPosition::Bottom);
++    let Some(Page::List(list)) = app.0.pages.get(&own).map(AsRef::as_ref) else { unreachable!() };
++    assert_eq!((&*list.uids[0], &*list.uids[10], &*list.uids[11]), ("row3", "row1", "row2"));
++    assert!(app.0.v.marks.is_empty());
++    // A note with stars.
++    let song = app.0.audio.now_playing.clone().unwrap();
++    app.0.popup(&mut host.ctx, menus::Menu::Note(Box::new(song.clone()), 4, "For the summer".into()));
++    host.settle(&mut app, 1.);
++    save(&host, "note.png");
++    app.0.v.menu = None;
++    app.0.save_note(&mut host.ctx, &song, 4, "For the summer".into());
++    app.0.popup(&mut host.ctx, menus::Menu::track(song, None));
++    host.settle(&mut app, 1.);
++    save(&host, "note-menu.png");
++    host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
++    // A bright picture behind the cards, sharp and blurred.
++    let file = std::env::temp_dir().join(format!("rustify-scene-{}.png", std::process::id()));
++    let photo = image::RgbaImage::from_fn(1600, 1000, |x, y| {
++        let line = 600. + 90. * (x as f32 / 170.).sin() + 50. * (x as f32 / 61.).sin();
++        let sun = (x as f32 - 1150.).hypot(y as f32 - 260.) < 110.;
++        image::Rgba(match y as f32 > line {
++            true => [40, 110, 70, 255],
++            false if sun => [255, 244, 190, 255],
++            false => [120, 190 - (y / 12) as u8, 250, 255],
++        })
++    });
++    photo.save(&file).unwrap();
++    app.0.extra.picture = Some(file.to_string_lossy().into_owned());
++    for (blur, name) in [(0, "picture-sharp.png"), (50, "picture-blurred.png")] {
++        app.0.extra.picture_blur = Some(blur);
++        host.step(&mut app, 0.02, &[]);
++        let until = Instant::now() + Duration::from_secs(10);
++        while !app.0.art.picture.idle() {
++            assert!(Instant::now() < until);
++            std::thread::sleep(Duration::from_millis(5));
++            app.0.receive(&mut host.ctx);
++        }
++        host.settle(&mut app, 1.);
++        save(&host, name);
++    }
++    app.0.go(Route::Settings);
++    host.settle(&mut app, 1.);
++    save(&host, "picture-settings.png");
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(500., 400.)), E::Scroll(vec2(0., 160.))]);
++    host.settle(&mut app, 1.);
++    save(&host, "picture-row.png");
++    app.0.go(Route::item("spotify:playlist:demo"));
++    app.0.extra.picture = None;
++    // A game stops the sky, so nothing asks for frames in between.
++    app.0.extra.weather = Weather::Rain;
++    app.0.v.game = true;
++    host.ctx.theme.reduce_motion = app.0.calm();
++    host.settle(&mut app, 1.);
++    assert!(app.0.v.sky.weather == Weather::Clear && app.0.saving() && !app.0.extra.reduce);
++    save(&host, "game-mode.png");
++    app.0.v.game = false;
++    host.ctx.theme.reduce_motion = app.0.calm();
++    host.settle(&mut app, 0.5);
++    assert!(app.0.v.sky.weather == Weather::Rain);
++    app.0.extra.weather = Weather::Clear;
++    std::fs::remove_file(file).unwrap();
 +    app.0.extra.zoom = 3;
 +    app.0.extra.side_width = Some(480.);
 +    host.settle(&mut app, 1.);
 +    save(&host, "list-narrow.png");
 +}
 diff --git a/crates/rustify/src/stage.rs b/crates/rustify/src/stage.rs
-index 01a0099..9ca627b 100644
+index 01a0099..e162b23 100644
 --- a/crates/rustify/src/stage.rs
 +++ b/crates/rustify/src/stage.rs
 @@ -45,7 +45,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
@@ -7658,6 +9772,39 @@ index 01a0099..9ca627b 100644
      );
      ui.opacity = old;
  }
+@@ -117,7 +117,7 @@ impl Desk {
+             let sign = if self.v.stage.requested < 0 { -1. } else { 1. };
+             self.v.stage.sign = sign;
+             self.v.stage.requested = 0;
+-            self.v.stage.old = if self.v.expanded && !self.extra.reduce {
++            self.v.stage.old = if self.v.expanded && !self.calm() {
+                 self.audio
+                     .now_playing
+                     .clone()
+@@ -148,7 +148,7 @@ impl Desk {
+         ui.opacity = t;
+         ui.interact(id.with("shield"), area, Sense::Hover);
+         let glow = if self.extra.canvas
+-            && !self.extra.reduce
++            && !self.calm()
+             && !self.extra.plain
+             && self.v.stage.mode == 0
+         {
+@@ -272,12 +272,12 @@ impl Desk {
+         }
+         let a = sub(area, 18., 60., area.width() - 36., area.height() - 76.);
+         let mode = self.v.stage.mode;
+-        let m = if self.extra.reduce {
++        let m = if self.calm() {
+             1.
+         } else {
+             phase(ui.ctx.time, self.v.stage.mode_since, 0.38)
+         };
+-        let f = if self.v.stage.old.is_none() || self.extra.reduce {
++        let f = if self.v.stage.old.is_none() || self.calm() {
+             1.
+         } else {
+             phase(ui.ctx.time, self.v.stage.since, 0.48)
 @@ -651,7 +651,7 @@ impl Desk {
                  if !preview.is_empty() {
                      ui.styled_text(&preview, TextStyle::new(14.).wrap(w), MUTED);
@@ -7757,6 +9904,15 @@ index 01a0099..9ca627b 100644
                              );
                              if spin > 0.01 {
                                  spinner(ui, vec2(b.right() - 28., b.center().y), 0.9 * spin);
+@@ -1382,7 +1382,7 @@ impl Desk {
+             }
+             let c_old = self.v.bar_old.clone();
+             let c_sign = self.v.bar_sign;
+-            let c_ease = if c_old.is_some() && !self.extra.reduce {
++            let c_ease = if c_old.is_some() && !self.calm() {
+                 stage::phase(ui.ctx.time, self.v.bar_since, 0.34)
+             } else {
+                 1.
 diff --git a/crates/rustify/src/stats.rs b/crates/rustify/src/stats.rs
 new file mode 100644
 index 0000000..2049888
@@ -8231,7 +10387,7 @@ index 0e50790..2b65347 100644
          if raw != 0 {
              let _ = unsafe { PostMessageW(Some(hwnd(raw)), QUIT, WPARAM(0), LPARAM(0)) };
 diff --git a/crates/rustify/src/ui_kit.rs b/crates/rustify/src/ui_kit.rs
-index 50488e9..f876660 100644
+index 50488e9..86a3cf0 100644
 --- a/crates/rustify/src/ui_kit.rs
 +++ b/crates/rustify/src/ui_kit.rs
 @@ -22,6 +22,18 @@ pub fn faint_color() -> Color {
@@ -8284,7 +10440,7 @@ index 50488e9..f876660 100644
      let (r, h) = hit(ui, key, a, label);
      let d = press(ui, &r);
      let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SMOOTH);
-@@ -621,20 +648,166 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
+@@ -621,20 +648,213 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
          | Icon::ArrowsOut
          | Icon::ArrowsIn => {
              if a.width() >= 37. {
@@ -8319,10 +10475,56 @@ index 50488e9..f876660 100644
 +/// Narrowest volume control with a slider beside the speaker. Below that the
 +/// slider opens above it.
 +pub const VOLUME_MIN: f32 = 116.;
-+/// Applies wheel movement to the volume and tells if it changed.
-+pub fn turn_volume(v: &mut f32, wheel: f32) -> bool {
-+    let next = (*v + wheel / 56. * 0.05).clamp(0., 1.);
-+    std::mem::replace(v, next) != next
++/// Nearest even percentage or multiple of five.
++fn snap_volume(v: f32) -> f32 {
++    let near = |step: f32| (v * 100. / step).round() * step / 100.;
++    let (even, five) = (near(2.), near(5.));
++    if (v - five).abs() < (v - even).abs() { five } else { even }
++}
++/// Volume after a step of a key or the wheel, a multiple of 5 %.
++pub fn step_volume(v: f32, by: f32) -> f32 {
++    ((v + by) * 20.).round().clamp(0., 20.) / 20.
++}
++/// Applies wheel movement to the volume and tells if it changed. `rest` keeps
++/// what a touchpad moved since the last step.
++fn wheel_volume(v: &mut f32, rest: &mut f32, wheel: f32) -> bool {
++    if wheel == 0. {
++        return false;
+     }
+-    r.clicked()
++    let want = *rest + wheel / 56. * 0.05;
++    let next = step_volume(*v, want);
++    // Below one step nothing moves, not even from an even percentage.
++    if want.abs() < 0.025 || next == *v {
++        *rest = if (0. ..=1.).contains(&(*v + want)) { want } else { 0. };
++        return false;
++    }
++    *rest = want - (next - *v);
++    *v = next;
++    true
++}
++pub fn turn_volume(ctx: &mut Context, id: Id, v: &mut f32, wheel: f32) -> bool {
++    let mut rest = ctx.get(id);
++    let changed = wheel_volume(v, &mut rest, wheel);
++    ctx.set(id, rest);
++    changed
++}
++#[test]
++fn volume_snaps_to_round_numbers() {
++    let snap = |p: f32| (snap_volume(p / 100.) * 100.).round();
++    assert_eq!([0.4, 1.2, 4.8, 5.4, 6.7, 14.8, 25.3, 33., 99.8].map(snap),
++        [0., 2., 5., 5., 6., 15., 25., 34., 100.]);
++    assert_eq!((step_volume(0.52, 0.05), step_volume(0.52, -0.05)), (0.55, 0.45));
++    assert_eq!((step_volume(0.98, 0.05), step_volume(0.02, -0.05)), (1., 0.));
++    // One notch of a mouse is one step, a touchpad gets there in small moves.
++    let (mut v, mut rest) = (0.5, 0.);
++    assert!(wheel_volume(&mut v, &mut rest, 56.) && v == 0.55);
++    let steps = (0..56).filter(|_| wheel_volume(&mut v, &mut rest, -4.)).count();
++    assert!(steps == 4 && v == 0.35, "{steps} {v}");
++    // At the end it stays there and comes back with the first notch.
++    v = 1.;
++    assert!(!wheel_volume(&mut v, &mut rest, 560.));
++    assert!(wheel_volume(&mut v, &mut rest, -56.) && v == 0.95);
 +}
 +/// Slim volume slider along the longer side of `a`, louder to the right or up.
 +pub fn volume_slider(ui: &mut Ui, id: Id, a: Rect, v: &mut f32, k: f32) -> bool {
@@ -8338,13 +10540,14 @@ index 50488e9..f876660 100644
 +        } else {
 +            p.x - a.left()
 +        };
-+        *v = ((along - pad) / run.max(1.)).clamp(0., 1.);
-     }
--    r.clicked()
++        *v = snap_volume(((along - pad) / run.max(1.)).clamp(0., 1.));
++    }
 +    if r.focused {
 +        let up = ui.ctx.input.take_key(Key::Right) || ui.ctx.input.take_key(Key::Up);
 +        let down = ui.ctx.input.take_key(Key::Left) || ui.ctx.input.take_key(Key::Down);
-+        *v = (*v + 0.05 * (up as i32 - down as i32) as f32).clamp(0., 1.);
++        if up != down {
++            *v = step_volume(*v, if up { 0.05 } else { -0.05 })
++        }
 +    }
 +    if let Some(n) = ui.ctx.take_access_number(id) {
 +        *v = (n as f32).clamp(0., 1.)
@@ -8442,7 +10645,7 @@ index 50488e9..f876660 100644
 +                .stroke(shown, radius, 1., Color::white(0.12));
 +            ui.clip = shown;
 +            let wheel = ui.scroll_wheel(id.with("wheel"), full, false, true);
-+            let turned = turn_volume(v, wheel.y);
++            let turned = turn_volume(ui.ctx, id.with("rest"), v, wheel.y);
 +            let bar = sub(full, 0., 34. * k, size.x, size.y - 42. * k);
 +            let changed = volume_slider(ui, slider, bar, v, k) || turned;
 +            center(
@@ -8458,7 +10661,31 @@ index 50488e9..f876660 100644
  }
  pub fn play(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool) -> bool {
      let (r, h) = hit(ui, key, a, if on { tr("Pause") } else { tr("Play") });
-@@ -1060,7 +1233,7 @@ impl Desk {
+@@ -800,6 +1020,7 @@ pub struct Art {
+     bytes: usize,
+     pending: HashSet<String>,
+     failed: HashMap<String, f64>,
++    pub picture: picture::Picture,
+     wall: Option<ImageId>,
+     previous: Option<ImageId>,
+     since: f64,
+@@ -832,13 +1053,14 @@ impl Art {
+     }
+ 
+     pub fn idle(&self) -> bool {
+-        self.pending.is_empty()
++        self.pending.is_empty() && self.picture.idle()
+     }
+     pub fn clear(&mut self, ctx: &mut Context) {
+         for (_, e) in self.images.drain() {
+             ctx.remove_image(e.id);
+             ctx.remove_image(e.blur)
+         }
++        self.picture.clear(ctx);
+         *self = Self::default();
+     }
+     pub fn trim(&mut self, ctx: &mut Context) {
+@@ -1060,7 +1282,7 @@ impl Desk {
          let corner = if round {
              Corner::Capsule
          } else {
@@ -8467,7 +10694,16 @@ index 50488e9..f876660 100644
          };
          let big = a.width() > 90.;
          let url = art.pick(if a.width() > 230. {
-@@ -1169,7 +1342,7 @@ impl Desk {
+@@ -1098,7 +1320,7 @@ impl Desk {
+                 }
+             }
+         }
+-        let alpha = (if ui.ctx.theme.reduce_motion || instant {
++        let alpha = (if (ui.ctx.theme.reduce_motion && loaded.is_some()) || instant {
+             1.
+         } else {
+             loaded.map_or(0., |(_, born, _)| {
+@@ -1169,7 +1391,7 @@ impl Desk {
          let corner = if round {
              Corner::Capsule
          } else {
@@ -8546,13 +10782,21 @@ index d3c884d..cafcbbc 100644
      fn asset_name_has_release_version() {
          let n = asset_name("0.2.0");
 diff --git a/crates/rustify/src/verse.rs b/crates/rustify/src/verse.rs
-index 7cdd666..b3ff67a 100644
+index 7cdd666..77c1a2c 100644
 --- a/crates/rustify/src/verse.rs
 +++ b/crates/rustify/src/verse.rs
-@@ -222,8 +222,20 @@ impl Desk {
+@@ -216,14 +216,26 @@ impl Desk {
+                             origin.x
+                         };
+                         let at = vec2(x, r.center().y - layout.size.y * 0.5);
+-                        let scale = if self.extra.reduce {
++                        let scale = if self.calm() {
+                             1.
+                         } else {
                              1. + lit * if big { 0.12 } else { 0.065 }
                          };
-                         let sweep = on && !self.extra.no_sweep && !self.extra.reduce;
+-                        let sweep = on && !self.extra.no_sweep && !self.extra.reduce;
++                        let sweep = on && !self.extra.no_sweep && !self.calm();
 +                        let themed = css::active().lyrics_sweep && l.sync_type != "UNSYNCED";
 +                        let away = i.abs_diff(n);
                          let shade = if l.sync_type == "UNSYNCED" {
@@ -8593,28 +10837,35 @@ index 7cdd666..b3ff67a 100644
 +                            );
 +                            if !old && self.audio.is_playing() {
 +                                ui.ctx.request_repaint_after(Duration::from_millis(
-+                                    if self.extra.eco { 33 } else { 16 },
++                                    if self.saving() { 33 } else { 16 },
 +                                ))
 +                            }
 +                        } else if sweep {
                              let length = interval(l, i, song.duration_ms);
                              ui.painter().text_scaled_fill(
                                  at,
-@@ -254,6 +287,9 @@ impl Desk {
+@@ -248,12 +281,15 @@ impl Desk {
+                                 && now.saturating_sub(line.start_ms) < length
+                             {
+                                 ui.ctx.request_repaint_after(Duration::from_millis(
+-                                    if self.extra.eco { 33 } else { 16 },
++                                    if self.saving() { 33 } else { 16 },
+                                 ))
+                             }
                          } else {
                              let color = shade.lerp(WHITE, lit.max(h * 0.50));
                              ui.painter().text_scaled(at, &layout, color, scale, origin);
-+                            if themed && !on && away <= 2 && h < 0.1 && !self.extra.reduce {
++                            if themed && !on && away <= 2 && h < 0.1 && !self.calm() {
 +                                ui.painter().blur(r, 0., 1.2 * away as f32);
 +                            }
                          }
                      }
                      ui.space(tail);
 diff --git a/crates/rustify/src/worker.rs b/crates/rustify/src/worker.rs
-index a10c7d0..bb32f02 100644
+index a10c7d0..ae4f9d2 100644
 --- a/crates/rustify/src/worker.rs
 +++ b/crates/rustify/src/worker.rs
-@@ -10,6 +10,7 @@ pub enum Event {
+@@ -10,17 +10,23 @@ pub enum Event {
      Page(Route, u64, Result<Arc<Page>, &'static str>),
      SearchMore(Route, SearchGroup, u64, Result<SearchData, &'static str>),
      Art(String, Option<(u32, u32, Vec<u8>, u32, Vec<u8>)>),
@@ -8622,7 +10873,14 @@ index a10c7d0..bb32f02 100644
      Canvas(String, u64, Result<Option<canvas::CanvasInfo>, ()>),
      Movie(String, u64, Vec<Arc<Vec<u8>>>),
      History(Option<Vec<RecentItem>>),
-@@ -21,6 +22,8 @@ pub enum Event {
+     Changed(Result<Option<String>, &'static str>),
+     Picked(Option<String>),
++    PickedPicture(String),
++    /// File, blur and pixels of the picture behind the cards.
++    Picture(String, u32, Option<image::RgbaImage>),
+     Scanned(bool),
+     Cache(Option<u64>),
+     ArtistYear(String, Option<u32>),
      DjAccess(Option<bool>),
      Radio(String, String, Result<Vec<Track>, &'static str>),
      LibraryFolder(String, u64, Result<Vec<LibraryItem>, &'static str>),
@@ -8631,7 +10889,7 @@ index a10c7d0..bb32f02 100644
      Credits(String, Result<TrackCredits, &'static str>),
      ConnectTracks(Vec<String>, Vec<Track>),
  }
-@@ -192,6 +195,32 @@ impl Jobs {
+@@ -192,6 +198,32 @@ impl Jobs {
              j.send(Event::Art(url, img));
          });
      }
@@ -8664,7 +10922,31 @@ index a10c7d0..bb32f02 100644
      pub fn outputs(&self) {
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Outputs(Player::outputs())));
-@@ -296,6 +325,15 @@ impl Jobs {
+@@ -209,6 +241,23 @@ impl Jobs {
+         let j = self.clone();
+         tokio::task::spawn_blocking(move || j.send(Event::Picked(native::pick_folder())));
+     }
++    pub fn pick_picture(&self) {
++        let j = self.clone();
++        tokio::task::spawn_blocking(move || {
++            if let Some(path) = native::pick_picture() {
++                j.send(Event::PickedPicture(path))
++            }
++        });
++    }
++    pub fn picture(&self, path: String, blur: u32) {
++        let j = self.clone();
++        tokio::spawn(async move {
++            let file = path.clone();
++            // A broken file may also panic in its decoder.
++            let img = tokio::task::spawn_blocking(move || picture::load(&file, blur)).await;
++            j.send(Event::Picture(path, blur, img.ok().flatten()))
++        });
++    }
+     pub fn cache(&self, clear: bool) {
+         let j = self.clone();
+         tokio::task::spawn_blocking(move || {
+@@ -296,6 +345,15 @@ impl Jobs {
              j.send(Event::LibraryFolder(folder, request, result));
          });
      }
