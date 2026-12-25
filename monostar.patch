@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..cb5fd33 100644
+index 1278600..43d44fc 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..cb5fd33 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.15"
++version = "0.1.8-monostar.16"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..cb5fd33 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.15"
++version = "0.1.8-monostar.16"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..cb5fd33 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.15"
++version = "0.1.8-monostar.16"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..cb5fd33 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.15"
++version = "0.1.8-monostar.16"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..cb5fd33 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.15"
++version = "0.1.8-monostar.16"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..cb5fd33 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.15"
++version = "0.1.8-monostar.16"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..4568313 100644
+index e6efcda..4afb742 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..4568313 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.15"
++version = "0.1.8-monostar.16"
  edition = "2021"
  license = "MIT"
  
@@ -94,19 +94,19 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..afe4644 100644
+index b8ca7d7..e26d9db 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
 @@ -1,10 +1,8 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.15
++# Rustify 0.1.8-monostar.16
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- A dog and a fox for the progress bar, next to the cat and the rabbit: **Settings → Animal**.
++- Small pictures of the animals in **Settings → Animal**.
  
  ## Updating from 0.1.7
  
@@ -3443,7 +3443,7 @@ index f4ed753..9b80c0c 100644
          {
              for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..95f0165 100644
+index 1a6d32c..0ea75f7 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -3864,7 +3864,7 @@ index 1a6d32c..95f0165 100644
          ui.enabled = enabled;
          if self.setting_switch(ui, tr("Canvas in Now Playing"), self.extra.canvas) {
              self.extra.canvas ^= true
-@@ -814,10 +875,132 @@ impl Desk {
+@@ -814,10 +875,143 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
@@ -3980,14 +3980,25 @@ index 1a6d32c..95f0165 100644
 +            self.extra.no_cat ^= true
 +        }
 +        if theme.oneko && !self.extra.no_cat {
-+            let b = self.setting(ui, tr("Animal"));
-+            let mut i = self.extra.animal as usize;
-+            let labels = Animal::ALL.map(Animal::label);
-+            let picked = ui.in_rect("animal", b, |ui| {
-+                ui.add(Segmented::new(&mut i, &labels).width(b.width()))
-+            });
-+            if picked.changed() {
-+                self.extra.animal = Animal::ALL[i]
++            let b = self.setting_row(ui, tr("Animal"), 82.);
++            let width = (b.width() - 18.) / 4.;
++            for (i, animal) in Animal::ALL.into_iter().enumerate() {
++                let a = sub(b, i as f32 * (width + 6.), 0., width, b.height());
++                let on = self.extra.animal == animal;
++                let (r, h) = hit_choice(ui, ("animal", i), a, animal.label(), Some(on));
++                let fill = if on { accent_color().fade(0.22) } else { Color::white(0.05 + h * 0.06) };
++                let mut p = ui.painter();
++                p.fill(a, 12., fill);
++                if on {
++                    p.stroke(a, 12., 1.5, accent_color())
++                }
++                let at = rect(a.center().x - 16., a.top() + 7., 32., 32.);
++                self.v.sky.animal(ui, animal, 6, at);
++                let name = sub(a, 2., 44., width - 4., 18.);
++                center(ui, name, animal.label(), 12., Weight::Medium, text_color());
++                if r.clicked() {
++                    self.extra.animal = animal
++                }
 +            }
 +            let label = tr("Animal reacts to beat and clicks");
 +            if self.setting_switch(ui, label, !self.extra.calm_cat) {
@@ -3997,7 +4008,7 @@ index 1a6d32c..95f0165 100644
          let b = self.setting(ui, tr("Frame rate limit"));
          let mut limit = match self.extra.fps_limit {
              FpsLimit::Fps60 => 0,
-@@ -844,6 +1027,19 @@ impl Desk {
+@@ -844,6 +1038,19 @@ impl Desk {
          if self.setting_switch(ui, tr("Energy saver · 30 fps"), self.extra.eco) {
              self.extra.eco ^= true
          }
@@ -4017,7 +4028,7 @@ index 1a6d32c..95f0165 100644
          // Closing always quits where the window cannot be hidden (Wayland).
          if tray::can_hide() {
              let close_to_tray = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
-@@ -866,6 +1062,71 @@ impl Desk {
+@@ -866,6 +1073,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -4089,7 +4100,7 @@ index 1a6d32c..95f0165 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1001,7 +1262,7 @@ impl Desk {
+@@ -1001,7 +1273,7 @@ impl Desk {
          heading(ui, tr("About Rustify"));
          let status = row(ui, 26.);
          let checking = self.updater.checking();
@@ -4098,7 +4109,7 @@ index 1a6d32c..95f0165 100644
          if spinning {
              sized_spinner(ui, status.min + vec2(10., 13.), 0.9, 8.);
          }
-@@ -1046,6 +1307,199 @@ impl Desk {
+@@ -1046,8 +1318,204 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -4296,9 +4307,31 @@ index 1a6d32c..95f0165 100644
 +        }
 +    }
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
-         let a = row(ui, 48.);
+-        let a = row(ui, 48.);
++        self.setting_row(ui, label, 48.)
++    }
++    fn setting_row(&self, ui: &mut Ui, label: &str, height: f32) -> Rect {
++        let a = row(ui, height);
          let w = a.width();
-@@ -1081,8 +1535,11 @@ fn shortcuts(ui: &mut Ui) {
+         let size = (w * 0.47).min(266.);
+         let theme = css::active();
+@@ -1059,13 +1527,13 @@ impl Desk {
+         ui.painter().fill(a, 13., fill);
+         text(
+             ui,
+-            sub(a, 15., 0., w - size - 35., 48.),
++            sub(a, 15., 0., w - size - 35., height),
+             label,
+             15.,
+             Weight::Medium,
+             text_color(),
+         );
+-        sub(a, w - size - 14., 7., size, 34.)
++        sub(a, w - size - 14., 7., size, height - 14.)
+     }
+     fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
+         let a = self.setting(ui, label);
+@@ -1081,8 +1549,11 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -5625,10 +5658,10 @@ index ad2b6f4..2a965f2 100644
 +}
 diff --git a/crates/rustify/src/monostar.rs b/crates/rustify/src/monostar.rs
 new file mode 100644
-index 0000000..26cd6da
+index 0000000..d55b84f
 --- /dev/null
 +++ b/crates/rustify/src/monostar.rs
-@@ -0,0 +1,617 @@
+@@ -0,0 +1,614 @@
 +//! Night sky, sung-word sweep and progress-bar cat, ported from the Spicetify
 +//! theme Monostar by Tobko (scheme "Clean") and the Marketplace snippet Oneko.
 +//! Everything here stays off until custom.css asks for it.
@@ -5675,7 +5708,6 @@ index 0000000..26cd6da
 +/// The animal that lives on the progress bar.
 +#[derive(Default)]
 +struct Cat {
-+    image: Option<(Animal, ImageId)>,
 +    at: Option<f32>,
 +    goal: f32,
 +    /// Time of the next run, and of the last frame.
@@ -5760,6 +5792,8 @@ index 0000000..26cd6da
 +    last: f64,
 +    rng: Rng,
 +    cat: Cat,
++    /// Pictures of each [`Animal`], loaded when they are first shown.
++    animals: [Option<ImageId>; Animal::ALL.len()],
 +    /// Shown instead of shooting stars, unless it is clear.
 +    pub weather: Weather,
 +    pub amount: f32,
@@ -5779,6 +5813,7 @@ index 0000000..26cd6da
 +            last: 0.,
 +            rng: Rng(0x9e37_79b9),
 +            cat: Cat::default(),
++            animals: Default::default(),
 +            weather: Weather::Clear,
 +            amount: 1.,
 +            flakes: Vec::new(),
@@ -6039,26 +6074,13 @@ index 0000000..26cd6da
 +            self.aim();
 +        }
 +    }
-+    /// The cat runs along the line at height `y` and rests in one of the
-+    /// `spots`. It sleeps while nothing plays. If it reacts, it hops to the
-+    /// beat and comes to where the user clicks.
-+    pub fn cat(
-+        &mut self,
-+        ui: &mut Ui,
-+        spots: [(f32, f32); 2],
-+        y: f32,
-+        awake: bool,
-+        reacts: bool,
-+        animal: Animal,
-+    ) {
++    /// Draws a picture of `animal` in `a`: 0 and 1 sleep, 2 and 3 run right, 4
++    /// and 5 left, 6 sits and 7 washes.
++    pub fn animal(&mut self, ui: &mut Ui, animal: Animal, frame: u64, a: Rect) {
 +        const FRAMES: u32 = 8;
-+        if let Some((_, old)) = self.cat.image.take_if(|i| i.0 != animal) {
-+            ui.ctx.remove_image(old)
-+        }
-+        let id = match self.cat.image {
-+            Some((_, id)) => id,
++        let id = match self.animals[animal as usize] {
++            Some(id) => id,
 +            None => {
-+                // All have the same order of pictures.
 +                let file: &[u8] = match animal {
 +                    Animal::Cat => include_bytes!("../../../assets/oneko.png"),
 +                    Animal::Rabbit => include_bytes!("../../../assets/rabbit.png"),
@@ -6072,10 +6094,27 @@ index 0000000..26cd6da
 +                let (w, h) = (FRAMES * 128, 128);
 +                let img = img.resize_exact(w, h, image::imageops::FilterType::Nearest);
 +                let id = ui.ctx.add_image(w, h, img.to_rgba8().into_raw());
-+                self.cat.image = Some((animal, id));
-+                id
++                *self.animals[animal as usize].insert(id)
 +            }
 +        };
++        let share = 1. / FRAMES as f32;
++        // Half a pixel less, or the neighbors shine through at the edges.
++        let edge = share / 256.;
++        let part = rect(frame as f32 * share + edge, 0., share - 2. * edge, 1.);
++        ui.painter().image(a, 0., id, part, Color::WHITE);
++    }
++    /// The cat runs along the line at height `y` and rests in one of the
++    /// `spots`. It sleeps while nothing plays. If it reacts, it hops to the
++    /// beat and comes to where the user clicks.
++    pub fn cat(
++        &mut self,
++        ui: &mut Ui,
++        spots: [(f32, f32); 2],
++        y: f32,
++        awake: bool,
++        reacts: bool,
++        animal: Animal,
++    ) {
 +        let now = ui.ctx.time;
 +        let still = ui.ctx.theme.reduce_motion;
 +        let run = if still {
@@ -6123,16 +6162,7 @@ index 0000000..26cd6da
 +        };
 +        // The cat stands above the lower edge of its picture, the others on it.
 +        let y = y - hop - if animal == Animal::Cat { 0. } else { 2. };
-+        let share = 1. / FRAMES as f32;
-+        // Half a pixel less, or the neighbors shine through at the edges.
-+        let edge = share / 256.;
-+        ui.painter().image(
-+            rect(x - 16., y - 32., 32., 32.),
-+            0.,
-+            id,
-+            rect(frame as f32 * share + edge, 0., share - 2. * edge, 1.),
-+            Color::WHITE,
-+        );
++        self.animal(ui, animal, frame, rect(x - 16., y - 32., 32., 32.))
 +    }
 +}
 +
@@ -9608,7 +9638,7 @@ index 384c3de..a15ab96 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..99a13d9 100644
+index 1e2bf12..ba97000 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -9745,7 +9775,7 @@ index 1e2bf12..99a13d9 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +807,530 @@ async fn live_search_scroll() {
+@@ -687,3 +807,534 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -10160,6 +10190,10 @@ index 1e2bf12..99a13d9 100644
 +    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
 +    host.settle(&mut app, 1.);
 +    save(&host, "animal-row.png");
++    click(&mut host, &mut app, 1265., 568.);
++    assert_eq!(app.0.extra.animal, Animal::Fox);
++    save(&host, "animal-fox.png");
++    app.0.extra.animal = Animal::Cat;
 +    app.0.extra.color_theme = 0;
 +    app.0.extra.own_colors = None;
 +    app.0.extra.no_cover_colors = false;
@@ -10998,7 +11032,7 @@ index 0e50790..352a441 100644
          if raw != 0 {
              let _ = unsafe { PostMessageW(Some(hwnd(raw)), QUIT, WPARAM(0), LPARAM(0)) };
 diff --git a/crates/rustify/src/ui_kit.rs b/crates/rustify/src/ui_kit.rs
-index 50488e9..86a3cf0 100644
+index 50488e9..0ec6dd7 100644
 --- a/crates/rustify/src/ui_kit.rs
 +++ b/crates/rustify/src/ui_kit.rs
 @@ -22,6 +22,18 @@ pub fn faint_color() -> Color {
@@ -11029,7 +11063,38 @@ index 50488e9..86a3cf0 100644
      draw_text(ui, b, label, size, weight, c, false);
      if h > 0.01 {
          let y = a.center().y + size * 0.52 + 1.;
-@@ -586,6 +598,21 @@ pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
+@@ -546,14 +558,29 @@ pub fn para(ui: &mut Ui, s: &str) {
+     }
+ }
+ pub fn hit(ui: &mut Ui, key: impl Hash, a: Rect, label: &str) -> (Response, f32) {
++    hit_choice(ui, key, a, label, None)
++}
++/// Like [`hit`], for one of several choices when `chosen` is set.
++pub fn hit_choice(
++    ui: &mut Ui,
++    key: impl Hash,
++    a: Rect,
++    label: &str,
++    chosen: Option<bool>,
++) -> (Response, f32) {
++    use rust_glass::accessibility::Role;
+     let id = ui.make_id(key);
+     let r = ui.interact(id, a, Sense::Click);
+     if r.hovered {
+         ui.ctx.cursor = rust_glass::context::Cursor::Pointer
+     }
+     ui.ctx.focusable(id);
+-    if let Some(n) = ui.access(id, rust_glass::accessibility::Role::Button, a) {
++    let role = if chosen.is_some() { Role::RadioButton } else { Role::Button };
++    if let Some(n) = ui.access(id, role, a) {
+         n.label(label);
++        if let Some(on) = chosen {
++            n.selected(on);
++        }
+     }
+     let t = ui
+         .ctx
+@@ -586,6 +613,21 @@ pub fn surface(ui: &mut Ui, a: Rect, r: f32, t: f32) {
      p.stroke(a, r, 1., border)
  }
  pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool) -> bool {
@@ -11051,7 +11116,7 @@ index 50488e9..86a3cf0 100644
      let (r, h) = hit(ui, key, a, label);
      let d = press(ui, &r);
      let t = ui.ctx.animate_bool(r.id.with("on"), on, Tuning::SMOOTH);
-@@ -621,20 +648,213 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
+@@ -621,20 +663,213 @@ pub fn icon(ui: &mut Ui, key: impl Hash, a: Rect, i: Icon, label: &str, on: bool
          | Icon::ArrowsOut
          | Icon::ArrowsIn => {
              if a.width() >= 37. {
@@ -11272,7 +11337,7 @@ index 50488e9..86a3cf0 100644
  }
  pub fn play(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool) -> bool {
      let (r, h) = hit(ui, key, a, if on { tr("Pause") } else { tr("Play") });
-@@ -800,6 +1020,7 @@ pub struct Art {
+@@ -800,6 +1035,7 @@ pub struct Art {
      bytes: usize,
      pending: HashSet<String>,
      failed: HashMap<String, f64>,
@@ -11280,7 +11345,7 @@ index 50488e9..86a3cf0 100644
      wall: Option<ImageId>,
      previous: Option<ImageId>,
      since: f64,
-@@ -832,13 +1053,14 @@ impl Art {
+@@ -832,13 +1068,14 @@ impl Art {
      }
  
      pub fn idle(&self) -> bool {
@@ -11296,7 +11361,7 @@ index 50488e9..86a3cf0 100644
          *self = Self::default();
      }
      pub fn trim(&mut self, ctx: &mut Context) {
-@@ -1060,7 +1282,7 @@ impl Desk {
+@@ -1060,7 +1297,7 @@ impl Desk {
          let corner = if round {
              Corner::Capsule
          } else {
@@ -11305,7 +11370,7 @@ index 50488e9..86a3cf0 100644
          };
          let big = a.width() > 90.;
          let url = art.pick(if a.width() > 230. {
-@@ -1098,7 +1320,7 @@ impl Desk {
+@@ -1098,7 +1335,7 @@ impl Desk {
                  }
              }
          }
@@ -11314,7 +11379,7 @@ index 50488e9..86a3cf0 100644
              1.
          } else {
              loaded.map_or(0., |(_, born, _)| {
-@@ -1169,7 +1391,7 @@ impl Desk {
+@@ -1169,7 +1406,7 @@ impl Desk {
          let corner = if round {
              Corner::Capsule
          } else {
