@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..e00da99 100644
+index 1278600..31cfb52 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..e00da99 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.18"
++version = "0.1.8-monostar.19"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..e00da99 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.18"
++version = "0.1.8-monostar.19"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..e00da99 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.18"
++version = "0.1.8-monostar.19"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..e00da99 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.18"
++version = "0.1.8-monostar.19"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..e00da99 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.18"
++version = "0.1.8-monostar.19"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..e00da99 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.18"
++version = "0.1.8-monostar.19"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..2b43a86 100644
+index e6efcda..64c676d 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..2b43a86 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.18"
++version = "0.1.8-monostar.19"
  edition = "2021"
  license = "MIT"
  
@@ -94,20 +94,20 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..be48bf3 100644
+index b8ca7d7..a95222c 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
 @@ -1,14 +1,13 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.18
++# Rustify 0.1.8-monostar.19
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Your profile shows how long you listened and your favorite artists and songs on Spotify, from all your devices.
-+- Add the file with your Spotify history there, and the statistics count what you played in other apps too.
++- One file for Windows: it installs Rustify when you open it, and the app updates itself with the same file.
++- Linux: media keys and desktop widgets also control music that plays on another device.
  
  ## Updating from 0.1.7
  
@@ -10564,10 +10564,34 @@ index 42ec3c9..000254d 100644
          if self.v.fullscreen != w.fullscreen().is_some() {
              chrome::native_frame(w, !self.v.fullscreen);
 diff --git a/crates/rustify/src/setup.rs b/crates/rustify/src/setup.rs
-index 5ae063c..b1e792a 100644
+index 5ae063c..9cc3c17 100644
 --- a/crates/rustify/src/setup.rs
 +++ b/crates/rustify/src/setup.rs
-@@ -93,6 +93,7 @@ struct Setup {
+@@ -36,6 +36,14 @@ pub fn handoff(ctx: &mut Context, child: &mut Option<Child>) {
+     }
+ }
+ 
++/// The release has one file. Under its download name it is the setup; installed
++/// or renamed, it is the app.
++fn is_download(exe: &Path) -> bool {
++    exe.file_name()
++        .and_then(|name| name.to_str())
++        .is_some_and(|name| name.starts_with("Rustify-") && name.contains("-windows-x86_64"))
++}
++
+ pub fn startup() -> Option<Result<(), String>> {
+     let exe = std::env::current_exe().ok()?;
+     let arg = std::env::args_os().nth(1);
+@@ -43,6 +51,8 @@ pub fn startup() -> Option<Result<(), String>> {
+     let from_player = arg.as_deref() == Some("--install".as_ref());
+     if !remove
+         && !from_player
++        // The updater restarts with an argument; that start must open the app.
++        && !(arg.is_none() && is_download(&exe))
+         && !File::open(&exe)
+             .and_then(|mut f| install::is_setup(&mut f))
+             .unwrap_or(false)
+@@ -93,6 +103,7 @@ struct Setup {
      remove: bool,
      window: Option<Arc<Window>>,
      glow: Option<ImageId>,
@@ -10575,7 +10599,7 @@ index 5ae063c..b1e792a 100644
      since: Option<f64>,
      task: Option<mpsc::Receiver<Result<(), String>>>,
      finishing: bool,
-@@ -325,9 +326,12 @@ impl App for Setup {
+@@ -325,9 +336,12 @@ impl App for Setup {
          ctx.theme.dark = true;
          ctx.theme.body_size = 15.;
          ctx.theme.control_height = 40.;
@@ -10589,7 +10613,7 @@ index 5ae063c..b1e792a 100644
          self.glow = Some(glow(ctx));
          if !self.remove {
              self.drives.setup(ctx);
-@@ -340,6 +344,8 @@ impl App for Setup {
+@@ -340,6 +354,8 @@ impl App for Setup {
              ctx.host_commands.push(HostCommand::Close);
          }
          background(ctx, self.glow.unwrap(), 0x8056fa);
@@ -10598,6 +10622,19 @@ index 5ae063c..b1e792a 100644
          let now = ctx.time;
          let t = if ctx.theme.reduce_motion {
              1.
+@@ -457,3 +473,12 @@ fn setup_screens() {
+     host.settle(&mut preview, 0.5);
+     assert!(preview.2);
+ }
++
++#[test]
++fn only_the_downloaded_file_opens_setup() {
++    let download = format!("Rustify-{CURRENT_VERSION}-windows-x86_64");
++    for name in [format!("{download}.exe"), format!("{download} (1).exe")] {
++        assert!(is_download(&Path::new(r"C:\Downloads").join(name)));
++    }
++    assert!(!is_download(Path::new(r"C:\Rustify-windows-x86_64\Rustify.exe")));
++}
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
 index 384c3de..72b75dc 100644
 --- a/crates/rustify/src/shell.rs
@@ -13481,18 +13518,26 @@ index a10c7d0..5fd7369 100644
          let j = self.clone();
          tokio::spawn(async move {
 diff --git a/scripts/package-windows.ps1 b/scripts/package-windows.ps1
-index b66cfd4..01ba59d 100644
+index b66cfd4..d34bf49 100644
 --- a/scripts/package-windows.ps1
 +++ b/scripts/package-windows.ps1
-@@ -8,4 +8,7 @@ Copy-Item "$root/target/release/Rustify.exe" $portable -Force
- Copy-Item $portable $setup -Force
- # Setup removes this trailer when it installs the portable payload.
- [IO.File]::AppendAllText($setup, "Rustify.Setup.v1", [Text.Encoding]::ASCII)
+@@ -2,10 +2,9 @@ $ErrorActionPreference = 'Stop'
+ $root = Split-Path $PSScriptRoot
+ $version = (Select-String '^version = "([^"]+)"' "$root/Cargo.toml").Matches[0].Groups[1].Value
+ $out = New-Item -ItemType Directory -Force -Path "$root/dist/windows"
+-$portable = Join-Path $out "Rustify-$version-windows-x86_64.exe"
+-$setup = Join-Path $out "Rustify-$version-windows-x86_64-Setup.exe"
+-Copy-Item "$root/target/release/Rustify.exe" $portable -Force
+-Copy-Item $portable $setup -Force
+-# Setup removes this trailer when it installs the portable payload.
+-[IO.File]::AppendAllText($setup, "Rustify.Setup.v1", [Text.Encoding]::ASCII)
 -Get-Item $portable, $setup
++$file = Join-Path $out "Rustify-$version-windows-x86_64.exe"
++Copy-Item "$root/target/release/Rustify.exe" $file -Force
 +# The in-app updater rejects a release without these checksums.
-+$sums = Get-FileHash $portable, $setup | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
++$sums = Get-FileHash $file | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
 +[IO.File]::WriteAllLines("$out/SHA256SUMS.txt", [string[]]$sums)
-+Get-Item $portable, $setup, "$out/SHA256SUMS.txt"
++Get-Item $file, "$out/SHA256SUMS.txt"
 diff --git a/vendor/rust-glass/src/app.rs b/vendor/rust-glass/src/app.rs
 index 2b75ace..4458474 100644
 --- a/vendor/rust-glass/src/app.rs

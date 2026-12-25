@@ -80,7 +80,9 @@ Tested with KDE Plasma 6.3 on Wayland, not on other desktops.
 
 ## Download (Windows)
 
-Get `Rustify-Monostar-0.1.8-Setup.exe` from the [latest release](https://github.com/L1onm4n/rustify-monostar/releases/latest). It is not signed, so Windows SmartScreen may show a warning. It installs to the same place as the normal Rustify and replaces it. The other `.exe` in the release is for updates inside the app; it also runs without installing.
+**[Download Rustify Monostar](https://github.com/L1onm4n/rustify-monostar/releases/download/v0.1.8-monostar.19/Rustify-0.1.8-monostar.19-windows-x86_64.exe)** and open the file. It installs Rustify to the same place as the normal Rustify and replaces it. After that the app updates itself.
+
+The file is not signed, so Windows SmartScreen may show a warning. To use it without installing, rename it to `Rustify.exe` first.
 
 ## Build it (Windows)
 
