@@ -2237,7 +2237,7 @@ index 0000000..059fdd2
 +}
 diff --git a/crates/rustify/src/hotkeys.rs b/crates/rustify/src/hotkeys.rs
 new file mode 100644
-index 0000000..fa97221
+index 0000000..302d3ab
 --- /dev/null
 +++ b/crates/rustify/src/hotkeys.rs
 @@ -0,0 +1,638 @@
@@ -2450,7 +2450,7 @@ index 0000000..fa97221
 +            (code, _) => Err(zbus::Error::Failure(format!("{method}: {code}"))),
 +        }
 +    }
-+    /// shortcut: KDE restores the chosen keys here. GNOME wants
++    /// KDE restores the chosen keys here. GNOME wants
 +    /// `BindShortcuts` after every start; add that when someone uses it there.
 +    async fn open(conn: &Connection) -> zbus::Result<OwnedObjectPath> {
 +        let mut create = options();
