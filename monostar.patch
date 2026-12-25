@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..863c331 100644
+index 1278600..cb5fd33 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..863c331 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.14"
++version = "0.1.8-monostar.15"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..863c331 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.14"
++version = "0.1.8-monostar.15"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..863c331 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.14"
++version = "0.1.8-monostar.15"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..863c331 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.14"
++version = "0.1.8-monostar.15"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..863c331 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.14"
++version = "0.1.8-monostar.15"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..863c331 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.14"
++version = "0.1.8-monostar.15"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..c6721cd 100644
+index e6efcda..4568313 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..c6721cd 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.14"
++version = "0.1.8-monostar.15"
  edition = "2021"
  license = "MIT"
  
@@ -94,23 +94,102 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..1a13e83 100644
+index b8ca7d7..afe4644 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,9 @@
+@@ -1,10 +1,8 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.14
++# Rustify 0.1.8-monostar.15
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Your own color theme: **Settings → Color theme → Own colors**. Save it as a file and share it.
-+- A rabbit for the progress bar, in place of the cat: **Settings → Animal**.
++- A dog and a fox for the progress bar, next to the cat and the rabbit: **Settings → Animal**.
  
  ## Updating from 0.1.7
  
+diff --git a/assets/dog.png b/assets/dog.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c5ab6ebc49e541dbe054d5fc34691d0555d0c80
+GIT binary patch
+literal 1528
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/assets/fox.png b/assets/fox.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..583a1799277be8779142cc0b6435de95379d72f8
+GIT binary patch
+literal 1625
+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
+XLl&qEtS8*+00000NkvXXu0mjfFoY67
+
+literal 0
+HcmV?d00001
+
 diff --git a/assets/monostar.css b/assets/monostar.css
 new file mode 100644
 index 0000000..0d3cbba
@@ -2724,7 +2803,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..13cfc32 100644
+index 69ab775..17be880 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -155,6 +155,8 @@
@@ -2736,7 +2815,7 @@ index 69ab775..13cfc32 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,128 @@
+@@ -341,5 +343,130 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -2864,7 +2943,9 @@ index 69ab775..13cfc32 100644
 +  "Backgrounds stay dark and highlights light, so text stays readable. Opening a file replaces these colors.": "Hintergründe bleiben dunkel und Akzente hell, damit Text lesbar bleibt. Eine geöffnete Datei ersetzt diese Farben.",
 +  "This file is no color theme": "Diese Datei ist kein Farbthema",
 +  "Color theme saved": "Farbthema gespeichert",
-+  "Couldn’t save the color theme": "Farbthema konnte nicht gespeichert werden"
++  "Couldn’t save the color theme": "Farbthema konnte nicht gespeichert werden",
++  "Dog": "Hund",
++  "Fox": "Fuchs"
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -2879,7 +2960,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..d970369 100644
+index 56dacb0..b460dd3 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -155,6 +155,8 @@
@@ -2891,7 +2972,7 @@ index 56dacb0..d970369 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,128 @@
+@@ -341,5 +343,130 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -3019,7 +3100,9 @@ index 56dacb0..d970369 100644
 +  "Backgrounds stay dark and highlights light, so text stays readable. Opening a file replaces these colors.": "Los fondos se mantienen oscuros y los acentos claros para que el texto sea legible. Abrir un archivo reemplaza estos colores.",
 +  "This file is no color theme": "Este archivo no es un tema de color",
 +  "Color theme saved": "Tema de color guardado",
-+  "Couldn’t save the color theme": "No se pudo guardar el tema de color"
++  "Couldn’t save the color theme": "No se pudo guardar el tema de color",
++  "Dog": "Perro",
++  "Fox": "Zorro"
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -3034,7 +3117,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..e6f4548 100644
+index f396a4d..e0c1d55 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -155,6 +155,8 @@
@@ -3046,7 +3129,7 @@ index f396a4d..e6f4548 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,128 @@
+@@ -341,5 +343,130 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -3174,7 +3257,9 @@ index f396a4d..e6f4548 100644
 +  "Backgrounds stay dark and highlights light, so text stays readable. Opening a file replaces these colors.": "Tło pozostaje ciemne, a akcenty jasne, żeby tekst był czytelny. Otwarcie pliku zastępuje te kolory.",
 +  "This file is no color theme": "Ten plik nie jest motywem kolorów",
 +  "Color theme saved": "Motyw kolorów zapisany",
-+  "Couldn’t save the color theme": "Nie udało się zapisać motywu kolorów"
++  "Couldn’t save the color theme": "Nie udało się zapisać motywu kolorów",
++  "Dog": "Pies",
++  "Fox": "Lis"
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -3189,7 +3274,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..6f0b3e9 100644
+index 4d51c12..6eeca24 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -155,6 +155,8 @@
@@ -3201,7 +3286,7 @@ index 4d51c12..6f0b3e9 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,128 @@
+@@ -341,5 +343,130 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -3329,7 +3414,9 @@ index 4d51c12..6f0b3e9 100644
 +  "Backgrounds stay dark and highlights light, so text stays readable. Opening a file replaces these colors.": "Фон остаётся тёмным, а акценты светлыми, чтобы текст был читаемым. Открытый файл заменяет эти цвета.",
 +  "This file is no color theme": "Этот файл не является цветовой темой",
 +  "Color theme saved": "Цветовая тема сохранена",
-+  "Couldn’t save the color theme": "Не удалось сохранить цветовую тему"
++  "Couldn’t save the color theme": "Не удалось сохранить цветовую тему",
++  "Dog": "Собака",
++  "Fox": "Лиса"
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..9b80c0c 100644
@@ -3356,7 +3443,7 @@ index f4ed753..9b80c0c 100644
          {
              for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..1cfa6d7 100644
+index 1a6d32c..95f0165 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -3777,7 +3864,7 @@ index 1a6d32c..1cfa6d7 100644
          ui.enabled = enabled;
          if self.setting_switch(ui, tr("Canvas in Now Playing"), self.extra.canvas) {
              self.extra.canvas ^= true
-@@ -814,10 +875,131 @@ impl Desk {
+@@ -814,10 +875,132 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
@@ -3894,12 +3981,13 @@ index 1a6d32c..1cfa6d7 100644
 +        }
 +        if theme.oneko && !self.extra.no_cat {
 +            let b = self.setting(ui, tr("Animal"));
-+            let mut i = self.extra.rabbit as usize;
++            let mut i = self.extra.animal as usize;
++            let labels = Animal::ALL.map(Animal::label);
 +            let picked = ui.in_rect("animal", b, |ui| {
-+                ui.add(Segmented::new(&mut i, &[tr("Cat"), tr("Rabbit")]).width(b.width()))
++                ui.add(Segmented::new(&mut i, &labels).width(b.width()))
 +            });
 +            if picked.changed() {
-+                self.extra.rabbit = i == 1
++                self.extra.animal = Animal::ALL[i]
 +            }
 +            let label = tr("Animal reacts to beat and clicks");
 +            if self.setting_switch(ui, label, !self.extra.calm_cat) {
@@ -3909,7 +3997,7 @@ index 1a6d32c..1cfa6d7 100644
          let b = self.setting(ui, tr("Frame rate limit"));
          let mut limit = match self.extra.fps_limit {
              FpsLimit::Fps60 => 0,
-@@ -844,6 +1026,19 @@ impl Desk {
+@@ -844,6 +1027,19 @@ impl Desk {
          if self.setting_switch(ui, tr("Energy saver · 30 fps"), self.extra.eco) {
              self.extra.eco ^= true
          }
@@ -3929,7 +4017,7 @@ index 1a6d32c..1cfa6d7 100644
          // Closing always quits where the window cannot be hidden (Wayland).
          if tray::can_hide() {
              let close_to_tray = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
-@@ -866,6 +1061,71 @@ impl Desk {
+@@ -866,6 +1062,71 @@ impl Desk {
          if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
              self.extra.compact ^= true
          }
@@ -4001,7 +4089,7 @@ index 1a6d32c..1cfa6d7 100644
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
              self.save();
-@@ -1001,7 +1261,7 @@ impl Desk {
+@@ -1001,7 +1262,7 @@ impl Desk {
          heading(ui, tr("About Rustify"));
          let status = row(ui, 26.);
          let checking = self.updater.checking();
@@ -4010,7 +4098,7 @@ index 1a6d32c..1cfa6d7 100644
          if spinning {
              sized_spinner(ui, status.min + vec2(10., 13.), 0.9, 8.);
          }
-@@ -1046,6 +1306,199 @@ impl Desk {
+@@ -1046,6 +1307,199 @@ impl Desk {
          heading(ui, tr("Keyboard shortcuts"));
          shortcuts(ui);
      }
@@ -4210,7 +4298,7 @@ index 1a6d32c..1cfa6d7 100644
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
          let a = row(ui, 48.);
          let w = a.width();
-@@ -1081,8 +1534,11 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,8 +1535,11 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -5164,10 +5252,10 @@ index c9281a6..b0c7f63 100644
                              }
                          }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..704d1e3 100644
+index ad2b6f4..2a965f2 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
-@@ -304,6 +304,98 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
+@@ -304,6 +304,142 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
      });
      order
  }
@@ -5206,6 +5294,50 @@ index ad2b6f4..704d1e3 100644
 +        });
 +    }
 +    rows
++}
++/// What runs along the progress bar.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub enum Animal {
++    #[default]
++    Cat,
++    Rabbit,
++    Dog,
++    Fox,
++}
++impl Animal {
++    pub const ALL: [Self; 4] = [Self::Cat, Self::Rabbit, Self::Dog, Self::Fox];
++    pub fn label(self) -> &'static str {
++        match self {
++            Self::Cat => tr("Cat"),
++            Self::Rabbit => tr("Rabbit"),
++            Self::Dog => tr("Dog"),
++            Self::Fox => tr("Fox"),
++        }
++    }
++    /// Version 14 only stored whether it is a rabbit.
++    fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
++        #[derive(serde::Deserialize)]
++        #[serde(untagged)]
++        enum Stored {
++            Rabbit(bool),
++            Animal(Animal),
++        }
++        Ok(match serde::Deserialize::deserialize(d)? {
++            Stored::Rabbit(true) => Self::Rabbit,
++            Stored::Rabbit(false) => Self::Cat,
++            Stored::Animal(animal) => animal,
++        })
++    }
++}
++#[test]
++fn the_rabbit_of_version_14_stays() {
++    let read = |s: &str| serde_json::from_str::<Extras>(s).unwrap().animal;
++    assert_eq!(read(r#"{"rabbit":true}"#), Animal::Rabbit);
++    assert_eq!((read(r#"{"rabbit":false}"#), read("{}")), (Animal::Cat, Animal::Cat));
++    for animal in Animal::ALL {
++        let saved = serde_json::to_string(&Extras { animal, ..Default::default() }).unwrap();
++        assert_eq!(read(&saved), animal);
++    }
 +}
 +/// What the night sky shows besides the stars.
 +#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -5266,7 +5398,7 @@ index ad2b6f4..704d1e3 100644
  #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
  #[serde(default)]
  pub struct Extras {
-@@ -314,15 +406,54 @@ pub struct Extras {
+@@ -314,15 +450,54 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
@@ -5299,8 +5431,8 @@ index ad2b6f4..704d1e3 100644
 +    /// Amount of weather; `None` is 1.
 +    pub weather_strength: Option<f32>,
 +    pub no_cat: bool,
-+    /// A rabbit in place of the cat.
-+    pub rabbit: bool,
++    #[serde(alias = "rabbit", deserialize_with = "Animal::read")]
++    pub animal: Animal,
 +    /// The cat ignores the beat and clicks.
 +    pub calm_cat: bool,
 +    /// Number in [`css::THEMES`], 0 keeps the colors of the CSS file and
@@ -5321,7 +5453,7 @@ index ad2b6f4..704d1e3 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +493,37 @@ pub struct Extras {
+@@ -362,6 +537,37 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -5359,7 +5491,7 @@ index ad2b6f4..704d1e3 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +588,7 @@ impl Extras {
+@@ -426,6 +632,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -5367,7 +5499,7 @@ index ad2b6f4..704d1e3 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -441,6 +604,8 @@ pub struct View {
+@@ -441,6 +648,8 @@ pub struct View {
      pub editing: bool,
      pub filter: usize,
      pub local_filter: String,
@@ -5376,7 +5508,7 @@ index ad2b6f4..704d1e3 100644
      pub pane: Pane,
      pub last_pane: Pane,
      pub expanded: bool,
-@@ -455,8 +620,11 @@ pub struct View {
+@@ -455,8 +664,11 @@ pub struct View {
      pub submenu_pos: Vec2,
      pub submenu_time: f64,
      pub right_targets: Vec<(Rect, menus::Menu)>,
@@ -5389,7 +5521,7 @@ index ad2b6f4..704d1e3 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -475,7 +643,22 @@ pub struct View {
+@@ -475,7 +687,22 @@ pub struct View {
      pub started: bool,
      pub outputs: Option<Vec<(String, String)>>,
      pub history_tab: usize,
@@ -5412,7 +5544,7 @@ index ad2b6f4..704d1e3 100644
      pub media_tried: bool,
      pub media_error: bool,
      pub stage: stage::Stage,
-@@ -508,7 +691,7 @@ pub struct View {
+@@ -508,7 +735,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -5421,7 +5553,7 @@ index ad2b6f4..704d1e3 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -898,6 +1081,35 @@ mod tests {
+@@ -898,6 +1125,35 @@ mod tests {
          );
      }
      #[test]
@@ -5457,7 +5589,7 @@ index ad2b6f4..704d1e3 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1138,33 @@ mod tests {
+@@ -926,3 +1182,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -5493,10 +5625,10 @@ index ad2b6f4..704d1e3 100644
 +}
 diff --git a/crates/rustify/src/monostar.rs b/crates/rustify/src/monostar.rs
 new file mode 100644
-index 0000000..b1120ae
+index 0000000..26cd6da
 --- /dev/null
 +++ b/crates/rustify/src/monostar.rs
-@@ -0,0 +1,616 @@
+@@ -0,0 +1,617 @@
 +//! Night sky, sung-word sweep and progress-bar cat, ported from the Spicetify
 +//! theme Monostar by Tobko (scheme "Clean") and the Marketplace snippet Oneko.
 +//! Everything here stays off until custom.css asks for it.
@@ -5540,11 +5672,10 @@ index 0000000..b1120ae
 +    phase: f32,
 +}
 +
-+/// The animal that lives on the progress bar, a cat or a rabbit.
++/// The animal that lives on the progress bar.
 +#[derive(Default)]
 +struct Cat {
-+    /// Whether it shows the rabbit, and the pictures.
-+    image: Option<(bool, ImageId)>,
++    image: Option<(Animal, ImageId)>,
 +    at: Option<f32>,
 +    goal: f32,
 +    /// Time of the next run, and of the last frame.
@@ -5918,20 +6049,21 @@ index 0000000..b1120ae
 +        y: f32,
 +        awake: bool,
 +        reacts: bool,
-+        rabbit: bool,
++        animal: Animal,
 +    ) {
 +        const FRAMES: u32 = 8;
-+        if let Some((_, old)) = self.cat.image.take_if(|i| i.0 != rabbit) {
++        if let Some((_, old)) = self.cat.image.take_if(|i| i.0 != animal) {
 +            ui.ctx.remove_image(old)
 +        }
 +        let id = match self.cat.image {
 +            Some((_, id)) => id,
 +            None => {
-+                // Both have the same order of pictures.
-+                let file: &[u8] = if rabbit {
-+                    include_bytes!("../../../assets/rabbit.png")
-+                } else {
-+                    include_bytes!("../../../assets/oneko.png")
++                // All have the same order of pictures.
++                let file: &[u8] = match animal {
++                    Animal::Cat => include_bytes!("../../../assets/oneko.png"),
++                    Animal::Rabbit => include_bytes!("../../../assets/rabbit.png"),
++                    Animal::Dog => include_bytes!("../../../assets/dog.png"),
++                    Animal::Fox => include_bytes!("../../../assets/fox.png"),
 +                };
 +                let Ok(img) = image::load_from_memory(file) else {
 +                    return;
@@ -5940,7 +6072,7 @@ index 0000000..b1120ae
 +                let (w, h) = (FRAMES * 128, 128);
 +                let img = img.resize_exact(w, h, image::imageops::FilterType::Nearest);
 +                let id = ui.ctx.add_image(w, h, img.to_rgba8().into_raw());
-+                self.cat.image = Some((rabbit, id));
++                self.cat.image = Some((animal, id));
 +                id
 +            }
 +        };
@@ -5962,6 +6094,7 @@ index 0000000..b1120ae
 +        let beat = |rate: f64| (now * rate) as u64;
 +        // A rabbit does not run, it hops: how far it is in a jump, 0 to 1.
 +        let jump = (now * if self.cat.called { 4. } else { 2.5 }).fract() as f32;
++        let rabbit = animal == Animal::Rabbit;
 +        let step = if rabbit {
 +            !(0.2..0.8).contains(&jump) as u64
 +        } else {
@@ -5988,8 +6121,8 @@ index 0000000..b1120ae
 +        } else {
 +            0.
 +        };
-+        // The rabbit fills its picture down to the edge, the cat does not.
-+        let y = y - hop - if rabbit { 2. } else { 0. };
++        // The cat stands above the lower edge of its picture, the others on it.
++        let y = y - hop - if animal == Animal::Cat { 0. } else { 2. };
 +        let share = 1. / FRAMES as f32;
 +        // Half a pixel less, or the neighbors shine through at the edges.
 +        let edge = share / 256.;
@@ -8159,7 +8292,7 @@ index 0000000..96c6992
 +    std::fs::remove_file(file).unwrap();
 +}
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..1460da9 100644
+index 90428e6..7af68a6 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
 @@ -195,13 +195,15 @@ impl Desk {
@@ -8520,7 +8653,7 @@ index 90428e6..1460da9 100644
 +                a.top() + 73. * k,
 +                audio.is_playing(),
 +                !self.extra.calm_cat,
-+                self.extra.rabbit,
++                self.extra.animal,
 +            );
 +        }
 +        let y = a.top() + 11. * k;
@@ -9475,7 +9608,7 @@ index 384c3de..a15ab96 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..098f372 100644
+index 1e2bf12..99a13d9 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -9612,7 +9745,7 @@ index 1e2bf12..098f372 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +807,519 @@ async fn live_search_scroll() {
+@@ -687,3 +807,530 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -9989,18 +10122,26 @@ index 1e2bf12..098f372 100644
 +    host.settle(&mut app, 0.5);
 +    save(&host, "no-cat.png");
 +    app.0.extra.no_cat = false;
-+    // The rabbit sits, hops to a click and sleeps while nothing plays.
-+    app.0.extra.rabbit = true;
-+    host.settle(&mut app, 0.5);
-+    save(&host, "rabbit-sits.png");
-+    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(860., 760.))]);
-+    host.step(&mut app, 0.02, &[E::PointerDown]);
-+    host.step(&mut app, 0.02, &[E::PointerUp]);
-+    for i in 0..4 {
-+        host.settle(&mut app, 0.18);
-+        save(&host, &format!("rabbit-hops-{i}.png"));
++    // Every animal sits, comes to a click and sleeps while nothing plays.
++    for (animal, x) in [(Animal::Rabbit, 860.), (Animal::Dog, 420.), (Animal::Fox, 860.)] {
++        app.0.extra.animal = animal;
++        host.settle(&mut app, 0.5);
++        save(&host, &format!("{animal:?}-sits.png"));
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(x, 760.))]);
++        host.step(&mut app, 0.02, &[E::PointerDown]);
++        host.step(&mut app, 0.02, &[E::PointerUp]);
++        for i in 0..2 {
++            host.settle(&mut app, 0.18);
++            save(&host, &format!("{animal:?}-runs-{i}.png"));
++        }
++        host.settle(&mut app, 2.);
++        let state = app.0.audio.clone();
++        Arc::make_mut(&mut app.0.audio).paused = true;
++        host.settle(&mut app, 0.5);
++        save(&host, &format!("{animal:?}-sleeps.png"));
++        app.0.audio = state;
 +    }
-+    app.0.extra.rabbit = false;
++    app.0.extra.animal = Animal::Cat;
 +    // Own colors, too bright on purpose, and their picker.
 +    app.0.extra.no_cover_colors = true;
 +    app.0.extra.color_theme = css::OWN_THEME;
@@ -10016,6 +10157,9 @@ index 1e2bf12..098f372 100644
 +    assert!(chosen.b == 1. && chosen.r < 0.2 && shown.b > 0.99 && shown.r > 0.4);
 +    save(&host, "own-colors-blue.png");
 +    host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
++    host.settle(&mut app, 1.);
++    save(&host, "animal-row.png");
 +    app.0.extra.color_theme = 0;
 +    app.0.extra.own_colors = None;
 +    app.0.extra.no_cover_colors = false;

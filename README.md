@@ -23,7 +23,7 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Flat dark cards, light grey accents and smaller corner radii
 - Stronger text that stays readable on the dark background
 - Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
-- The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar. It runs along the bar, hops to the beat and comes to your click. Both can be turned off in the settings. A rabbit can take its place: Settings → Appearance → Animal.
+- The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar. It runs along the bar, hops to the beat and comes to your click. Both can be turned off in the settings. A rabbit, a dog or a fox can take its place: Settings → Appearance → Animal.
 - Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
 - Resizable panels: drag the edge of the library, the side panel or the player, in steps of 5 pixels. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
 - The window opens in the size it had when you closed Rustify
@@ -47,6 +47,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 ![Two marked songs and the bar with actions](preview-marks.png)
 
 ![A picture behind the cards and its settings](preview-picture.png)
+
+![Rabbit, dog and fox on the progress bar: sitting, running and asleep](preview-animals.png)
 
 ![Enlarged player while its edge is dragged](preview-sizes.png)
 
@@ -99,7 +101,7 @@ Edit `%LOCALAPPDATA%\rustify\custom.css`; changes apply when you save.
 | --- | --- |
 | `--stars` | Strength of the night sky, 0 to 1 |
 | `--lyrics-sweep` | 1 fills the words while they are sung |
-| `--oneko` | 1 shows the cat or the rabbit |
+| `--oneko` | 1 shows the animal on the progress bar |
 | `--panel-bg`, `--panel-radius`, `--cover-radius` | Color and corners of cards and covers |
 | `--hide-play-count`, `--hide-expand-button` | 1 hides the element |
 
