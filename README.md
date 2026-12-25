@@ -2,9 +2,11 @@
 
 An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 that brings the look of the Spicetify theme [Monostar](https://github.com/brutaltobko/monostar) (scheme "Clean") to it, plus a zoom level, resizable panels, system-wide hotkeys and a song overlay.
 
+> **The foundation is not my work.** The app itself is [Rustify](https://github.com/Davidonchik/rustify) by Davidonchik and its contributors. I only extended it. The list below and `monostar.patch` show what is different.
+
 ![Playlist and lyrics with invented songs](preview.png)
 
-## What it adds
+## What I added to Rustify
 
 - Night sky with stars, twinkles and shooting stars that react to the music
 - Accents and the night sky take the color of the current cover. Settings → Appearance → Colors from the cover turns it off, a slider sets how strong the color is.
@@ -39,6 +41,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - The same look for sign-in and the Windows setup window
 
 ![Saved items with invented names](preview-library.png)
+
+![Settings in groups, with the order of the sidebar and one hidden entry](preview-sidebar.png)
 
 ![Accents in the color of a purple cover](preview-colors.png)
 
@@ -113,7 +117,7 @@ Not affiliated with Spotify, Rustify, Spicetify or Monostar. Rustify is an unoff
 
 ## Credits
 
-- [Rustify](https://github.com/Davidonchik/rustify), MIT, see `LICENSE`
+- [Rustify](https://github.com/Davidonchik/rustify) by Davidonchik and contributors: the original app that this edit builds on, MIT, see `LICENSE`
 - [Monostar](https://github.com/brutaltobko/monostar) by Tobko: design, colors and effect timings. The effects were rewritten in Rust for this edit.
 - [oneko.js](https://github.com/adryd325/oneko.js), MIT, see `oneko-LICENSE.txt`
 - [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless): the setup file contains Rustify's PlayPlay resources from this project, unchanged, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Do not use or share the setup file commercially.
