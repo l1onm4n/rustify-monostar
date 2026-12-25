@@ -21,6 +21,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Your own picture (JPG or PNG) behind the cards, with a slider for the blur: Settings → Appearance → Background picture
 - Game mode (Windows, and Plasma 6 on Wayland): effects and Canvas videos rest while a game or video fills a screen, except while you use Rustify. Settings → Performance → Game mode turns it off.
 - Statistics in Recents: your most played songs and artists of the last 7 days, 30 days or all time. They count from the first start of this version and stay on your computer.
+- Your profile shows how long you listened in the last 7 days, 30 days and altogether, plus your favorite artists and songs on Spotify from all your devices.
+- Spotify gives out the time from other apps only as a file. Request "Extended streaming history" in your [Spotify privacy settings](https://www.spotify.com/account/privacy/), unpack it and choose its folder in your profile. The statistics then count it too, and it stays on your computer.
 - Lyrics that fill while they are sung, with a glow on the current line
 - Flat dark cards, light grey accents and smaller corner radii
 - Stronger text that stays readable on the dark background
@@ -49,6 +51,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 ![Two color themes, rain and northern lights](preview-themes.png)
 
 ![Statistics with invented songs](preview-statistics.png)
+
+![Profile with invented listening times](preview-profile.png)
 
 ![Two marked songs and the bar with actions](preview-marks.png)
 

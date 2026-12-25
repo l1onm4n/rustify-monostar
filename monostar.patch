@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..05bbfd8 100644
+index 1278600..e00da99 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..05bbfd8 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.17"
++version = "0.1.8-monostar.18"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..05bbfd8 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.17"
++version = "0.1.8-monostar.18"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..05bbfd8 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.17"
++version = "0.1.8-monostar.18"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..05bbfd8 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.17"
++version = "0.1.8-monostar.18"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..05bbfd8 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.17"
++version = "0.1.8-monostar.18"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..05bbfd8 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.17"
++version = "0.1.8-monostar.18"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..de62fde 100644
+index e6efcda..2b43a86 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..de62fde 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.17"
++version = "0.1.8-monostar.18"
  edition = "2021"
  license = "MIT"
  
@@ -94,21 +94,20 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..11c9021 100644
+index b8ca7d7..be48bf3 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,14 +1,14 @@
+@@ -1,14 +1,13 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.17
++# Rustify 0.1.8-monostar.18
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Choose what the sidebar shows and in which order: **Settings → Layout**. The list of saved items can go too.
-+- The photo at the top opens your profile. The gear next to it opens the settings.
-+- The settings are sorted into groups with a button for each.
++- Your profile shows how long you listened and your favorite artists and songs on Spotify, from all your devices.
++- Add the file with your Spotify history there, and the statistics count what you played in other apps too.
  
  ## Updating from 0.1.7
  
@@ -907,6 +906,85 @@ index 52cdeda..448d1eb 100644
      #[test]
      fn list_changes_json_shape() {
          let body = list_changes(vec![json!({
+diff --git a/crates/rustify-core/src/catalog.rs b/crates/rustify-core/src/catalog.rs
+index 95f006e..2497d8e 100644
+--- a/crates/rustify-core/src/catalog.rs
++++ b/crates/rustify-core/src/catalog.rs
+@@ -3136,6 +3136,44 @@ pub async fn load_user_profile(
+     Ok(view)
+ }
+ 
++#[derive(Clone, Debug, Default)]
++pub struct TopContent {
++    pub artists: Vec<Card>,
++    pub tracks: Vec<Track>,
++}
++
++pub fn parse_top_content(v: &Value) -> TopContent {
++    let list = |name: &str| {
++        let items = v.pointer(&format!("/data/me/profile/{name}/items"));
++        items.and_then(Value::as_array).cloned().unwrap_or_default()
++    };
++    TopContent {
++        artists: list("topArtists").iter().filter_map(parse_card).collect(),
++        tracks: list("topTracks")
++            .iter()
++            .filter_map(|i| i.get("data").filter(|d| d["uri"].is_string()))
++            .map(|d| parse_track(d, ""))
++            .collect(),
++    }
++}
++
++#[test]
++fn top_content_has_artists_and_tracks() {
++    let v = serde_json::json!({"data": {"me": {"profile": {
++        "topArtists": {"items": [{"data": {"__typename": "Artist", "uri": "spotify:artist:a",
++            "profile": {"name": "A"}}}]},
++        "topTracks": {"items": [{"data": {"__typename": "Track", "uri": "spotify:track:t", "name": "T",
++            "duration": {"totalMilliseconds": 5},
++            "artists": {"items": [{"uri": "spotify:artist:a", "profile": {"name": "A"}}]}}}, {"data": {}}]}
++    }}}});
++    let top = parse_top_content(&v);
++    assert_eq!((top.artists.len(), top.artists[0].title.as_str()), (1, "A"));
++    assert_eq!(top.tracks.len(), 1);
++    let t = &top.tracks[0];
++    assert_eq!((t.uri.as_str(), t.artist_names.as_str(), t.playable), ("spotify:track:t", "A", true));
++    assert!(parse_top_content(&Value::Null).tracks.is_empty());
++}
++
+ pub fn parse_recent_search_item(wrapper: &Value) -> Option<RecentItem> {
+     let w = wrapper.get("item").unwrap_or(wrapper);
+     let mut entity = w
+diff --git a/crates/rustify-core/src/pathfinder.rs b/crates/rustify-core/src/pathfinder.rs
+index a954a96..c190d31 100644
+--- a/crates/rustify-core/src/pathfinder.rs
++++ b/crates/rustify-core/src/pathfinder.rs
+@@ -52,6 +52,25 @@ impl Pathfinder {
+         self.query(def.name, def.hash, variables).await
+     }
+ 
++    /// Songs and artists the user plays most. `range` is `SHORT_TERM`,
++    /// `MEDIUM_TERM` or `LONG_TERM`; Spotify does not tell how often.
++    pub async fn top_content(&self, range: &str) -> Result<Value, SpotifyError> {
++        let input = json!({ "offset": 0, "limit": 10, "sortBy": "AFFINITY", "timeRange": range });
++        let v = self
++            .persisted(
++                "userTopContent",
++                json!({
++                    "includeTopArtists": true,
++                    "topArtistsInput": input,
++                    "includeTopTracks": true,
++                    "topTracksInput": input
++                }),
++            )
++            .await?;
++        ensure_no_errors(&v)?;
++        Ok(v)
++    }
++
+     /// `[verified]` getTrack query: variables `{ "uri": "spotify:track:<id>" }`.
+     pub async fn get_track(&self, uri: &str) -> Result<Value, SpotifyError> {
+         self.persisted("getTrack", json!({ "uri": uri })).await
 diff --git a/crates/rustify-player/src/lib.rs b/crates/rustify-player/src/lib.rs
 index 5494605..51c8561 100644
 --- a/crates/rustify-player/src/lib.rs
@@ -2810,7 +2888,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..05fa371 100644
+index 69ab775..72cf13b 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -92,7 +92,6 @@
@@ -2830,7 +2908,7 @@ index 69ab775..05fa371 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +342,140 @@
+@@ -341,5 +342,153 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -2970,7 +3048,20 @@ index 69ab775..05fa371 100644
 +  "Sky and animal": "Himmel und Tier",
 +  "Sizes": "Größen",
 +  "List of saved items": "Liste „Gespeichert“",
-+  "Arrows change the order, switches hide an entry.": "Pfeile ändern die Reihenfolge, Schalter blenden einen Eintrag aus."
++  "Arrows change the order, switches hide an entry.": "Pfeile ändern die Reihenfolge, Schalter blenden einen Eintrag aus.",
++  "Your listening time": "Deine Hörzeit",
++  "With your Spotify history from the file. What you play in other apps later counts after you add a newer file.": "Mit deinem Spotify-Verlauf aus der Datei. Was du danach in anderen Apps hörst, zählt erst mit einer neueren Datei.",
++  "This is what Rustify counted. Spotify gives the time from other apps only as a file: request “Extended streaming history”, unpack it and choose its folder here. It stays on this computer.": "Das hat Rustify gezählt. Die Zeit aus anderen Apps gibt Spotify nur als Datei heraus: „Erweiterter Streamingverlauf“ anfordern, entpacken und hier den Ordner wählen. Alles bleibt auf diesem Computer.",
++  "Request the file from Spotify": "Datei bei Spotify anfordern",
++  "Add Spotify history": "Spotify-Verlauf hinzufügen",
++  "Remove Spotify history": "Spotify-Verlauf entfernen",
++  "Your favorites on Spotify": "Deine Favoriten auf Spotify",
++  "4 weeks": "4 Wochen",
++  "6 months": "6 Monate",
++  "Long term": "Langfristig",
++  "{count} plays added from your Spotify history": "{count} Wiedergaben aus deinem Spotify-Verlauf hinzugefügt",
++  "No Spotify history found in this folder": "Kein Spotify-Verlauf in diesem Ordner gefunden",
++  "Loading…": "Lädt…"
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -2985,7 +3076,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..9948af5 100644
+index 56dacb0..8e57a2f 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -92,7 +92,6 @@
@@ -3005,7 +3096,7 @@ index 56dacb0..9948af5 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +342,140 @@
+@@ -341,5 +342,153 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -3145,7 +3236,20 @@ index 56dacb0..9948af5 100644
 +  "Sky and animal": "Cielo y animal",
 +  "Sizes": "Tamaños",
 +  "List of saved items": "Lista de guardados",
-+  "Arrows change the order, switches hide an entry.": "Las flechas cambian el orden y los interruptores ocultan una entrada."
++  "Arrows change the order, switches hide an entry.": "Las flechas cambian el orden y los interruptores ocultan una entrada.",
++  "Your listening time": "Tu tiempo de escucha",
++  "With your Spotify history from the file. What you play in other apps later counts after you add a newer file.": "Con tu historial de Spotify del archivo. Lo que escuches después en otras apps contará cuando añadas un archivo más reciente.",
++  "This is what Rustify counted. Spotify gives the time from other apps only as a file: request “Extended streaming history”, unpack it and choose its folder here. It stays on this computer.": "Esto es lo que contó Rustify. Spotify solo da el tiempo de otras apps como archivo: solicita el «Historial de streaming ampliado», descomprímelo y elige aquí su carpeta. Se queda en este ordenador.",
++  "Request the file from Spotify": "Solicitar el archivo a Spotify",
++  "Add Spotify history": "Añadir historial de Spotify",
++  "Remove Spotify history": "Quitar historial de Spotify",
++  "Your favorites on Spotify": "Tus favoritos en Spotify",
++  "4 weeks": "4 semanas",
++  "6 months": "6 meses",
++  "Long term": "Largo plazo",
++  "{count} plays added from your Spotify history": "{count} reproducciones añadidas de tu historial de Spotify",
++  "No Spotify history found in this folder": "No se encontró historial de Spotify en esta carpeta",
++  "Loading…": "Cargando…"
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -3160,7 +3264,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..53e54a0 100644
+index f396a4d..3bae7d2 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -92,7 +92,6 @@
@@ -3180,7 +3284,7 @@ index f396a4d..53e54a0 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +342,140 @@
+@@ -341,5 +342,153 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -3320,7 +3424,20 @@ index f396a4d..53e54a0 100644
 +  "Sky and animal": "Niebo i zwierzę",
 +  "Sizes": "Rozmiary",
 +  "List of saved items": "Lista zapisanych",
-+  "Arrows change the order, switches hide an entry.": "Strzałki zmieniają kolejność, przełączniki ukrywają pozycję."
++  "Arrows change the order, switches hide an entry.": "Strzałki zmieniają kolejność, przełączniki ukrywają pozycję.",
++  "Your listening time": "Twój czas słuchania",
++  "With your Spotify history from the file. What you play in other apps later counts after you add a newer file.": "Z twoją historią Spotify z pliku. To, czego później słuchasz w innych aplikacjach, zostanie doliczone po dodaniu nowszego pliku.",
++  "This is what Rustify counted. Spotify gives the time from other apps only as a file: request “Extended streaming history”, unpack it and choose its folder here. It stays on this computer.": "Tyle naliczył Rustify. Czas z innych aplikacji Spotify udostępnia tylko jako plik: poproś o „Rozszerzoną historię odtwarzania”, rozpakuj ją i wybierz tutaj folder. Zostaje na tym komputerze.",
++  "Request the file from Spotify": "Poproś Spotify o plik",
++  "Add Spotify history": "Dodaj historię Spotify",
++  "Remove Spotify history": "Usuń historię Spotify",
++  "Your favorites on Spotify": "Twoje ulubione w Spotify",
++  "4 weeks": "4 tygodnie",
++  "6 months": "6 miesięcy",
++  "Long term": "Długi okres",
++  "{count} plays added from your Spotify history": "Dodano {count} odtworzeń z historii Spotify",
++  "No Spotify history found in this folder": "W tym folderze nie znaleziono historii Spotify",
++  "Loading…": "Ładowanie…"
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -3335,7 +3452,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..29021a1 100644
+index 4d51c12..7efdc41 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -92,7 +92,6 @@
@@ -3355,7 +3472,7 @@ index 4d51c12..29021a1 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +342,140 @@
+@@ -341,5 +342,153 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -3495,7 +3612,20 @@ index 4d51c12..29021a1 100644
 +  "Sky and animal": "Небо и животное",
 +  "Sizes": "Размеры",
 +  "List of saved items": "Список сохранённого",
-+  "Arrows change the order, switches hide an entry.": "Стрелки меняют порядок, переключатели скрывают пункт."
++  "Arrows change the order, switches hide an entry.": "Стрелки меняют порядок, переключатели скрывают пункт.",
++  "Your listening time": "Ваше время прослушивания",
++  "With your Spotify history from the file. What you play in other apps later counts after you add a newer file.": "С вашей историей Spotify из файла. То, что вы слушаете позже в других приложениях, учтётся после добавления нового файла.",
++  "This is what Rustify counted. Spotify gives the time from other apps only as a file: request “Extended streaming history”, unpack it and choose its folder here. It stays on this computer.": "Это посчитал Rustify. Время из других приложений Spotify выдаёт только файлом: запросите «Расширенную историю прослушиваний», распакуйте и выберите здесь папку. Всё остаётся на этом компьютере.",
++  "Request the file from Spotify": "Запросить файл у Spotify",
++  "Add Spotify history": "Добавить историю Spotify",
++  "Remove Spotify history": "Удалить историю Spotify",
++  "Your favorites on Spotify": "Ваше любимое в Spotify",
++  "4 weeks": "4 недели",
++  "6 months": "6 месяцев",
++  "Long term": "За долгое время",
++  "{count} plays added from your Spotify history": "Добавлено прослушиваний из истории Spotify: {count}",
++  "No Spotify history found in this folder": "В этой папке нет истории Spotify",
++  "Loading…": "Загрузка…"
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..9b80c0c 100644
@@ -5731,7 +5861,7 @@ index c9281a6..b0c7f63 100644
                              }
                          }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..53b0cad 100644
+index ad2b6f4..a3a19f3 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
 @@ -304,6 +304,142 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
@@ -6003,7 +6133,7 @@ index ad2b6f4..53b0cad 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -475,7 +690,23 @@ pub struct View {
+@@ -475,7 +690,27 @@ pub struct View {
      pub started: bool,
      pub outputs: Option<Vec<(String, String)>>,
      pub history_tab: usize,
@@ -6016,8 +6146,12 @@ index ad2b6f4..53b0cad 100644
 +    pub stats_tab: usize,
 +    pub settings_tab: SettingsTab,
 +    pub stats_period: usize,
-+    /// Counted for the chosen period; empty after a new entry.
-+    pub stats: Option<stats::Summary>,
++    pub stats: Option<Box<stats::Stats>>,
++    /// Nothing was counted since `stats` was requested.
++    pub stats_fresh: bool,
++    /// Most played on Spotify in the ranges looked at so far; `None` while loading.
++    pub top: HashMap<usize, Option<Result<Arc<TopContent>, &'static str>>>,
++    pub top_range: usize,
      pub fullscreen: bool,
 +    /// Another program fills a screen, probably a game.
 +    pub game: bool,
@@ -6027,7 +6161,7 @@ index ad2b6f4..53b0cad 100644
      pub media_tried: bool,
      pub media_error: bool,
      pub stage: stage::Stage,
-@@ -508,7 +739,7 @@ pub struct View {
+@@ -508,7 +743,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -6036,7 +6170,16 @@ index ad2b6f4..53b0cad 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -740,16 +971,120 @@ pub fn format_added_at(iso: &str) -> String {
+@@ -646,7 +881,7 @@ pub fn friendly(e: &str) -> &'static str {
+         tr("Couldn’t load this item. Check your connection and try again.")
+     }
+ }
+-fn parse_iso_seconds(s: &str) -> Option<i64> {
++pub fn parse_iso_seconds(s: &str) -> Option<i64> {
+     let b = s.as_bytes();
+     if b.len() < 19 {
+         return None;
+@@ -740,16 +975,120 @@ pub fn format_added_at(iso: &str) -> String {
      tf(&ago_key(lang, n, unit), &[("count", &n.to_string())])
  }
  
@@ -6167,7 +6310,7 @@ index ad2b6f4..53b0cad 100644
      }
  }
  /// Name of a list or track, with Spotify's built-in ones translated.
-@@ -898,6 +1233,35 @@ mod tests {
+@@ -898,6 +1237,35 @@ mod tests {
          );
      }
      #[test]
@@ -6203,7 +6346,7 @@ index ad2b6f4..53b0cad 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1290,33 @@ mod tests {
+@@ -926,3 +1294,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -8509,7 +8652,7 @@ index 0000000..ecc87ce
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..d1c0e97 100644
+index 1e64890..fb39778 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
 @@ -17,7 +17,7 @@ const SEARCH_FILTERS: &[&str] = &[
@@ -8786,7 +8929,15 @@ index 1e64890..d1c0e97 100644
                  for (n, item) in s.items.iter().enumerate() {
                      let a = row(ui, 63.);
                      if !a.intersects(&ui.clip) {
-@@ -734,7 +796,7 @@ impl Desk {
+@@ -709,6 +771,7 @@ impl Desk {
+         }
+     }
+     fn user_page(&mut self, ui: &mut Ui, p: &UserProfileView) {
++        let own = p.is_current_user || p.username == self.jobs.user;
+         let w = ui.available_width();
+         let z = (w * 0.17).clamp(118., 178.);
+         let hero = row(ui, z + 16.);
+@@ -734,7 +797,7 @@ impl Desk {
                  tr("PROFILE"),
                  12.,
                  Weight::Bold,
@@ -8795,16 +8946,26 @@ index 1e64890..d1c0e97 100644
              );
              let name = if p.display_name.is_empty() {
                  p.username.as_str()
-@@ -786,7 +848,7 @@ impl Desk {
+@@ -786,7 +849,7 @@ impl Desk {
                      MUTED,
                  );
              }
 -            if !p.is_current_user {
-+            if !p.is_current_user && p.username != self.jobs.user {
++            if !own {
                  let on = p.is_following;
                  let follow_label = if on { tr("Following") } else { tr("Follow") };
                  let follow_w =
-@@ -951,7 +1013,7 @@ impl Desk {
+@@ -817,6 +880,9 @@ impl Desk {
+             ui.styled_text(&bio, TextStyle::new(14.).wrap(w.min(860.)), MUTED);
+             ui.space(4.);
+         }
++        if own {
++            self.own_statistics(ui)
++        }
+         if p.public_playlists.is_empty() {
+             heading(ui, tr("Public playlists"));
+             para(ui, tr("No public playlists to show."));
+@@ -951,7 +1017,7 @@ impl Desk {
              &kind.to_uppercase(),
              12.,
              Weight::Bold,
@@ -8813,7 +8974,7 @@ index 1e64890..d1c0e97 100644
          );
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
-@@ -986,6 +1048,7 @@ impl Desk {
+@@ -986,6 +1052,7 @@ impl Desk {
      fn playlist_sort_control(
          &mut self,
          ui: &mut Ui,
@@ -8821,7 +8982,7 @@ index 1e64890..d1c0e97 100644
          uri: &str,
          liked: bool,
      ) -> PlaylistSortSetting {
-@@ -1003,7 +1066,6 @@ impl Desk {
+@@ -1003,7 +1070,6 @@ impl Desk {
              .iter()
              .position(|k| *k == current.key)
              .unwrap_or(0);
@@ -8829,7 +8990,7 @@ index 1e64890..d1c0e97 100644
          let combo_w = 240.;
          let combo = sub(a, 0., 2., combo_w, 34.);
          let picked = ui.in_rect(("playlist-sort", uri), combo, |ui| {
-@@ -1381,7 +1443,7 @@ impl Desk {
+@@ -1381,7 +1447,7 @@ impl Desk {
      }
      fn reveal_hero_rect(&self, ui: &mut Ui, a: Rect) -> Rect {
          if self.v.rendering_old
@@ -8838,7 +8999,7 @@ index 1e64890..d1c0e97 100644
              || !matches!(self.v.transition, Transition::Reveal)
              || self.v.entered < 0.
          {
-@@ -1404,7 +1466,7 @@ impl Desk {
+@@ -1404,7 +1470,7 @@ impl Desk {
          page_ready: bool,
          scroll_y: f32,
      ) {
@@ -8847,7 +9008,7 @@ index 1e64890..d1c0e97 100644
              self.v.cover_morph = None;
              return;
          }
-@@ -1499,7 +1561,7 @@ impl Desk {
+@@ -1499,7 +1565,7 @@ impl Desk {
          }
          let w = ui.available_width();
          let top = ui.next_pos().y;
@@ -8856,7 +9017,7 @@ index 1e64890..d1c0e97 100644
          let switching = self.v.home_prev.is_some();
          let fade_only = switching && self.v.home_fade_only;
          let t = if switching && !reduce {
-@@ -1596,7 +1658,7 @@ impl Desk {
+@@ -1596,7 +1662,7 @@ impl Desk {
          self.popup(ctx, menu)
      }
      fn reveal(&self, ui: &mut Ui, a: Rect) -> f32 {
@@ -8865,7 +9026,7 @@ index 1e64890..d1c0e97 100644
              return 1.;
          }
          let age = (ui.ctx.time - self.v.entered) as f32;
-@@ -1609,13 +1671,9 @@ impl Desk {
+@@ -1609,13 +1675,9 @@ impl Desk {
          }
          f
      }
@@ -8881,7 +9042,7 @@ index 1e64890..d1c0e97 100644
          let on = self.playing(u);
          let busy = self.v.pending_play.as_ref().is_some_and(|r| r.uri() == u);
          let old = ui.opacity;
-@@ -1683,7 +1741,7 @@ impl Desk {
+@@ -1683,7 +1745,7 @@ impl Desk {
              ui,
              r.id,
              sub(a, a.width() - 53., a.height() * 0.5 - 17., 34., 34.),
@@ -8890,7 +9051,16 @@ index 1e64890..d1c0e97 100644
              h.max(0.82),
          ) {
              self.choose(ui.ctx, c, true)
-@@ -1885,7 +1943,7 @@ impl Desk {
+@@ -1696,7 +1758,7 @@ impl Desk {
+             self.card_menu(ui.ctx, c)
+         }
+     }
+-    fn shelf<C: std::borrow::Borrow<Card>>(
++    pub fn shelf<C: std::borrow::Borrow<Card>>(
+         &mut self,
+         ui: &mut Ui,
+         label: &str,
+@@ -1885,7 +1947,7 @@ impl Desk {
              Weight::Medium,
              MUTED,
          );
@@ -8899,7 +9069,7 @@ index 1e64890..d1c0e97 100644
              self.choose(ui.ctx, c, true)
          }
          ui.opacity = opacity;
-@@ -1897,7 +1955,7 @@ impl Desk {
+@@ -1897,7 +1959,7 @@ impl Desk {
          }
      }
  }
@@ -9480,7 +9650,7 @@ index 90428e6..7af68a6 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..f2680d6 100644
+index 42ec3c9..3a8bbac 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -9804,7 +9974,7 @@ index 42ec3c9..f2680d6 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1545,6 +1723,31 @@ impl Desk {
+@@ -1545,6 +1723,44 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
@@ -9822,6 +9992,19 @@ index 42ec3c9..f2680d6 100644
 +                Event::Theme(None) => {
 +                    ctx.toast(Some(Icon::Warning), tr("This file is no color theme"))
 +                }
++                Event::Stats(stats) => self.v.stats = Some(stats),
++                Event::StatsImport(Some(n)) => {
++                    self.v.stats_fresh = false;
++                    let n = format_count(n as u64);
++                    let text = tf("{count} plays added from your Spotify history", &[("count", &n)]);
++                    ctx.toast(Some(Icon::Check), &text)
++                }
++                Event::StatsImport(None) => {
++                    ctx.toast(Some(Icon::Warning), tr("No Spotify history found in this folder"))
++                }
++                Event::Top(range, top) => {
++                    self.v.top.insert(range, Some(top));
++                }
 +                Event::ThemeSaved(true) => ctx.toast(Some(Icon::Check), tr("Color theme saved")),
 +                Event::ThemeSaved(false) => {
 +                    ctx.toast(Some(Icon::Warning), tr("Couldn’t save the color theme"))
@@ -9836,7 +10019,7 @@ index 42ec3c9..f2680d6 100644
                  Event::Scanned(ok) => {
                      self.v.scanning = false;
                      if std::mem::take(&mut self.v.rescan) {
-@@ -1601,6 +1804,14 @@ impl Desk {
+@@ -1601,6 +1817,14 @@ impl Desk {
                          }
                      }
                  }
@@ -9851,7 +10034,7 @@ index 42ec3c9..f2680d6 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1837,9 @@ impl Desk {
+@@ -1626,50 +1850,9 @@ impl Desk {
                  }
              }
          }
@@ -9903,7 +10086,7 @@ index 42ec3c9..f2680d6 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1849,13 @@ impl Desk {
+@@ -1679,12 +1862,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -9919,7 +10102,7 @@ index 42ec3c9..f2680d6 100644
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1692,7 +1863,7 @@ impl Desk {
+@@ -1692,7 +1876,7 @@ impl Desk {
          // depend on the first request completing. Failures are retried instead of cached as
          // "unavailable", which used to last until the next track change.
          if can_canvas
@@ -9928,7 +10111,7 @@ index 42ec3c9..f2680d6 100644
              && self.movie.available.is_none()
              && self.movie.meta_task.is_none()
              && self.movie.meta_due(ctx.time)
-@@ -1701,9 +1872,9 @@ impl Desk {
+@@ -1701,9 +1885,9 @@ impl Desk {
              self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
          }
          let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
@@ -9940,7 +10123,7 @@ index 42ec3c9..f2680d6 100644
                  self.movie.release_video(ctx);
              }
              return;
-@@ -1732,6 +1903,10 @@ impl Desk {
+@@ -1732,6 +1916,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -10522,7 +10705,7 @@ index 384c3de..72b75dc 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..04bc8cd 100644
+index 1e2bf12..8987ee8 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -10659,7 +10842,7 @@ index 1e2bf12..04bc8cd 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +807,586 @@ async fn live_search_scroll() {
+@@ -687,3 +807,611 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -10975,9 +11158,33 @@ index 1e2bf12..04bc8cd 100644
 +    assert!(app.0.route == own);
 +    app.0.go(Route::Settings);
 +    host.settle(&mut app, 1.);
++    app.0.v.stats = Some(stats::demo());
++    app.0.v.stats_fresh = true;
++    let Some(Page::List(songs)) = app.0.pages.get(&Route::item("spotify:playlist:demo")).map(AsRef::as_ref) else {
++        unreachable!()
++    };
++    let top = TopContent {
++        artists: (1..=6)
++            .map(|i| Card {
++                uri: format!("spotify:artist:demo{i}"),
++                kind: EntityKind::Artist,
++                title: format!("Demo Artist {i}"),
++                subtitle: String::new(),
++                art: ImageSet::default(),
++                color: None,
++                round: true,
++                track: None,
++            })
++            .collect(),
++        tracks: songs.tracks[..10].to_vec(),
++    };
++    app.0.v.top.insert(0, Some(Ok(Arc::new(top))));
 +    click(&mut host, &mut app, 1293., 68.);
 +    assert!(app.0.route == own);
 +    save(&host, "profile.png");
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -500.))]);
++    host.settle(&mut app, 1.);
++    save(&host, "profile-top.png");
 +    click(&mut host, &mut app, 60., 423.);
 +    save(&host, "saved.png");
 +    assert!(app.0.route == Route::library());
@@ -11028,6 +11235,7 @@ index 1e2bf12..04bc8cd 100644
 +    app.0.go(Route::Recents(0));
 +    app.0.v.stats_tab = 1;
 +    app.0.v.stats = Some(stats::demo());
++    app.0.v.stats_fresh = true;
 +    host.settle(&mut app, 3.);
 +    save(&host, "statistics.png");
 +    assert!(accent_color().to_hsv().1 > 0.55);
@@ -11420,18 +11628,21 @@ index 01a0099..e162b23 100644
                  1.
 diff --git a/crates/rustify/src/stats.rs b/crates/rustify/src/stats.rs
 new file mode 100644
-index 0000000..2049888
+index 0000000..4f2d63f
 --- /dev/null
 +++ b/crates/rustify/src/stats.rs
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,517 @@
 +//! Most played songs and artists. The list of plays stays in a file on this
-+//! computer and starts with the first version that has this page.
++//! computer and starts with the first version that has this page. Spotify tells
++//! how long the user listened only in files they request, see [`import`].
 +use super::{session::now_ms, *};
 +use std::io::Write;
 +
 +/// A song counts after this time, a short one after half of it.
 +const COUNTS: u64 = 30_000;
 +const TOP: usize = 10;
++/// Time ranges of Spotify's own list, about 4 weeks, 6 months and longer.
++pub const RANGES: [&str; 3] = ["SHORT_TERM", "MEDIUM_TERM", "LONG_TERM"];
 +
 +#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 +pub struct Heard {
@@ -11520,6 +11731,100 @@ index 0000000..2049888
 +    user_data::data_dir().join("listening.jsonl")
 +}
 +
++fn imported_path() -> PathBuf {
++    user_data::data_dir().join("listening-spotify.jsonl")
++}
++
++/// A play in Spotify's "Extended streaming history" or, with the other names,
++/// in the "Account data" of the last year.
++#[derive(serde::Deserialize)]
++struct Row {
++    #[serde(alias = "endTime")]
++    ts: String,
++    #[serde(alias = "msPlayed")]
++    ms_played: u64,
++    #[serde(alias = "trackName")]
++    master_metadata_track_name: Option<String>,
++    #[serde(alias = "artistName")]
++    master_metadata_album_artist_name: Option<String>,
++    spotify_track_uri: Option<String>,
++}
++fn history_files(dir: &std::path::Path, depth: usize, out: &mut Vec<PathBuf>) {
++    for path in std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()) {
++        let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
++        if depth > 0 && path.is_dir() {
++            history_files(&path, depth - 1, out)
++        } else if name.replace('_', "").starts_with("streaminghistory") && name.ends_with(".json") {
++            out.push(path)
++        }
++    }
++}
++/// Plays in the files of Spotify in `dir`, or `None` if one cannot be read.
++fn read_history(dir: &std::path::Path) -> Option<Vec<Heard>> {
++    let mut files = vec![];
++    history_files(dir, 3, &mut files);
++    let mut seen = HashSet::new();
++    let mut list = vec![];
++    for file in files {
++        let rows: Vec<Row> = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
++        for r in rows.into_iter().filter(|r| r.ms_played >= COUNTS) {
++            // Podcasts have no song. One kind of file has no seconds.
++            let (Some(title), Some(artist_names), Some(at)) = (
++                r.master_metadata_track_name,
++                r.master_metadata_album_artist_name,
++                parse_iso_seconds(&format!("{}:00", r.ts)),
++            ) else {
++                continue;
++            };
++            // Both kinds of files may list the same play.
++            if seen.insert((title.clone(), at / 60)) {
++                let uri = r.spotify_track_uri.unwrap_or_default();
++                let (artists, art) = Default::default();
++                list.push(Heard { at, ms: r.ms_played, uri, title, artists, artist_names, art })
++            }
++        }
++    }
++    Some(list)
++}
++/// Replaces what was imported before. Returns the number of plays.
++pub fn import(dir: &std::path::Path) -> Option<usize> {
++    let list = read_history(dir).filter(|l| !l.is_empty())?;
++    let mut text = vec![];
++    for h in &list {
++        serde_json::to_writer(&mut text, h).ok()?;
++        text.push(b'\n')
++    }
++    let part = imported_path().with_extension("part");
++    std::fs::write(&part, text).ok()?;
++    std::fs::rename(part, imported_path()).ok()?;
++    Some(list.len())
++}
++/// Adds plays counted here, except those that Spotify lists as well.
++fn merge(mut spotify: Vec<Heard>, here: Vec<Heard>) -> Vec<Heard> {
++    const NEAR: i64 = 300;
++    let known: HashSet<_> = spotify.iter().map(|h| (h.title.to_lowercase(), h.at / NEAR)).collect();
++    spotify.extend(here.into_iter().filter(|h| {
++        let title = h.title.to_lowercase();
++        !(-1..=1).any(|n| known.contains(&(title.clone(), h.at / NEAR + n)))
++    }));
++    spotify
++}
++
++/// What was heard in the last 7 days, the last 30 days and altogether.
++#[derive(Clone, Debug, Default)]
++pub struct Stats {
++    periods: [Summary; 3],
++    imported: bool,
++}
++pub fn load() -> Stats {
++    let spotify = read(&imported_path());
++    let imported = !spotify.is_empty();
++    let list = merge(spotify, read(&path()));
++    let now = now_ms() as i64 / 1000;
++    let periods = [now - 7 * 86_400, now - 30 * 86_400, 0].map(|since| summary(&list, since));
++    Stats { periods, imported }
++}
++
 +#[derive(Clone, Debug, Default)]
 +struct Entry {
 +    uri: String,
@@ -11546,7 +11851,13 @@ index 0000000..2049888
 +        let add = |e: &mut Entry, uri: &str, name: &str, detail: &str| {
 +            if e.plays == 0 {
 +                (e.uri, e.name, e.detail) = (uri.into(), name.into(), detail.into());
-+                e.art = h.art.clone();
++            }
++            // Files of Spotify have no pictures and no links to artists.
++            if e.uri.is_empty() {
++                e.uri = uri.into()
++            }
++            if e.art.sources.is_empty() {
++                e.art = h.art.clone()
 +            }
 +            e.plays += 1;
 +            e.ms += h.ms;
@@ -11584,23 +11895,84 @@ index 0000000..2049888
 +    fn record(&mut self, song: Option<Heard>) {
 +        if let Some(song) = song.filter(|_| !cfg!(test)) {
 +            let _ = append(&path(), &song);
-+            self.v.stats = None
++            self.v.stats_fresh = false
++        }
++    }
++    fn refresh_stats(&mut self) {
++        if !std::mem::replace(&mut self.v.stats_fresh, true) {
++            self.jobs.stats()
++        }
++    }
++    /// How long the user listened and what they play most, for their profile.
++    pub fn own_statistics(&mut self, ui: &mut Ui) {
++        self.refresh_stats();
++        heading(ui, tr("Your listening time"));
++        let stats = self.v.stats.clone();
++        let a = row(ui, 86.);
++        let w = (a.width() - 20.) / 3.;
++        for (i, label) in [tr("7 days"), tr("30 days"), tr("All time")].into_iter().enumerate() {
++            let b = sub(a, i as f32 * (w + 10.), 0., w, 86.);
++            surface(ui, b, 18., 0.);
++            let Some(s) = stats.as_ref().map(|s| &s.periods[i]) else { continue };
++            let time = format_duration_long(s.ms);
++            text(ui, sub(b, 16., 10., w - 24., 36.), &time, 23., Weight::Bold, text_color());
++            let detail = format!("{label}   ·   {}", pages::song_count(s.plays));
++            text(ui, sub(b, 16., 48., w - 24., 24.), &detail, 13.5, Weight::Medium, muted_color());
++        }
++        let imported = stats.is_some_and(|s| s.imported);
++        if imported {
++            para(ui, tr("With your Spotify history from the file. What you play in other apps later counts after you add a newer file."));
++        } else {
++            para(ui, tr("This is what Rustify counted. Spotify gives the time from other apps only as a file: request “Extended streaming history”, unpack it and choose its folder here. It stays on this computer."));
++            ui.hyperlink(tr("Request the file from Spotify"), "https://www.spotify.com/account/privacy/");
++        }
++        ui.horizontal(|ui| {
++            if action(ui, tr("Add Spotify history"), Icon::Folder, false) {
++                self.jobs.import_stats()
++            }
++            if imported && action(ui, tr("Remove Spotify history"), Icon::Trash, false) {
++                let _ = std::fs::remove_file(imported_path());
++                self.v.stats_fresh = false
++            }
++            if action(ui, tr("Statistics"), Icon::Clock, false) {
++                self.v.stats_tab = 1;
++                self.go(Route::Recents(0))
++            }
++        });
++        heading(ui, tr("Your favorites on Spotify"));
++        let labels = [tr("4 weeks"), tr("6 months"), tr("Long term")];
++        ui.add(Segmented::new(&mut self.v.top_range, &labels).width(330.));
++        let range = self.v.top_range;
++        if !self.v.top.contains_key(&range) {
++            self.v.top.insert(range, None);
++            self.jobs.top(range)
++        }
++        match self.v.top[&range].clone() {
++            None => para(ui, tr("Loading…")),
++            Some(Err(e)) => {
++                para(ui, e);
++                if action(ui, tr("Try again"), Icon::Repeat, false) {
++                    self.v.top.remove(&range);
++                }
++            }
++            Some(Ok(top)) if top.artists.is_empty() && top.tracks.is_empty() => {
++                para(ui, tr("Nothing counted yet"))
++            }
++            Some(Ok(top)) => {
++                self.shelf(ui, tr("Artists"), &top.artists, 4);
++                heading(ui, tr("Songs"));
++                self.tracks(ui, tr("Your favorites on Spotify"), "", &top.tracks, None, None, None, None)
++            }
 +        }
 +    }
 +    pub fn statistics(&mut self, ui: &mut Ui) {
 +        let mut period = self.v.stats_period;
 +        let labels = [tr("7 days"), tr("30 days"), tr("All time")];
 +        if ui.add(Segmented::new(&mut period, &labels).width(330.)).changed() {
-+            self.v.stats_period = period;
-+            self.v.stats = None
++            self.v.stats_period = period
 +        }
-+        // shortcut: reads the whole file here, move it to a worker once that takes noticeable time.
-+        let s = self.v.stats.get_or_insert_with(|| {
-+            let days = [7, 30][..].get(period).copied();
-+            let since = days.map_or(0, |d: i64| now_ms() as i64 / 1000 - d * 86_400);
-+            summary(&read(&path()), since)
-+        });
-+        let s = s.clone();
++        self.refresh_stats();
++        let Some(s) = self.v.stats.as_ref().map(|s| s.periods[period].clone()) else { return };
 +        if s.plays == 0 {
 +            return empty(
 +                ui,
@@ -11650,7 +12022,7 @@ index 0000000..2049888
 +}
 +
 +#[cfg(test)]
-+pub fn demo() -> Summary {
++pub fn demo() -> Box<Stats> {
 +    let song = |n: i64| Heard {
 +        at: 0,
 +        ms: 200_000,
@@ -11661,7 +12033,10 @@ index 0000000..2049888
 +        art: ImageSet::default(),
 +    };
 +    let list: Vec<Heard> = (1..=12).flat_map(|n| vec![song(n); 13 - n as usize]).collect();
-+    summary(&list, 0)
++    let mut periods = [summary(&list, 0), summary(&list, 0), summary(&list, 0)];
++    (periods[1].ms, periods[1].plays) = (periods[1].ms * 4, periods[1].plays * 4);
++    (periods[2].ms, periods[2].plays) = (periods[2].ms * 90, periods[2].plays * 90);
++    Box::new(Stats { periods, imported: false })
 +}
 +
 +#[cfg(test)]
@@ -11710,6 +12085,39 @@ index 0000000..2049888
 +        l.observe(&state("spotify:episode:x", true, 1), at(5051), 0);
 +        l.observe(&state("spotify:episode:x", true, 1), at(5061), 0);
 +        assert!(l.finish(0).is_none());
++    }
++
++    #[test]
++    fn reads_both_files_of_spotify_and_counts_each_play_once() {
++        let dir = std::env::temp_dir().join(format!("rustify-history-{}", std::process::id()));
++        let inner = dir.join("Spotify Extended Streaming History");
++        std::fs::create_dir_all(&inner).unwrap();
++        assert!(read_history(&dir).unwrap().is_empty());
++        let long = r#"[
++            {"ts":"2024-03-01T12:30:20Z","ms_played":180000,"conn_country":"DE",
++             "master_metadata_track_name":"One","master_metadata_album_artist_name":"X",
++             "spotify_track_uri":"spotify:track:1","episode_name":null},
++            {"ts":"2024-03-01T12:31:00Z","ms_played":4000,"master_metadata_track_name":"Skipped",
++             "master_metadata_album_artist_name":"X","spotify_track_uri":"spotify:track:2"},
++            {"ts":"2024-03-01T13:00:00Z","ms_played":900000,"master_metadata_track_name":null,
++             "master_metadata_album_artist_name":null,"spotify_track_uri":null}]"#;
++        let short = r#"[
++            {"endTime":"2024-03-01 12:30","artistName":"X","trackName":"One","msPlayed":180000},
++            {"endTime":"2024-03-02 09:15","artistName":"Y","trackName":"Two","msPlayed":60000}]"#;
++        std::fs::write(inner.join("Streaming_History_Audio_2024_1.json"), long).unwrap();
++        std::fs::write(dir.join("StreamingHistory_music_0.json"), short).unwrap();
++        std::fs::write(dir.join("Userdata.json"), "{}").unwrap();
++        let mut list = read_history(&dir).unwrap();
++        list.sort_by_key(|h| h.at);
++        std::fs::write(dir.join("StreamingHistory_music_1.json"), "[{").unwrap();
++        assert!(read_history(&dir).is_none(), "a broken file must not count as all");
++        std::fs::remove_dir_all(&dir).unwrap();
++        assert_eq!(list.iter().map(|h| h.title.as_str()).collect::<Vec<_>>(), ["One", "Two"]);
++        assert_eq!(list[0].at / 60, 1_709_296_200 / 60);
++        // Rustify counted the first play as well, and one more a day later.
++        let here = |at| Heard { at, ..list[0].clone() };
++        let all = merge(list.clone(), vec![here(list[0].at + 100), here(list[0].at + 86_400)]);
++        assert_eq!((all.len(), summary(&all, 0).ms), (3, 420_000));
 +    }
 +
 +    #[test]
@@ -12474,10 +12882,10 @@ index 7cdd666..77c1a2c 100644
                      }
                      ui.space(tail);
 diff --git a/crates/rustify/src/worker.rs b/crates/rustify/src/worker.rs
-index a10c7d0..21cff68 100644
+index a10c7d0..5fd7369 100644
 --- a/crates/rustify/src/worker.rs
 +++ b/crates/rustify/src/worker.rs
-@@ -10,17 +10,26 @@ pub enum Event {
+@@ -10,17 +10,31 @@ pub enum Event {
      Page(Route, u64, Result<Arc<Page>, &'static str>),
      SearchMore(Route, SearchGroup, u64, Result<SearchData, &'static str>),
      Art(String, Option<(u32, u32, Vec<u8>, u32, Vec<u8>)>),
@@ -12491,6 +12899,11 @@ index a10c7d0..21cff68 100644
 +    /// Colors of an opened theme file, `None` if it is none.
 +    Theme(Option<css::Colors>),
 +    ThemeSaved(bool),
++    Stats(Box<stats::Stats>),
++    /// Plays in the files of Spotify, `None` if there were none.
++    StatsImport(Option<usize>),
++    /// Number in [`stats::RANGES`] and what the user played most in it.
++    Top(usize, Result<Arc<TopContent>, &'static str>),
 +    /// File, blur and pixels of the picture behind the cards.
 +    Picture(String, u32, Option<image::RgbaImage>),
      Scanned(bool),
@@ -12504,7 +12917,7 @@ index a10c7d0..21cff68 100644
      Credits(String, Result<TrackCredits, &'static str>),
      ConnectTracks(Vec<String>, Vec<Track>),
  }
-@@ -192,6 +201,32 @@ impl Jobs {
+@@ -192,6 +206,32 @@ impl Jobs {
              j.send(Event::Art(url, img));
          });
      }
@@ -12537,7 +12950,7 @@ index a10c7d0..21cff68 100644
      pub fn outputs(&self) {
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Outputs(Player::outputs())));
-@@ -209,6 +244,43 @@ impl Jobs {
+@@ -209,6 +249,68 @@ impl Jobs {
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Picked(native::pick_folder())));
      }
@@ -12569,6 +12982,31 @@ index a10c7d0..21cff68 100644
 +            }
 +        });
 +    }
++    pub fn stats(&self) {
++        let j = self.clone();
++        tokio::task::spawn_blocking(move || j.send(Event::Stats(Box::new(stats::load()))));
++    }
++    pub fn import_stats(&self) {
++        let j = self.clone();
++        tokio::task::spawn_blocking(move || {
++            if let Some(path) = native::pick_folder() {
++                j.send(Event::StatsImport(stats::import(path.as_ref())))
++            }
++        });
++    }
++    pub fn top(&self, range: usize) {
++        let j = self.clone();
++        tokio::spawn(async move {
++            let pf = Pathfinder::new(j.api.clone());
++            let wait = Duration::from_secs(40);
++            let top = match tokio::time::timeout(wait, pf.top_content(stats::RANGES[range])).await {
++                Ok(Ok(v)) => Ok(Arc::new(parse_top_content(&v))),
++                Ok(Err(e)) => Err(friendly(&e.to_string())),
++                Err(_) => Err(tr("Request timed out. Try again.")),
++            };
++            j.send(Event::Top(range, top))
++        });
++    }
 +    pub fn picture(&self, path: String, blur: u32) {
 +        let j = self.clone();
 +        tokio::spawn(async move {
@@ -12581,7 +13019,7 @@ index a10c7d0..21cff68 100644
      pub fn cache(&self, clear: bool) {
          let j = self.clone();
          tokio::task::spawn_blocking(move || {
-@@ -296,6 +368,15 @@ impl Jobs {
+@@ -296,6 +398,15 @@ impl Jobs {
              j.send(Event::LibraryFolder(folder, request, result));
          });
      }
