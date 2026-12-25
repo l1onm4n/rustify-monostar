@@ -13,18 +13,20 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Weather in the sky: snow, rain, fog or northern lights, with a slider for the strength. At first it snows in December only.
 - Songs can fade into each other over 2 to 12 seconds. It is off at first. When the next song is not loaded yet, the change is a normal one.
 - A part of a song can repeat: press `A` for the start, `A` for the end and `A` to stop, or right-click the progress bar. You can choose another key in Settings → Hotkeys.
-- Quiet and loud songs play equally loud. Settings → Same loudness for all songs turns it off.
+- Quiet and loud songs play equally loud. Settings → Playback → Same loudness for all songs turns it off.
 - Mark several songs with `Ctrl` + click or `Shift` + click, `Ctrl` `A` takes the whole list. A bar then adds them to a playlist, the queue or your Liked Songs. In your own playlists it also moves and removes them.
 - Stars and a short note for every song, in its right-click menu. They stay on your computer.
 - Your own picture (JPG or PNG) behind the cards, with a slider for the blur: Settings → Appearance → Background picture
-- Game mode (Windows, and Plasma 6 on Wayland): effects and Canvas videos rest while a game or video fills a screen, except while you use Rustify. Settings → Game mode turns it off.
+- Game mode (Windows, and Plasma 6 on Wayland): effects and Canvas videos rest while a game or video fills a screen, except while you use Rustify. Settings → Performance → Game mode turns it off.
 - Statistics in Recents: your most played songs and artists of the last 7 days, 30 days or all time. They count from the first start of this version and stay on your computer.
 - Lyrics that fill while they are sung, with a glow on the current line
 - Flat dark cards, light grey accents and smaller corner radii
 - Stronger text that stays readable on the dark background
 - Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
 - The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar. It runs along the bar, hops to the beat and comes to your click. Both can be turned off in the settings. A rabbit, a dog or a fox can take its place: Settings → Appearance → Animal.
-- Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Appearance → Zoom level
+- Zoom from 70 to 130 %: `Ctrl` `+`, `Ctrl` `-`, `Ctrl` `0`, or Settings → Layout → Zoom level
+- Your own sidebar: Settings → Layout changes the order and hides entries you do not need, also the list of saved items.
+- The photo at the top opens your profile, the gear next to it the settings, which are sorted into groups.
 - Resizable panels: drag the edge of the library, the side panel or the player, in steps of 5 pixels. The size in pixels shows at the pointer, a double click brings the default back. The same sizes are in the settings below the zoom level.
 - The window opens in the size it had when you closed Rustify
 - A slim volume slider that shows the value in percent and snaps to even numbers and multiples of five. When there is no room for it, it slides up from the speaker button.

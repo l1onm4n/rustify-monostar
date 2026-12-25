@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..43d44fc 100644
+index 1278600..05bbfd8 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..43d44fc 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.16"
++version = "0.1.8-monostar.17"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..43d44fc 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.16"
++version = "0.1.8-monostar.17"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..43d44fc 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.16"
++version = "0.1.8-monostar.17"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..43d44fc 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.16"
++version = "0.1.8-monostar.17"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..43d44fc 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.16"
++version = "0.1.8-monostar.17"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..43d44fc 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.16"
++version = "0.1.8-monostar.17"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..4afb742 100644
+index e6efcda..de62fde 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..4afb742 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.16"
++version = "0.1.8-monostar.17"
  edition = "2021"
  license = "MIT"
  
@@ -94,21 +94,28 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..e26d9db 100644
+index b8ca7d7..11c9021 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,10 +1,8 @@
+@@ -1,14 +1,14 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.16
++# Rustify 0.1.8-monostar.17
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Small pictures of the animals in **Settings → Animal**.
++- Choose what the sidebar shows and in which order: **Settings → Layout**. The list of saved items can go too.
++- The photo at the top opens your profile. The gear next to it opens the settings.
++- The settings are sorted into groups with a button for each.
  
  ## Updating from 0.1.7
+ 
+-Choose **Update Now** when prompted or open **Settings → Check for updates**.
++Choose **Update Now** when prompted or open **Settings → About Rustify → Check for updates**.
+ 
+ ## Downloads
  
 diff --git a/assets/dog.png b/assets/dog.png
 new file mode 100644
@@ -2803,10 +2810,18 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..17be880 100644
+index 69ab775..05fa371 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
-@@ -155,6 +155,8 @@
+@@ -92,7 +92,6 @@
+   "Previous photo": "Vorheriges Foto",
+   "Previous track": "Vorheriger Titel",
+   "Pro": "Pro",
+-  "Profile and settings": "Profil und Einstellungen",
+   "Profile verified by Spotify for Artists.": "Profil von Spotify for Artists verifiziert.",
+   "Profiles": "Profile",
+   "Progressive highlight": "Progressive Hervorhebung",
+@@ -155,6 +154,8 @@
    "Rustify.app": "Rustify.app",
    "Rustify.lnk": "Rustify.lnk",
    "SAVED": "GESPEICHERT",
@@ -2815,7 +2830,7 @@ index 69ab775..17be880 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +343,130 @@
+@@ -341,5 +342,140 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -2945,7 +2960,17 @@ index 69ab775..17be880 100644
 +  "Color theme saved": "Farbthema gespeichert",
 +  "Couldn’t save the color theme": "Farbthema konnte nicht gespeichert werden",
 +  "Dog": "Hund",
-+  "Fox": "Fuchs"
++  "Fox": "Fuchs",
++  "General": "Allgemein",
++  "Layout": "Aufbau",
++  "Performance": "Leistung",
++  "Sidebar": "Seitenleiste",
++  "Background": "Hintergrund",
++  "Colors": "Farben",
++  "Sky and animal": "Himmel und Tier",
++  "Sizes": "Größen",
++  "List of saved items": "Liste „Gespeichert“",
++  "Arrows change the order, switches hide an entry.": "Pfeile ändern die Reihenfolge, Schalter blenden einen Eintrag aus."
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -2960,10 +2985,18 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..b460dd3 100644
+index 56dacb0..9948af5 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
-@@ -155,6 +155,8 @@
+@@ -92,7 +92,6 @@
+   "Previous photo": "Foto anterior",
+   "Previous track": "Pista anterior",
+   "Pro": "Pro",
+-  "Profile and settings": "Perfil y ajustes",
+   "Profile verified by Spotify for Artists.": "Perfil verificado por Spotify for Artists.",
+   "Profiles": "Perfiles",
+   "Progressive highlight": "Resaltado progresivo",
+@@ -155,6 +154,8 @@
    "Rustify.app": "Rustify.app",
    "Rustify.lnk": "Rustify.lnk",
    "SAVED": "GUARDADOS",
@@ -2972,7 +3005,7 @@ index 56dacb0..b460dd3 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +343,130 @@
+@@ -341,5 +342,140 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -3102,7 +3135,17 @@ index 56dacb0..b460dd3 100644
 +  "Color theme saved": "Tema de color guardado",
 +  "Couldn’t save the color theme": "No se pudo guardar el tema de color",
 +  "Dog": "Perro",
-+  "Fox": "Zorro"
++  "Fox": "Zorro",
++  "General": "General",
++  "Layout": "Diseño",
++  "Performance": "Rendimiento",
++  "Sidebar": "Barra lateral",
++  "Background": "Fondo",
++  "Colors": "Colores",
++  "Sky and animal": "Cielo y animal",
++  "Sizes": "Tamaños",
++  "List of saved items": "Lista de guardados",
++  "Arrows change the order, switches hide an entry.": "Las flechas cambian el orden y los interruptores ocultan una entrada."
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -3117,10 +3160,18 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..e0c1d55 100644
+index f396a4d..53e54a0 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
-@@ -155,6 +155,8 @@
+@@ -92,7 +92,6 @@
+   "Previous photo": "Poprzednie zdjęcie",
+   "Previous track": "Poprzedni utwór",
+   "Pro": "Pro",
+-  "Profile and settings": "Profil i ustawienia",
+   "Profile verified by Spotify for Artists.": "Profil zweryfikowany przez Spotify for Artists.",
+   "Profiles": "Profile",
+   "Progressive highlight": "Progresywne podświetlanie",
+@@ -155,6 +154,8 @@
    "Rustify.app": "Rustify.app",
    "Rustify.lnk": "Rustify.lnk",
    "SAVED": "ZAPISANE",
@@ -3129,7 +3180,7 @@ index f396a4d..e0c1d55 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +343,130 @@
+@@ -341,5 +342,140 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -3259,7 +3310,17 @@ index f396a4d..e0c1d55 100644
 +  "Color theme saved": "Motyw kolorów zapisany",
 +  "Couldn’t save the color theme": "Nie udało się zapisać motywu kolorów",
 +  "Dog": "Pies",
-+  "Fox": "Lis"
++  "Fox": "Lis",
++  "General": "Ogólne",
++  "Layout": "Układ",
++  "Performance": "Wydajność",
++  "Sidebar": "Pasek boczny",
++  "Background": "Tło",
++  "Colors": "Kolory",
++  "Sky and animal": "Niebo i zwierzę",
++  "Sizes": "Rozmiary",
++  "List of saved items": "Lista zapisanych",
++  "Arrows change the order, switches hide an entry.": "Strzałki zmieniają kolejność, przełączniki ukrywają pozycję."
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -3274,10 +3335,18 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..6eeca24 100644
+index 4d51c12..29021a1 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
-@@ -155,6 +155,8 @@
+@@ -92,7 +92,6 @@
+  "Previous photo": "Предыдущее фото",
+  "Previous track": "Предыдущий трек",
+  "Pro": "Pro",
+- "Profile and settings": "Профиль и настройки",
+  "Profile verified by Spotify for Artists.": "Профиль подтверждён сервисом Spotify for Artists.",
+  "Profiles": "Профили",
+  "Progressive highlight": "Постепенная подсветка",
+@@ -155,6 +154,8 @@
   "Rustify.app": "Rustify.app",
   "Rustify.lnk": "Rustify.lnk",
   "SAVED": "СОХРАНЁННОЕ",
@@ -3286,7 +3355,7 @@ index 4d51c12..6eeca24 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +343,130 @@
+@@ -341,5 +342,140 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -3416,7 +3485,17 @@ index 4d51c12..6eeca24 100644
 +  "Color theme saved": "Цветовая тема сохранена",
 +  "Couldn’t save the color theme": "Не удалось сохранить цветовую тему",
 +  "Dog": "Собака",
-+  "Fox": "Лиса"
++  "Fox": "Лиса",
++  "General": "Общие",
++  "Layout": "Расположение",
++  "Performance": "Производительность",
++  "Sidebar": "Боковая панель",
++  "Background": "Фон",
++  "Colors": "Цвета",
++  "Sky and animal": "Небо и животное",
++  "Sizes": "Размеры",
++  "List of saved items": "Список сохранённого",
++  "Arrows change the order, switches hide an entry.": "Стрелки меняют порядок, переключатели скрывают пункт."
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..9b80c0c 100644
@@ -3443,7 +3522,7 @@ index f4ed753..9b80c0c 100644
          {
              for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..0ea75f7 100644
+index 1a6d32c..9f93a4d 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -3832,7 +3911,7 @@ index 1a6d32c..0ea75f7 100644
                  if let Route::Search(q) = &self.route {
                      let q = q.clone();
                      self.extra.remember(&q);
-@@ -616,7 +661,7 @@ impl Desk {
+@@ -616,32 +661,26 @@ impl Desk {
                  tr("Add a music folder or adjust your search."),
              )
          } else {
@@ -3841,10 +3920,165 @@ index 1a6d32c..0ea75f7 100644
          }
      }
      pub fn settings(&mut self, ui: &mut Ui) {
-@@ -785,6 +830,22 @@ impl Desk {
+-        title(ui, tr("Settings"));
+-        let b = self.setting(ui, tr("Language"));
+-        let current = self.extra.language.unwrap_or_else(i18n::current);
+-        let mut selected = current.index();
+-        let names: Vec<&str> = Language::ALL.iter().map(|l| l.native_name()).collect();
+-        let picked = ui.in_rect("language", b, |ui| {
+-            ComboBox::new(&mut selected, &names)
+-                .width(b.width())
+-                .max_height(220.)
+-                .show(ui)
+-        });
+-        if picked {
+-            let next = Language::from_index(selected);
+-            if next != current {
+-                self.extra.language = Some(next);
+-                i18n::set(next);
+-                self.v.lang_at = ui.ctx.time.max(0.001);
+-                self.save();
+-                crate::tray::refresh_language();
+-                ui.ctx.request_repaint();
+-            }
++        let tab = self.v.settings_tab;
++        title(ui, tr(tab.label()));
++        match tab {
++            SettingsTab::General => self.general_settings(ui),
++            SettingsTab::Playback => self.playback_settings(ui),
++            SettingsTab::Appearance => self.appearance_settings(ui),
++            SettingsTab::Layout => self.layout_settings(ui),
++            SettingsTab::Lyrics => self.lyrics_settings(ui),
++            SettingsTab::Hotkeys => self.key_settings(ui),
++            #[cfg(any(windows, target_os = "linux"))]
++            SettingsTab::Overlay => self.overlay_settings(ui),
++            SettingsTab::Performance => self.performance_settings(ui),
++            SettingsTab::About => self.about_settings(ui),
+         }
++    }
++    fn general_settings(&mut self, ui: &mut Ui) {
+         let a = row(ui, 94.);
+         surface(ui, a, 23., 0.);
+         if let Some(p) = self.pages.get(&Route::Profile).cloned() {
+@@ -699,7 +738,110 @@ impl Desk {
+         ) {
+             self.popup(ui.ctx, Menu::Logout)
+         }
+-        heading(ui, tr("Playback"));
++        let b = self.setting(ui, tr("Language"));
++        let current = self.extra.language.unwrap_or_else(i18n::current);
++        let mut selected = current.index();
++        let names: Vec<&str> = Language::ALL.iter().map(|l| l.native_name()).collect();
++        let picked = ui.in_rect("language", b, |ui| {
++            ComboBox::new(&mut selected, &names)
++                .width(b.width())
++                .max_height(220.)
++                .show(ui)
++        });
++        if picked {
++            let next = Language::from_index(selected);
++            if next != current {
++                self.extra.language = Some(next);
++                i18n::set(next);
++                self.v.lang_at = ui.ctx.time.max(0.001);
++                self.save();
++                crate::tray::refresh_language();
++                ui.ctx.request_repaint();
++            }
++        }
++        // Closing always quits where the window cannot be hidden (Wayland).
++        if tray::can_hide() {
++            let close_to_tray = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
++            if self.setting_switch(ui, tr("Close to tray"), close_to_tray) {
++                self.extra.close_behavior = if close_to_tray {
++                    CloseBehavior::Quit
++                } else {
++                    CloseBehavior::MinimizeToTray
++                };
++                self.save();
++            }
++            para(
++                ui,
++                tr("Keep Rustify in the tray when the window is closed. Turn off to quit immediately."),
++            );
++        }
++        heading(ui, tr("Discord Rich Presence"));
++        if self.setting_switch(ui, tr("Share listening activity"), self.extra.discord) {
++            self.extra.discord ^= true;
++            if self.extra.discord {
++                self.presence = discord::spawn()
++            } else if let Some(p) = self.presence.take() {
++                p.clear()
++            }
++            self.v.last_presence = None;
++            self.save();
++        }
++        para(
++            ui,
++            if let Some(p) = &self.presence {
++                if self.v.last_presence.is_none() {
++                    tr("Ready to share when you play music.")
++                } else if p.connected() {
++                    tr("Discord accepted your listening activity.")
++                } else {
++                    tr("Waiting for the Discord desktop app.")
++                }
++            } else if self.extra.discord {
++                tr("Waiting for the Discord desktop app.")
++            } else {
++                tr("Sharing is off.")
++            },
++        );
++        para(
++            ui,
++            tr("Uses the Rustify Discord application. The GitHub button is visible to other viewers; Discord hides it from your own profile."),
++        );
++        heading(ui, tr("Storage"));
++        let a = self.setting(ui, tr("Cache limit after restart"));
++        let limits = [128, 256, 512, 1024, 2048];
++        let mut i = limits
++            .iter()
++            .position(|v| *v == self.prefs.audio_cache_limit_mb)
++            .unwrap_or(2);
++        if ui
++            .in_rect("limit", a, |ui| {
++                ui.add(Segmented::new(&mut i, &["128", "256", "512", "1G", "2G"]).width(a.width()))
++            })
++            .changed()
++        {
++            self.prefs.audio_cache_limit_mb = limits[i]
++        }
++        ui.horizontal(|ui| {
++            if action(
++                ui,
++                &tf(
++                    "Clear cache  ·  {size} MB",
++                    &[(
++                        "size",
++                        &(self.v.cache_bytes.unwrap_or(0) / 1048576).to_string(),
++                    )],
++                ),
++                Icon::Trash,
++                false,
++            ) {
++                self.popup(ui.ctx, Menu::Clear)
++            }
++            if action(ui, tr("Local Files"), Icon::Folder, false) {
++                self.go(Route::Files)
++            }
++        });
++    }
++    fn playback_settings(&mut self, ui: &mut Ui) {
+         let a = self.setting(ui, tr("Volume"));
+         self.volume(ui, a);
+         let b = self.setting(ui, tr("Audio output"));
+@@ -785,23 +927,23 @@ impl Desk {
          if self.setting_switch(ui, tr("Auto-advance"), self.audio.auto_advance) {
              self.player.set_auto_advance(!self.audio.auto_advance)
          }
+-        ui.enabled = enabled;
+-        if self.setting_switch(ui, tr("Canvas in Now Playing"), self.extra.canvas) {
+-            self.extra.canvas ^= true
 +        const FADES: [u64; 6] = [0, 2, 4, 6, 8, 12];
 +        let b = self.setting(ui, tr("Fade between songs"));
 +        let mut i = FADES.iter().position(|s| *s == self.extra.crossfade).unwrap_or(0);
@@ -3857,23 +4091,45 @@ index 1a6d32c..0ea75f7 100644
 +                .show(ui)
 +        }) {
 +            self.extra.crossfade = FADES[i]
-+        }
+         }
+-        if self.setting_switch(ui, tr("Media keys"), !self.extra.no_keys) {
+-            self.extra.no_keys ^= true
+-        }
+-        if !self.extra.no_keys {
+-            para(
+-                ui,
+-                if self.media.is_some() && !self.v.media_error {
+-                    tr("Media session ready")
+-                } else {
+-                    tr("Media session unavailable. Toggle to retry.")
+-                },
+-            )
 +        if self.setting_switch(ui, tr("Same loudness for all songs"), !self.extra.no_leveling) {
 +            self.extra.no_leveling ^= true
-+        }
-         ui.enabled = enabled;
-         if self.setting_switch(ui, tr("Canvas in Now Playing"), self.extra.canvas) {
-             self.extra.canvas ^= true
-@@ -814,10 +875,143 @@ impl Desk {
+         }
++        ui.enabled = enabled;
+         if self.setting_switch(ui, tr("Spotify Connect (beta)"), !self.extra.no_connect) {
+             self.extra.no_connect ^= true;
+             self.connect.enable(!self.extra.no_connect);
+@@ -814,57 +956,87 @@ impl Desk {
                  tr("Connect uses a private Spotify session, so Discord shows only Rustify."),
              );
          }
-+        #[cfg(any(windows, target_os = "linux"))]
-+        self.desktop_settings(ui);
-         heading(ui, tr("Appearance"));
+-        heading(ui, tr("Appearance"));
++    }
++    fn appearance_settings(&mut self, ui: &mut Ui) {
++        heading(ui, tr("Background"));
          if self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
              self.extra.plain ^= true
          }
+-        let b = self.setting(ui, tr("Frame rate limit"));
+-        let mut limit = match self.extra.fps_limit {
+-            FpsLimit::Fps60 => 0,
+-            FpsLimit::Fps90 => 1,
+-            FpsLimit::Adaptive => 2,
+-        };
+-        if ui
+-            .in_rect("fps-limit", b, |ui| {
 +        let b = self.setting(ui, tr("Background picture"));
 +        let file = self.extra.picture.as_ref().map(|p| {
 +            let name = std::path::Path::new(p).file_name();
@@ -3894,18 +4150,46 @@ index 1a6d32c..0ea75f7 100644
 +            let b = self.setting(ui, tr("Blur of the picture"));
 +            let mut v = self.extra.picture_blur.unwrap_or(PICTURE_BLUR) as f32;
 +            let r = ui.in_rect("picture-blur", b, |ui| {
-+                ui.add(
+                 ui.add(
+-                    Segmented::new(&mut limit, &[tr("60 fps"), tr("90 fps"), tr("Adaptive")])
+-                        .width(b.width()),
 +                    Slider::new(&mut v, 0. ..=100.)
 +                        .width(b.width())
 +                        .scale(0.76)
 +                        .step(5.)
 +                        .tint(accent_color()),
-+                )
+                 )
+-            })
+-            .changed()
+-        {
+-            self.extra.fps_limit = match limit {
+-                0 => FpsLimit::Fps60,
+-                1 => FpsLimit::Fps90,
+-                _ => FpsLimit::Adaptive,
+-            };
+-            self.save();
 +            });
 +            if r.changed() {
 +                self.extra.picture_blur = Some(v.round() as u32)
 +            }
-+        }
+         }
+-        para(ui, tr("Adaptive follows the display refresh rate."));
+-        if self.setting_switch(ui, tr("Energy saver · 30 fps"), self.extra.eco) {
+-            self.extra.eco ^= true
++        if self.setting_switch(ui, tr("Canvas in Now Playing"), self.extra.canvas) {
++            self.extra.canvas ^= true
+         }
+-        // Closing always quits where the window cannot be hidden (Wayland).
+-        if tray::can_hide() {
+-            let close_to_tray = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
+-            if self.setting_switch(ui, tr("Close to tray"), close_to_tray) {
+-                self.extra.close_behavior = if close_to_tray {
+-                    CloseBehavior::Quit
+-                } else {
+-                    CloseBehavior::MinimizeToTray
+-                };
+-                self.save();
++        heading(ui, tr("Colors"));
 +        let b = self.setting(ui, tr("Color theme"));
 +        let mut i = self.extra.color_theme;
 +        let names: Vec<&str> = std::iter::once("Monostar")
@@ -3921,12 +4205,20 @@ index 1a6d32c..0ea75f7 100644
 +            // The first own theme starts with the colors shown so far.
 +            if i == css::OWN_THEME && self.extra.own_colors.is_none() {
 +                self.extra.own_colors = css::theme_colors(self.extra.color_theme, None)
-+            }
+             }
+-            para(
+-                ui,
+-                tr("Keep Rustify in the tray when the window is closed. Turn off to quit immediately."),
+-            );
 +            self.extra.color_theme = i
-+        }
+         }
+-        if self.setting_switch(ui, tr("Reduce motion"), self.extra.reduce) {
+-            self.extra.reduce ^= true
 +        if self.extra.color_theme == css::OWN_THEME {
 +            self.own_theme_settings(ui)
-+        }
+         }
+-        if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
+-            self.extra.compact ^= true
 +        if self.setting_switch(ui, tr("Colors from the cover"), !self.extra.no_cover_colors) {
 +            self.extra.no_cover_colors ^= true
 +        }
@@ -3945,8 +4237,18 @@ index 1a6d32c..0ea75f7 100644
 +            if r.changed() {
 +                self.extra.cover_strength = Some(v)
 +            }
-+        }
+         }
+         if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
+             self.extra.custom_css ^= true;
+@@ -888,7 +1060,181 @@ impl Desk {
+                 }
+             });
+         }
+-        heading(ui, tr("Lyrics"));
 +        let theme = css::active();
++        if theme.oneko || theme.stars.is_some_and(|v| v > 0.) {
++            heading(ui, tr("Sky and animal"))
++        }
 +        if theme.stars.is_some_and(|v| v > 0.) {
 +            let b = self.setting(ui, tr("Weather in the sky"));
 +            let mut i = self.extra.weather as usize;
@@ -4005,33 +4307,52 @@ index 1a6d32c..0ea75f7 100644
 +                self.extra.calm_cat ^= true
 +            }
 +        }
-         let b = self.setting(ui, tr("Frame rate limit"));
-         let mut limit = match self.extra.fps_limit {
-             FpsLimit::Fps60 => 0,
-@@ -844,6 +1038,19 @@ impl Desk {
-         if self.setting_switch(ui, tr("Energy saver · 30 fps"), self.extra.eco) {
-             self.extra.eco ^= true
-         }
-+        if tray::can_see_games() {
-+            if self.setting_switch(ui, tr("Game mode"), !self.extra.no_game_mode) {
-+                self.extra.no_game_mode ^= true
++    }
++    fn layout_settings(&mut self, ui: &mut Ui) {
++        heading(ui, tr("Sidebar"));
++        para(ui, tr("Arrows change the order, switches hide an entry."));
++        let shown = self.extra.side_items();
++        let hidden = SideItem::ALL.into_iter().filter(|i| !shown.contains(i));
++        for (i, item) in shown.iter().copied().chain(hidden).enumerate() {
++            let on = i < shown.len();
++            let b = self.setting(ui, item.label());
++            let mut next = shown.clone();
++            let up = sub(b, b.width() - 142., 0., 34., 34.);
++            if on && i > 0 && icon(ui, ("side-up", i), up, Icon::ChevronUp, tr("Move up"), false) {
++                next.swap(i, i - 1)
 +            }
-+            para(
-+                ui,
-+                if self.v.game {
-+                    tr("On now: a program fills the screen, so effects rest.")
++            let down = sub(b, b.width() - 104., 0., 34., 34.);
++            if i + 1 < shown.len()
++                && icon(ui, ("side-down", i), down, Icon::ChevronDown, tr("Move down"), false)
++            {
++                next.swap(i, i + 1)
++            }
++            let mut show = on;
++            let at = sub(b, b.width() - 56., 1., 56., 32.);
++            if ui
++                .in_rect(("side-on", item.label()), at, |ui| {
++                    ui.add(Toggle::new(&mut show).scale(0.86))
++                })
++                .changed()
++            {
++                if show {
++                    next.push(item)
 +                } else {
-+                    tr("Effects rest while a full-screen game or video runs, except while you use Rustify.")
-+                },
-+            );
++                    next.remove(i);
++                }
++            }
++            if next != shown {
++                self.extra.side = Some(next);
++                self.save()
++            }
 +        }
-         // Closing always quits where the window cannot be hidden (Wayland).
-         if tray::can_hide() {
-             let close_to_tray = self.extra.close_behavior == CloseBehavior::MinimizeToTray;
-@@ -866,6 +1073,71 @@ impl Desk {
-         if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
-             self.extra.compact ^= true
-         }
++        if self.setting_switch(ui, tr("List of saved items"), !self.extra.no_saved) {
++            self.extra.no_saved ^= true
++        }
++        if self.setting_switch(ui, tr("Compact sidebar"), self.extra.compact) {
++            self.extra.compact ^= true
++        }
++        heading(ui, tr("Sizes"));
 +        let b = self.setting(ui, tr("Zoom level"));
 +        let mut step = (self.extra.zoom - ZOOM_STEPS.start()).max(0) as usize;
 +        let labels: Vec<String> = ZOOM_STEPS.map(|s| format!("{} %", 100 + s * 10)).collect();
@@ -4097,11 +4418,138 @@ index 1a6d32c..0ea75f7 100644
 +            ui,
 +            tr("Or drag the edges of the panels. Click a size or double-click an edge for the default."),
 +        );
-         if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
-             self.extra.custom_css ^= true;
-             self.save();
-@@ -1001,7 +1273,7 @@ impl Desk {
-         heading(ui, tr("About Rustify"));
++    }
++    fn lyrics_settings(&mut self, ui: &mut Ui) {
+         let b = self.setting(ui, tr("Text size"));
+         ui.in_rect("text-size", b, |ui| {
+             ui.add(
+@@ -933,75 +1279,74 @@ impl Desk {
+         ) {
+             self.extra.offset = 0
+         }
+-        heading(ui, tr("Discord Rich Presence"));
+-        if self.setting_switch(ui, tr("Share listening activity"), self.extra.discord) {
+-            self.extra.discord ^= true;
+-            if self.extra.discord {
+-                self.presence = discord::spawn()
+-            } else if let Some(p) = self.presence.take() {
+-                p.clear()
+-            }
+-            self.v.last_presence = None;
+-            self.save();
++    }
++    fn key_settings(&mut self, ui: &mut Ui) {
++        #[cfg(any(windows, target_os = "linux"))]
++        self.desktop_settings(ui);
++        if self.setting_switch(ui, tr("Media keys"), !self.extra.no_keys) {
++            self.extra.no_keys ^= true
+         }
+-        para(
+-            ui,
+-            if let Some(p) = &self.presence {
+-                if self.v.last_presence.is_none() {
+-                    tr("Ready to share when you play music.")
+-                } else if p.connected() {
+-                    tr("Discord accepted your listening activity.")
++        if !self.extra.no_keys {
++            para(
++                ui,
++                if self.media.is_some() && !self.v.media_error {
++                    tr("Media session ready")
+                 } else {
+-                    tr("Waiting for the Discord desktop app.")
+-                }
+-            } else if self.extra.discord {
+-                tr("Waiting for the Discord desktop app.")
+-            } else {
+-                tr("Sharing is off.")
+-            },
+-        );
+-        para(
+-            ui,
+-            tr("Uses the Rustify Discord application. The GitHub button is visible to other viewers; Discord hides it from your own profile."),
+-        );
+-        heading(ui, tr("Storage"));
+-        let a = self.setting(ui, tr("Cache limit after restart"));
+-        let limits = [128, 256, 512, 1024, 2048];
+-        let mut i = limits
+-            .iter()
+-            .position(|v| *v == self.prefs.audio_cache_limit_mb)
+-            .unwrap_or(2);
++                    tr("Media session unavailable. Toggle to retry.")
++                },
++            )
++        }
++        heading(ui, tr("Keyboard shortcuts"));
++        shortcuts(ui);
++    }
++    fn performance_settings(&mut self, ui: &mut Ui) {
++        let b = self.setting(ui, tr("Frame rate limit"));
++        let mut limit = match self.extra.fps_limit {
++            FpsLimit::Fps60 => 0,
++            FpsLimit::Fps90 => 1,
++            FpsLimit::Adaptive => 2,
++        };
+         if ui
+-            .in_rect("limit", a, |ui| {
+-                ui.add(Segmented::new(&mut i, &["128", "256", "512", "1G", "2G"]).width(a.width()))
++            .in_rect("fps-limit", b, |ui| {
++                ui.add(
++                    Segmented::new(&mut limit, &[tr("60 fps"), tr("90 fps"), tr("Adaptive")])
++                        .width(b.width()),
++                )
+             })
+             .changed()
+         {
+-            self.prefs.audio_cache_limit_mb = limits[i]
++            self.extra.fps_limit = match limit {
++                0 => FpsLimit::Fps60,
++                1 => FpsLimit::Fps90,
++                _ => FpsLimit::Adaptive,
++            };
++            self.save();
+         }
+-        ui.horizontal(|ui| {
+-            if action(
+-                ui,
+-                &tf(
+-                    "Clear cache  ·  {size} MB",
+-                    &[(
+-                        "size",
+-                        &(self.v.cache_bytes.unwrap_or(0) / 1048576).to_string(),
+-                    )],
+-                ),
+-                Icon::Trash,
+-                false,
+-            ) {
+-                self.popup(ui.ctx, Menu::Clear)
+-            }
+-            if action(ui, tr("Local Files"), Icon::Folder, false) {
+-                self.go(Route::Files)
++        para(ui, tr("Adaptive follows the display refresh rate."));
++        if self.setting_switch(ui, tr("Energy saver · 30 fps"), self.extra.eco) {
++            self.extra.eco ^= true
++        }
++        if tray::can_see_games() {
++            if self.setting_switch(ui, tr("Game mode"), !self.extra.no_game_mode) {
++                self.extra.no_game_mode ^= true
+             }
+-        });
+-        heading(ui, tr("About Rustify"));
++            para(
++                ui,
++                if self.v.game {
++                    tr("On now: a program fills the screen, so effects rest.")
++                } else {
++                    tr("Effects rest while a full-screen game or video runs, except while you use Rustify.")
++                },
++            );
++        }
++        if self.setting_switch(ui, tr("Reduce motion"), self.extra.reduce) {
++            self.extra.reduce ^= true
++        }
++    }
++    fn about_settings(&mut self, ui: &mut Ui) {
          let status = row(ui, 26.);
          let checking = self.updater.checking();
 -        let spinning = checking && !self.extra.reduce;
@@ -4109,16 +4557,18 @@ index 1a6d32c..0ea75f7 100644
          if spinning {
              sized_spinner(ui, status.min + vec2(10., 13.), 0.9, 8.);
          }
-@@ -1046,8 +1318,204 @@ impl Desk {
-         heading(ui, tr("Keyboard shortcuts"));
-         shortcuts(ui);
-     }
+@@ -1043,11 +1388,200 @@ impl Desk {
+             tr("View license"),
+             "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+         );
+-        heading(ui, tr("Keyboard shortcuts"));
+-        shortcuts(ui);
++    }
 +    #[cfg(target_os = "linux")]
 +    fn desktop_settings(&mut self, ui: &mut Ui) {
-+        heading(ui, tr("Hotkeys"));
 +        if hotkeys::failed() {
 +            para(ui, tr("This desktop does not offer system-wide hotkeys."));
-+            return self.overlay_settings(ui);
++            return;
 +        }
 +        para(
 +            ui,
@@ -4132,11 +4582,9 @@ index 1a6d32c..0ea75f7 100644
 +                hotkeys::edit()
 +            }
 +        }
-+        self.overlay_settings(ui)
 +    }
 +    #[cfg(windows)]
 +    fn desktop_settings(&mut self, ui: &mut Ui) {
-+        heading(ui, tr("Hotkeys"));
 +        para(
 +            ui,
 +            tr("Hotkeys work everywhere in Windows, also in games. Click a button and press a key or a combination; Esc cancels. That key then does nothing else in other programs."),
@@ -4184,7 +4632,6 @@ index 1a6d32c..0ea75f7 100644
 +                para(ui, tr("Another program already uses this key. Choose a different one."))
 +            }
 +        }
-+        self.overlay_settings(ui)
 +    }
 +    fn own_theme_settings(&mut self, ui: &mut Ui) {
 +        let mut colors = self.extra.own_colors.unwrap_or(css::PLAIN);
@@ -4221,7 +4668,6 @@ index 1a6d32c..0ea75f7 100644
 +    #[cfg(any(windows, target_os = "linux"))]
 +    fn overlay_settings(&mut self, ui: &mut Ui) {
 +        use overlay::Content;
-+        heading(ui, tr("Overlay"));
 +        #[cfg(target_os = "linux")]
 +        if !overlay::supported() {
 +            return para(ui, tr("This desktop cannot show the overlay."));
@@ -4305,7 +4751,7 @@ index 1a6d32c..0ea75f7 100644
 +            self.overlay.poke();
 +            self.save()
 +        }
-+    }
+     }
      fn setting(&self, ui: &mut Ui, label: &str) -> Rect {
 -        let a = row(ui, 48.);
 +        self.setting_row(ui, label, 48.)
@@ -4315,7 +4761,7 @@ index 1a6d32c..0ea75f7 100644
          let w = a.width();
          let size = (w * 0.47).min(266.);
          let theme = css::active();
-@@ -1059,13 +1527,13 @@ impl Desk {
+@@ -1059,13 +1593,13 @@ impl Desk {
          ui.painter().fill(a, 13., fill);
          text(
              ui,
@@ -4331,7 +4777,7 @@ index 1a6d32c..0ea75f7 100644
      }
      fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
          let a = self.setting(ui, label);
-@@ -1081,8 +1549,11 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,8 +1615,11 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -5285,7 +5731,7 @@ index c9281a6..b0c7f63 100644
                              }
                          }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..2a965f2 100644
+index ad2b6f4..53b0cad 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
 @@ -304,6 +304,142 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
@@ -5431,12 +5877,15 @@ index ad2b6f4..2a965f2 100644
  #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
  #[serde(default)]
  pub struct Extras {
-@@ -314,15 +450,54 @@ pub struct Extras {
+@@ -314,15 +450,57 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
 +    /// The list of saved items in the sidebar is folded away.
 +    pub saved_closed: bool,
++    pub no_saved: bool,
++    /// Entries shown in the sidebar, in order. `None` shows all.
++    pub side: Option<Vec<SideItem>>,
 +    /// Steps of 10 % above or below 100 %, see [`ZOOM_STEPS`].
 +    pub zoom: i32,
 +    /// Sizes the user dragged. `None` follows the window.
@@ -5486,7 +5935,7 @@ index ad2b6f4..2a965f2 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +537,37 @@ pub struct Extras {
+@@ -362,6 +540,37 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -5524,7 +5973,7 @@ index ad2b6f4..2a965f2 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +632,7 @@ impl Extras {
+@@ -426,6 +635,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -5532,7 +5981,7 @@ index ad2b6f4..2a965f2 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -441,6 +648,8 @@ pub struct View {
+@@ -441,6 +651,8 @@ pub struct View {
      pub editing: bool,
      pub filter: usize,
      pub local_filter: String,
@@ -5541,7 +5990,7 @@ index ad2b6f4..2a965f2 100644
      pub pane: Pane,
      pub last_pane: Pane,
      pub expanded: bool,
-@@ -455,8 +664,11 @@ pub struct View {
+@@ -455,8 +667,11 @@ pub struct View {
      pub submenu_pos: Vec2,
      pub submenu_time: f64,
      pub right_targets: Vec<(Rect, menus::Menu)>,
@@ -5554,7 +6003,7 @@ index ad2b6f4..2a965f2 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -475,7 +687,22 @@ pub struct View {
+@@ -475,7 +690,23 @@ pub struct View {
      pub started: bool,
      pub outputs: Option<Vec<(String, String)>>,
      pub history_tab: usize,
@@ -5565,6 +6014,7 @@ index ad2b6f4..2a965f2 100644
 +    pub leveling: bool,
 +    /// The page "Recents" shows the statistics.
 +    pub stats_tab: usize,
++    pub settings_tab: SettingsTab,
 +    pub stats_period: usize,
 +    /// Counted for the chosen period; empty after a new entry.
 +    pub stats: Option<stats::Summary>,
@@ -5577,7 +6027,7 @@ index ad2b6f4..2a965f2 100644
      pub media_tried: bool,
      pub media_error: bool,
      pub stage: stage::Stage,
-@@ -508,7 +735,7 @@ pub struct View {
+@@ -508,7 +739,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -5586,7 +6036,138 @@ index ad2b6f4..2a965f2 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -898,6 +1125,35 @@ mod tests {
+@@ -740,16 +971,120 @@ pub fn format_added_at(iso: &str) -> String {
+     tf(&ago_key(lang, n, unit), &[("count", &n.to_string())])
+ }
+ 
+-pub fn sidebar_index(route: &Route) -> Option<usize> {
+-    match route {
+-        Route::Home(_) => Some(0),
+-        Route::Search(_) => Some(1),
+-        Route::Library(_) => Some(2),
+-        Route::Item(u, _) if u == LIKED => Some(3),
+-        Route::Recents(_) => Some(4),
+-        Route::Files => Some(5),
+-        Route::Settings => Some(7),
+-        _ => None,
++/// Entries of the sidebar that the user can move and hide.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub enum SideItem {
++    Home,
++    Search,
++    Library,
++    Liked,
++    Recents,
++    Files,
++}
++impl SideItem {
++    pub const ALL: [Self; 6] =
++        [Self::Home, Self::Search, Self::Library, Self::Liked, Self::Recents, Self::Files];
++    pub fn label(self) -> &'static str {
++        match self {
++            Self::Home => tr("Home"),
++            Self::Search => tr("Search"),
++            Self::Library => tr("Your Library"),
++            Self::Liked => tr("Liked Songs"),
++            Self::Recents => tr("Recents"),
++            Self::Files => tr("Local Files"),
++        }
++    }
++    pub fn icon(self) -> Icon {
++        match self {
++            Self::Home => Icon::Home,
++            Self::Search => Icon::Search,
++            Self::Library => Icon::Library,
++            Self::Liked => Icon::Heart,
++            Self::Recents => Icon::Clock,
++            Self::Files => Icon::Folder,
++        }
++    }
++    pub fn route(self) -> Route {
++        match self {
++            Self::Home => Route::home(),
++            Self::Search => Route::Search(String::new()),
++            Self::Library => Route::library(),
++            Self::Liked => Route::item(LIKED),
++            Self::Recents => Route::Recents(0),
++            Self::Files => Route::Files,
++        }
++    }
++    fn of(route: &Route) -> Option<Self> {
++        Some(match route {
++            Route::Home(_) => Self::Home,
++            Route::Search(_) => Self::Search,
++            Route::Library(_) => Self::Library,
++            Route::Item(u, _) if u == LIKED => Self::Liked,
++            Route::Recents(_) => Self::Recents,
++            Route::Files => Self::Files,
++            _ => return None,
++        })
++    }
++}
++impl Extras {
++    pub fn side_items(&self) -> Vec<SideItem> {
++        self.side.clone().unwrap_or(SideItem::ALL.into())
++    }
++    /// Place of a page in the sidebar, if it is there.
++    pub fn side_index(&self, route: &Route) -> Option<usize> {
++        let item = SideItem::of(route)?;
++        self.side_items().iter().position(|i| *i == item)
++    }
++}
++#[test]
++fn sidebar_keeps_order_and_hidden_entries() {
++    let old: Extras = serde_json::from_str("{}").unwrap();
++    assert_eq!(old.side_items(), SideItem::ALL);
++    let new: Extras = serde_json::from_str(r#"{"side":["Files","Home"]}"#).unwrap();
++    assert_eq!(new.side_index(&Route::home()), Some(1));
++    assert_eq!(new.side_index(&Route::Recents(0)), None);
++}
++/// Groups of the settings page.
++#[derive(Clone, Copy, Default, PartialEq, Eq)]
++pub enum SettingsTab {
++    #[default]
++    General,
++    Playback,
++    Appearance,
++    Layout,
++    Lyrics,
++    Hotkeys,
++    #[cfg(any(windows, target_os = "linux"))]
++    Overlay,
++    Performance,
++    About,
++}
++impl SettingsTab {
++    pub const ALL: &'static [Self] = &[
++        Self::General,
++        Self::Playback,
++        Self::Appearance,
++        Self::Layout,
++        Self::Lyrics,
++        Self::Hotkeys,
++        #[cfg(any(windows, target_os = "linux"))]
++        Self::Overlay,
++        Self::Performance,
++        Self::About,
++    ];
++    pub fn label(self) -> &'static str {
++        match self {
++            Self::General => "General",
++            Self::Playback => "Playback",
++            Self::Appearance => "Appearance",
++            Self::Layout => "Layout",
++            Self::Lyrics => "Lyrics",
++            Self::Hotkeys => "Hotkeys",
++            #[cfg(any(windows, target_os = "linux"))]
++            Self::Overlay => "Overlay",
++            Self::Performance => "Performance",
++            Self::About => "About Rustify",
++        }
+     }
+ }
+ /// Name of a list or track, with Spotify's built-in ones translated.
+@@ -898,6 +1233,35 @@ mod tests {
          );
      }
      #[test]
@@ -5622,7 +6203,7 @@ index ad2b6f4..2a965f2 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1182,33 @@ mod tests {
+@@ -926,3 +1290,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -6546,7 +7127,7 @@ index 0000000..9471673
 +}
 diff --git a/crates/rustify/src/overlay.rs b/crates/rustify/src/overlay.rs
 new file mode 100644
-index 0000000..7b308da
+index 0000000..ecc87ce
 --- /dev/null
 +++ b/crates/rustify/src/overlay.rs
 @@ -0,0 +1,1377 @@
@@ -6816,7 +7397,7 @@ index 0000000..7b308da
 +        {
 +            self.overlay.scale = ctx.pixels_per_point / ctx.zoom
 +        }
-+        self.overlay.moving &= shown && self.extra.overlay.on && self.route == Route::Settings;
++        self.overlay.moving &= shown && self.extra.overlay.on && self.settings_on(SettingsTab::Overlay);
 +        while let Some(action) = hotkeys::next() {
 +            self.hotkey(ctx, action)
 +        }
@@ -6831,7 +7412,7 @@ index 0000000..7b308da
 +    #[cfg(windows)]
 +    fn capture_hotkey(&mut self, focused: bool) {
 +        let Some(action) = self.v.capture else { return };
-+        let keep = focused && self.route == Route::Settings;
++        let keep = focused && self.settings_on(SettingsTab::Hotkeys);
 +        match hotkeys::capture(keep) {
 +            None if keep => return,
 +            Some(hotkeys::Capture::Pressed(key)) => {
@@ -7928,7 +8509,7 @@ index 0000000..7b308da
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..a537eaf 100644
+index 1e64890..d1c0e97 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
 @@ -17,7 +17,7 @@ const SEARCH_FILTERS: &[&str] = &[
@@ -7940,7 +8521,117 @@ index 1e64890..a537eaf 100644
      let key = if n == 1 {
          "{count} song"
      } else {
-@@ -86,11 +86,12 @@ impl Desk {
+@@ -25,58 +25,70 @@ fn song_count(n: u64) -> String {
+     };
+     counted(key, n)
+ }
+-impl Desk {
+-    fn search_filters(&mut self, ui: &mut Ui) {
+-        let full = ui.available_width();
+-        let gap = 8.;
+-        let mut lines: Vec<Vec<(usize, f32)>> = Vec::new();
+-        let mut line = Vec::new();
+-        let mut used = 0.;
+-        for (i, label) in SEARCH_FILTERS.iter().enumerate() {
+-            let w = ui.ctx.measure(tr(label), 13.5, Weight::Semibold).x + 26.;
+-            if !line.is_empty() && used + w > full {
+-                lines.push(std::mem::take(&mut line));
+-                used = 0.;
+-            }
+-            used += w + gap;
+-            line.push((i, w));
+-        }
+-        if !line.is_empty() {
+-            lines.push(line);
+-        }
+-        for line in lines {
+-            let r = row(ui, 34.);
+-            let mut x = r.left();
+-            for (i, w) in line {
+-                let b = rect(x, r.top() + 1., w, 32.);
+-                if pill(
+-                    ui,
+-                    ("search-filter", i),
+-                    b,
+-                    tr(SEARCH_FILTERS[i]),
+-                    None,
+-                    self.v.search_filter == i,
+-                ) {
+-                    self.v.search_filter = i;
+-                }
+-                x += w + gap;
++/// A line of buttons to choose one of `labels`, in as many rows as needed.
++fn choices(ui: &mut Ui, key: &str, labels: &[&str], chosen: usize) -> usize {
++    let full = ui.available_width();
++    let gap = 8.;
++    let mut lines: Vec<Vec<(usize, f32)>> = Vec::new();
++    let mut line = Vec::new();
++    let mut used = 0.;
++    for (i, label) in labels.iter().enumerate() {
++        let w = ui.ctx.measure(label, 13.5, Weight::Semibold).x + 26.;
++        if !line.is_empty() && used + w > full {
++            lines.push(std::mem::take(&mut line));
++            used = 0.;
++        }
++        used += w + gap;
++        line.push((i, w));
++    }
++    if !line.is_empty() {
++        lines.push(line);
++    }
++    let mut picked = chosen;
++    for line in lines {
++        let r = row(ui, 34.);
++        let mut x = r.left();
++        for (i, w) in line {
++            let b = rect(x, r.top() + 1., w, 32.);
++            if pill(ui, (key, i), b, labels[i], None, chosen == i) {
++                picked = i;
+             }
++            x += w + gap;
+         }
+     }
+-    /// The page of `route` in its scroll area. Search keeps its filters above
+-    /// the area, and every filter scrolls on its own. Returns how far the
++    picked
++}
++impl Desk {
++    /// The page of `route` in its scroll area. Search and Settings keep their
++    /// filters above the area, and every filter scrolls on its own. Returns how far the
+     /// page is scrolled.
+     pub fn page_view(&mut self, ui: &mut Ui, route: &Route, p: Option<&Page>, area: Rect) -> f32 {
+         let search = matches!(route, Route::Search(q) if !q.is_empty());
+-        let filter = if search { self.v.search_filter } else { 0 };
++        let settings = *route == Route::Settings;
++        let tab = SettingsTab::ALL.iter().position(|t| *t == self.v.settings_tab).unwrap_or(0);
++        let filter = if search {
++            self.v.search_filter
++        } else if settings {
++            tab
++        } else {
++            0
++        };
+         let key = (route.clone(), filter);
+         let mut position = 0.;
+         ui.in_rect(&key, area, |ui| {
+             let mut top = 26.;
++            if settings {
++                ui.spacing = 8.;
++                ui.space(top - ui.spacing);
++                let labels: Vec<&str> = SettingsTab::ALL.iter().map(|t| tr(t.label())).collect();
++                self.v.settings_tab = SettingsTab::ALL[choices(ui, "settings-tab", &labels, tab)];
++                top = 6.;
++            }
+             if search {
+                 ui.spacing = 8.;
+                 ui.space(top - ui.spacing);
+-                self.search_filters(ui);
++                let labels: Vec<&str> = SEARCH_FILTERS.iter().map(|l| tr(l)).collect();
++                self.v.search_filter = choices(ui, "search-filter", &labels, self.v.search_filter);
+                 top = 6.;
+                 if let Some(place) = self.v.search_scroll.get_mut(&key).filter(|_| p.is_some()) {
+                     if place.resized(area.width()) || scroll_offset(ui, "page").y == 0. {
+@@ -86,11 +98,12 @@ impl Desk {
                  self.v.search_list = None;
              }
              let view_top = ui.next_pos().y;
@@ -7954,7 +8645,7 @@ index 1e64890..a537eaf 100644
                  .show(ui, |ui| {
                      ui.spacing = 10.;
                      self.page(ui, route, p)
-@@ -196,7 +197,7 @@ impl Desk {
+@@ -196,7 +209,7 @@ impl Desk {
                          if !s.tracks.is_empty() {
                              any = true;
                              heading(ui, tr("Songs"));
@@ -7963,7 +8654,7 @@ index 1e64890..a537eaf 100644
                          }
                          for (n, (label, cards)) in [
                              (tr("Podcasts & shows"), &s.podcasts),
-@@ -219,7 +220,7 @@ impl Desk {
+@@ -219,7 +232,7 @@ impl Desk {
                          if s.tracks.len() > 5 {
                              heading(ui, tr("All songs"));
                              self.v.search_list = Some((ListKind::Tracks, ui.next_pos().y));
@@ -7972,7 +8663,7 @@ index 1e64890..a537eaf 100644
                              self.search_more(ui, route, s, SearchGroup::Tracks)
                          }
                      }
-@@ -235,7 +236,7 @@ impl Desk {
+@@ -235,7 +248,7 @@ impl Desk {
                              any = true;
                              heading(ui, tr("Tracks"));
                              self.v.search_list = Some((ListKind::Tracks, ui.next_pos().y));
@@ -7981,7 +8672,7 @@ index 1e64890..a537eaf 100644
                              self.search_more(ui, route, s, SearchGroup::Tracks)
                          }
                      }
-@@ -353,12 +354,55 @@ impl Desk {
+@@ -353,12 +366,55 @@ impl Desk {
                      &l.art,
                      l.owner == "You",
                  );
@@ -8039,7 +8730,7 @@ index 1e64890..a537eaf 100644
                  self.tracks(
                      ui,
                      name,
-@@ -366,6 +410,7 @@ impl Desk {
+@@ -366,6 +422,7 @@ impl Desk {
                      &l.tracks,
                      (!liked && l.owner == "You").then_some(l),
                      Some(&order),
@@ -8047,7 +8738,7 @@ index 1e64890..a537eaf 100644
                      None,
                  )
              }
-@@ -421,7 +466,7 @@ impl Desk {
+@@ -421,7 +478,7 @@ impl Desk {
                          }
                      }
                  }
@@ -8056,7 +8747,7 @@ index 1e64890..a537eaf 100644
                  para(ui, &a.copyright)
              }
              Page::Artist(a) => {
-@@ -450,7 +495,7 @@ impl Desk {
+@@ -450,7 +507,7 @@ impl Desk {
                      false,
                  );
                  heading(ui, tr("Popular"));
@@ -8065,7 +8756,7 @@ index 1e64890..a537eaf 100644
                  self.shelf(ui, tr("Albums"), &a.albums, 0);
                  self.shelf(ui, tr("Singles & EPs"), &a.singles, 1);
                  if !a.bio.is_empty() {
-@@ -479,7 +524,7 @@ impl Desk {
+@@ -479,7 +536,7 @@ impl Desk {
                      &t.art,
                      false,
                  );
@@ -8074,7 +8765,7 @@ index 1e64890..a537eaf 100644
              }
              Page::Show(s, tracks) => {
                  let a = &s.show;
-@@ -623,7 +668,7 @@ impl Desk {
+@@ -623,7 +680,7 @@ impl Desk {
                      });
                      if self.current(&e.uri) {
                          let b = row(ui, 36.);
@@ -8083,7 +8774,7 @@ index 1e64890..a537eaf 100644
                      }
                      if !e.playable {
                          para(
-@@ -636,6 +681,11 @@ impl Desk {
+@@ -636,6 +693,11 @@ impl Desk {
              }
              Page::Recent(s) => {
                  title(ui, tr("Recents"));
@@ -8095,7 +8786,7 @@ index 1e64890..a537eaf 100644
                  for (n, item) in s.items.iter().enumerate() {
                      let a = row(ui, 63.);
                      if !a.intersects(&ui.clip) {
-@@ -734,7 +784,7 @@ impl Desk {
+@@ -734,7 +796,7 @@ impl Desk {
                  tr("PROFILE"),
                  12.,
                  Weight::Bold,
@@ -8104,7 +8795,16 @@ index 1e64890..a537eaf 100644
              );
              let name = if p.display_name.is_empty() {
                  p.username.as_str()
-@@ -951,7 +1001,7 @@ impl Desk {
+@@ -786,7 +848,7 @@ impl Desk {
+                     MUTED,
+                 );
+             }
+-            if !p.is_current_user {
++            if !p.is_current_user && p.username != self.jobs.user {
+                 let on = p.is_following;
+                 let follow_label = if on { tr("Following") } else { tr("Follow") };
+                 let follow_w =
+@@ -951,7 +1013,7 @@ impl Desk {
              &kind.to_uppercase(),
              12.,
              Weight::Bold,
@@ -8113,7 +8813,7 @@ index 1e64890..a537eaf 100644
          );
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
-@@ -986,6 +1036,7 @@ impl Desk {
+@@ -986,6 +1048,7 @@ impl Desk {
      fn playlist_sort_control(
          &mut self,
          ui: &mut Ui,
@@ -8121,7 +8821,7 @@ index 1e64890..a537eaf 100644
          uri: &str,
          liked: bool,
      ) -> PlaylistSortSetting {
-@@ -1003,7 +1054,6 @@ impl Desk {
+@@ -1003,7 +1066,6 @@ impl Desk {
              .iter()
              .position(|k| *k == current.key)
              .unwrap_or(0);
@@ -8129,7 +8829,7 @@ index 1e64890..a537eaf 100644
          let combo_w = 240.;
          let combo = sub(a, 0., 2., combo_w, 34.);
          let picked = ui.in_rect(("playlist-sort", uri), combo, |ui| {
-@@ -1381,7 +1431,7 @@ impl Desk {
+@@ -1381,7 +1443,7 @@ impl Desk {
      }
      fn reveal_hero_rect(&self, ui: &mut Ui, a: Rect) -> Rect {
          if self.v.rendering_old
@@ -8138,7 +8838,7 @@ index 1e64890..a537eaf 100644
              || !matches!(self.v.transition, Transition::Reveal)
              || self.v.entered < 0.
          {
-@@ -1404,7 +1454,7 @@ impl Desk {
+@@ -1404,7 +1466,7 @@ impl Desk {
          page_ready: bool,
          scroll_y: f32,
      ) {
@@ -8147,7 +8847,7 @@ index 1e64890..a537eaf 100644
              self.v.cover_morph = None;
              return;
          }
-@@ -1499,7 +1549,7 @@ impl Desk {
+@@ -1499,7 +1561,7 @@ impl Desk {
          }
          let w = ui.available_width();
          let top = ui.next_pos().y;
@@ -8156,7 +8856,7 @@ index 1e64890..a537eaf 100644
          let switching = self.v.home_prev.is_some();
          let fade_only = switching && self.v.home_fade_only;
          let t = if switching && !reduce {
-@@ -1596,7 +1646,7 @@ impl Desk {
+@@ -1596,7 +1658,7 @@ impl Desk {
          self.popup(ctx, menu)
      }
      fn reveal(&self, ui: &mut Ui, a: Rect) -> f32 {
@@ -8165,7 +8865,7 @@ index 1e64890..a537eaf 100644
              return 1.;
          }
          let age = (ui.ctx.time - self.v.entered) as f32;
-@@ -1609,13 +1659,9 @@ impl Desk {
+@@ -1609,13 +1671,9 @@ impl Desk {
          }
          f
      }
@@ -8181,7 +8881,7 @@ index 1e64890..a537eaf 100644
          let on = self.playing(u);
          let busy = self.v.pending_play.as_ref().is_some_and(|r| r.uri() == u);
          let old = ui.opacity;
-@@ -1683,7 +1729,7 @@ impl Desk {
+@@ -1683,7 +1741,7 @@ impl Desk {
              ui,
              r.id,
              sub(a, a.width() - 53., a.height() * 0.5 - 17., 34., 34.),
@@ -8190,7 +8890,7 @@ index 1e64890..a537eaf 100644
              h.max(0.82),
          ) {
              self.choose(ui.ctx, c, true)
-@@ -1885,7 +1931,7 @@ impl Desk {
+@@ -1885,7 +1943,7 @@ impl Desk {
              Weight::Medium,
              MUTED,
          );
@@ -8199,7 +8899,7 @@ index 1e64890..a537eaf 100644
              self.choose(ui.ctx, c, true)
          }
          ui.opacity = opacity;
-@@ -1897,7 +1943,7 @@ impl Desk {
+@@ -1897,7 +1955,7 @@ impl Desk {
          }
      }
  }
@@ -8780,7 +9480,7 @@ index 90428e6..7af68a6 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..f1f87f7 100644
+index 42ec3c9..f2680d6 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -8848,7 +9548,26 @@ index 42ec3c9..f1f87f7 100644
          self.movie.clear(ctx);
          self.art.clear(ctx);
          self.extra.history.clear();
-@@ -495,6 +515,8 @@ impl Desk {
+@@ -486,7 +506,18 @@ impl Desk {
+             self.v.expanded = false
+         }
+     }
++    /// The page others see of the user, once their name is known.
++    pub fn own_profile(&self, r: Route) -> Route {
++        match self.pages.get(&r).map(AsRef::as_ref) {
++            Some(Page::Profile(p)) if !p.username.is_empty() => Route::User(p.username.clone()),
++            _ => r,
++        }
++    }
++    pub fn settings_on(&self, tab: SettingsTab) -> bool {
++        self.route == Route::Settings && self.v.settings_tab == tab
++    }
+     pub fn switch(&mut self, r: Route) {
++        let r = self.own_profile(r);
+         self.v.loading_done = None;
+         self.v.menu = None;
+         self.v.search_history_open = false;
+@@ -495,6 +526,8 @@ impl Desk {
          self.v.video = 0;
          self.v.search_at = None;
          self.v.filter = 0;
@@ -8857,7 +9576,34 @@ index 42ec3c9..f1f87f7 100644
          self.v.query = if let Route::Search(q) = &r {
              q.clone()
          } else {
-@@ -788,6 +810,60 @@ impl Desk {
+@@ -536,7 +569,7 @@ impl Desk {
+         if matches!(transition, Transition::Reveal) {
+             self.v.entered = -1.;
+         }
+-        if let Some(index) = sidebar_index(&r) {
++        if let Some(index) = self.extra.side_index(&r) {
+             self.v.side_index = index;
+         }
+         if r == Route::Settings {
+@@ -633,7 +666,7 @@ impl Desk {
+         };
+         self.v.forward.push(self.route.clone());
+         let old = self.v.side_index;
+-        let target = sidebar_index(&r);
++        let target = self.extra.side_index(&r);
+         if let Some(index) = target {
+             self.v.side_index = index;
+         }
+@@ -662,7 +695,7 @@ impl Desk {
+         };
+         self.v.past.push(self.route.clone());
+         let old = self.v.side_index;
+-        let target = sidebar_index(&r);
++        let target = self.extra.side_index(&r);
+         if let Some(index) = target {
+             self.v.side_index = index;
+         }
+@@ -788,6 +821,60 @@ impl Desk {
              self.player.send(PlayerCommand::SetPaused(true));
          }
      }
@@ -8918,7 +9664,7 @@ index 42ec3c9..f1f87f7 100644
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1314,12 +1390,89 @@ impl Desk {
+@@ -1314,12 +1401,89 @@ impl Desk {
              )
          }
      }
@@ -9008,7 +9754,7 @@ index 42ec3c9..f1f87f7 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1489,23 @@ impl Desk {
+@@ -1336,14 +1500,23 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -9039,7 +9785,18 @@ index 42ec3c9..f1f87f7 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1511,6 +1673,7 @@ impl Desk {
+@@ -1480,6 +1653,10 @@ impl Desk {
+                                 Vec::new()
+                             };
+                             self.pages.insert(r, p);
++                            let own = self.own_profile(self.route.clone());
++                            if own != self.route {
++                                self.switch(own)
++                            }
+                             for facet in facets {
+                                 if facet != self.route
+                                     && !self.pages.contains_key(&facet)
+@@ -1511,6 +1688,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -9047,7 +9804,7 @@ index 42ec3c9..f1f87f7 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1545,6 +1708,31 @@ impl Desk {
+@@ -1545,6 +1723,31 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
@@ -9079,7 +9836,7 @@ index 42ec3c9..f1f87f7 100644
                  Event::Scanned(ok) => {
                      self.v.scanning = false;
                      if std::mem::take(&mut self.v.rescan) {
-@@ -1601,6 +1789,14 @@ impl Desk {
+@@ -1601,6 +1804,14 @@ impl Desk {
                          }
                      }
                  }
@@ -9094,7 +9851,7 @@ index 42ec3c9..f1f87f7 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1822,9 @@ impl Desk {
+@@ -1626,50 +1837,9 @@ impl Desk {
                  }
              }
          }
@@ -9146,7 +9903,7 @@ index 42ec3c9..f1f87f7 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1834,13 @@ impl Desk {
+@@ -1679,12 +1849,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -9162,7 +9919,7 @@ index 42ec3c9..f1f87f7 100644
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1692,7 +1848,7 @@ impl Desk {
+@@ -1692,7 +1863,7 @@ impl Desk {
          // depend on the first request completing. Failures are retried instead of cached as
          // "unavailable", which used to last until the next track change.
          if can_canvas
@@ -9171,7 +9928,7 @@ index 42ec3c9..f1f87f7 100644
              && self.movie.available.is_none()
              && self.movie.meta_task.is_none()
              && self.movie.meta_due(ctx.time)
-@@ -1701,9 +1857,9 @@ impl Desk {
+@@ -1701,9 +1872,9 @@ impl Desk {
              self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
          }
          let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
@@ -9183,7 +9940,7 @@ index 42ec3c9..f1f87f7 100644
                  self.movie.release_video(ctx);
              }
              return;
-@@ -1732,6 +1888,10 @@ impl Desk {
+@@ -1732,6 +1903,10 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -9230,7 +9987,7 @@ index 5ae063c..b1e792a 100644
          let t = if ctx.theme.reduce_motion {
              1.
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..a15ab96 100644
+index 384c3de..72b75dc 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -50,6 +50,8 @@ impl Desk {
@@ -9506,7 +10263,134 @@ index 384c3de..a15ab96 100644
      fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
          let mut allowed = self.v.search_history_open
              && !self.v.expanded
-@@ -877,14 +1009,37 @@ impl Desk {
+@@ -723,9 +855,23 @@ impl Desk {
+                 }
+             });
+         let b = rect(a.right() - 42., y - 21., 42., 42.);
++        let gear = b.translate(vec2(-50., 0.));
++        Panel::new("settings", gear)
++            .presence(chrome)
++            .corner(Corner::Capsule)
++            .padding(0.)
++            .show(ctx, |ui| {
++                let on = self.route == Route::Settings;
++                if icon(ui, "open-settings", gear.shrink(2.), Icon::Gear, tr("Settings"), on) {
++                    if !on {
++                        self.v.next_transition = Some(Transition::SlideX(1.0));
++                    }
++                    self.go(Route::Settings)
++                }
++            });
+         region(ctx, "tools", a, |ui| {
+             ui.opacity = chrome;
+-            let (r, t) = hit(ui, "me", b, tr("Profile and settings"));
++            let (r, t) = hit(ui, "me", b, tr("Profile"));
+             ui.painter().stroke(
+                 b.expand(2.),
+                 Corner::Capsule,
+@@ -740,10 +886,11 @@ impl Desk {
+                 ui.painter().icon(b.center(), 23., Icon::User, WHITE)
+             }
+             if r.clicked() {
+-                if self.route != Route::Settings {
++                let own = self.own_profile(Route::Profile);
++                if self.route != own {
+                     self.v.next_transition = Some(Transition::SlideX(1.0));
+                 }
+-                self.go(Route::Settings)
++                self.go(own)
+             }
+         });
+     }
+@@ -783,47 +930,10 @@ impl Desk {
+         {
+             self.extra.compact = false
+         }
+-        let links = [
+-            (
+-                Icon::Home,
+-                tr("Home"),
+-                Route::home(),
+-                matches!(self.route, Route::Home(_)),
+-            ),
+-            (
+-                Icon::Search,
+-                tr("Search"),
+-                Route::Search(String::new()),
+-                matches!(self.route, Route::Search(_)),
+-            ),
+-            (
+-                Icon::Library,
+-                tr("Your Library"),
+-                Route::library(),
+-                matches!(self.route, Route::Library(_)),
+-            ),
+-            (
+-                Icon::Heart,
+-                tr("Liked Songs"),
+-                Route::item(LIKED),
+-                self.route.uri() == LIKED,
+-            ),
+-            (
+-                Icon::Clock,
+-                tr("Recents"),
+-                Route::Recents(0),
+-                matches!(self.route, Route::Recents(_)),
+-            ),
+-            (
+-                Icon::Folder,
+-                tr("Local Files"),
+-                Route::Files,
+-                self.route == Route::Files,
+-            ),
+-        ];
++        let links = self.extra.side_items();
+         let step = if a.height() < 510. { 38. } else { 44. };
+         let top = y + 64.;
+-        let active = links.iter().position(|v| v.3);
++        let active = self.extra.side_index(&self.route).filter(|i| *i < links.len());
+         let active_id = ui.make_id("nav-active");
+         let target = if let Some(i) = active {
+             let t = i as f32;
+@@ -845,46 +955,53 @@ impl Desk {
+             ui.painter().fill(b, 16., accent_color().fade(0.11));
+             ui.opacity = opacity;
+         }
+-        for (i, (ic, label, route, on)) in links.into_iter().enumerate() {
++        for (i, item) in links.iter().copied().enumerate() {
+             let b = rect(x, top + i as f32 * step, w, step - 3.);
+-            if nav(ui, b, label, ic, on, narrow) {
+-                self.navigate_side(route, i);
+-                if ic == Icon::Search {
++            if nav(ui, b, item.label(), item.icon(), active == Some(i), narrow) {
++                self.navigate_side(item.route(), i);
++                if item == SideItem::Search {
+                     self.v.focus_search = true
+                 }
+             }
+         }
+-        let b = rect(x, a.bottom() - 42., w, 42.);
+-        let settings_on = self.route == Route::Settings;
+-        let settings_pill = ui
+-            .ctx
+-            .animate_bool(ui.make_id("nav-settings-pill"), settings_on, Tuning::SMOOTH)
+-            .clamp(0., 1.);
+-        if settings_pill > 0.001 {
+-            let opacity = ui.opacity;
+-            ui.opacity *= settings_pill;
+-            surface(ui, b, 16., 0.8);
+-            ui.painter().fill(b, 16., accent_color().fade(0.11));
+-            ui.opacity = opacity;
+-        }
+-        if nav(ui, b, tr("Settings"), Icon::Gear, settings_on, narrow) {
+-            self.navigate_side(Route::Settings, 7)
+-        }
+-        let y = top + step * 6. + 14.;
+-        if b.top() - y < 45. {
++        let y = top + step * links.len() as f32 + 14.;
++        if self.extra.no_saved || a.bottom() - y < 45. {
+             return;
+         }
          ui.painter()
              .fill(rect(x + 7., y, w - 14., 1.), 0., Color::white(0.1));
          if !narrow {
@@ -9525,7 +10409,7 @@ index 384c3de..a15ab96 100644
 +                faint_color().lerp(text_color(), h),
 +            );
 +            if r.clicked() {
-+                self.navigate_side(Route::library(), 2)
++                self.navigate_side(Route::library(), self.extra.side_index(&Route::library()).unwrap_or(6))
 +            }
 +            let closed = self.extra.saved_closed;
 +            let (glyph, label) = if closed {
@@ -9547,7 +10431,7 @@ index 384c3de..a15ab96 100644
          }
          if icon(
              ui,
-@@ -896,12 +1051,22 @@ impl Desk {
+@@ -896,12 +1013,22 @@ impl Desk {
          ) {
              self.popup(ui.ctx, Menu::Create)
          }
@@ -9561,7 +10445,7 @@ index 384c3de..a15ab96 100644
 +                Tuning::SMOOTH,
 +            )
 +            .clamp(0., 1.);
-+        let list = (b.top() - y - 54.) * open;
++        let list = (a.bottom() - y - 54.) * open;
 +        if list < 34. {
              return;
          }
@@ -9572,7 +10456,7 @@ index 384c3de..a15ab96 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
-@@ -1018,3 +1183,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+@@ -1018,3 +1145,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
      }
      r.clicked()
  }
@@ -9638,7 +10522,7 @@ index 384c3de..a15ab96 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..ba97000 100644
+index 1e2bf12..04bc8cd 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -9775,7 +10659,7 @@ index 1e2bf12..ba97000 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +807,534 @@ async fn live_search_scroll() {
+@@ -687,3 +807,586 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -9994,31 +10878,21 @@ index 1e2bf12..ba97000 100644
 +    assert_eq!(level(&app), before, "the closed slider still reacts");
 +    app.0.extra.zoom = 0;
 +    app.0.extra.bar_height = None;
++    // Every group of the settings, and the longer ones to their end.
 +    app.0.go(Route::Settings);
-+    host.settle(&mut app, 1.);
-+    for _ in 0..5 {
-+        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
-+    }
-+    host.settle(&mut app, 1.);
-+    save(&host, "settings.png");
 +    app.0.extra.overlay.on = true;
 +    app.0.extra.overlay.place = Some((500, 500));
-+    for n in 0..9 {
-+        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
-+        host.settle(&mut app, 0.5);
-+        if n > 2 {
-+            save(&host, &format!("settings-{n}.png"));
++    for tab in SettingsTab::ALL {
++        app.0.v.settings_tab = *tab;
++        host.settle(&mut app, 1.);
++        save(&host, &format!("settings-{}.png", tab.label()));
++        for _ in 0..9 {
++            host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
 +        }
++        host.settle(&mut app, 1.);
++        save(&host, &format!("settings-{}-end.png", tab.label()));
 +    }
 +    app.0.extra.overlay = Default::default();
-+    for _ in 0..9 {
-+        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., 170.))]);
-+    }
-+    for _ in 0..9 {
-+        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
-+    }
-+    host.settle(&mut app, 1.);
-+    save(&host, "settings-sizes.png");
 +
 +    // Saved items: a folder in the sidebar and tiles on the page.
 +    let item = |kind, uri: String, name: String, pinned| LibraryItem {
@@ -10053,6 +10927,57 @@ index 1e2bf12..ba97000 100644
 +        host.step(app, 0.02, &[E::PointerUp]);
 +        host.settle(app, 1.2);
 +    };
++    // The sidebar in another order and without "Recents".
++    app.0.v.settings_tab = Default::default();
++    click(&mut host, &mut app, 1243., 68.);
++    assert!(app.0.route == Route::Settings);
++    click(&mut host, &mut app, 599., 137.);
++    assert!(app.0.settings_on(SettingsTab::Layout));
++    for _ in 0..9 {
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., 170.))]);
++    }
++    host.settle(&mut app, 1.);
++    click(&mut host, &mut app, 1175., 555.);
++    use SideItem::*;
++    assert_eq!(app.0.extra.side_items(), [Home, Search, Library, Recents, Liked, Files]);
++    click(&mut host, &mut app, 1270., 494.);
++    assert_eq!(app.0.extra.side_items(), [Home, Search, Library, Liked, Files]);
++    save(&host, "sidebar-own.png");
++    app.0.extra.no_saved = true;
++    click(&mut host, &mut app, 100., 314.);
++    assert!(app.0.route == Route::Files);
++    save(&host, "sidebar-short.png");
++    app.0.extra.no_saved = false;
++    app.0.extra.side = None;
++    // The photo opens the profile, also when its name arrives later.
++    click(&mut host, &mut app, 1293., 68.);
++    assert!(app.0.route == Route::Profile);
++    app.0.go(Route::Settings);
++    app.0.pages.insert(
++        Route::Profile,
++        Arc::new(Page::Profile(actions::UserProfile {
++            username: "demo".into(),
++            display_name: "Demo".into(),
++            ..Default::default()
++        })),
++    );
++    let own = Route::User("demo".into());
++    app.0.pages.insert(
++        own.clone(),
++        Arc::new(Page::User(UserProfileView {
++            username: "demo".into(),
++            display_name: "Demo".into(),
++            is_current_user: true,
++            ..Default::default()
++        })),
++    );
++    app.0.history_back();
++    assert!(app.0.route == own);
++    app.0.go(Route::Settings);
++    host.settle(&mut app, 1.);
++    click(&mut host, &mut app, 1293., 68.);
++    assert!(app.0.route == own);
++    save(&host, "profile.png");
 +    click(&mut host, &mut app, 60., 423.);
 +    save(&host, "saved.png");
 +    assert!(app.0.route == Route::library());
@@ -10176,21 +11101,26 @@ index 1e2bf12..ba97000 100644
 +    app.0.extra.no_cover_colors = true;
 +    app.0.extra.color_theme = css::OWN_THEME;
 +    app.0.extra.own_colors = Some([0x100010, 0x7000a0, 0x300050, 0xff8000]);
++    app.0.v.settings_tab = SettingsTab::Appearance;
 +    app.0.go(Route::Settings);
 +    host.settle(&mut app, 1.);
++    for y in [2000., -350.] {
++        host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., y))]);
++        host.settle(&mut app, 1.);
++    }
 +    save(&host, "own-colors.png");
-+    click(&mut host, &mut app, 1277., 408.);
++    click(&mut host, &mut app, 1277., 395.);
 +    save(&host, "own-colors-picker.png");
 +    // Pure blue is too dark for highlights, so it becomes lighter.
-+    click(&mut host, &mut app, 1205., 553.);
++    click(&mut host, &mut app, 1205., 541.);
 +    let (chosen, shown) = (Color::hex(app.0.extra.own_colors.unwrap()[3]), accent_color());
 +    assert!(chosen.b == 1. && chosen.r < 0.2 && shown.b > 0.99 && shown.r > 0.4);
 +    save(&host, "own-colors-blue.png");
 +    host.step(&mut app, 0.02, &[E::Key(Key::Escape)]);
-+    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -170.))]);
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(800., 400.)), E::Scroll(vec2(0., -2000.))]);
 +    host.settle(&mut app, 1.);
 +    save(&host, "animal-row.png");
-+    click(&mut host, &mut app, 1265., 568.);
++    click(&mut host, &mut app, 1268., 625.);
 +    assert_eq!(app.0.extra.animal, Animal::Fox);
 +    save(&host, "animal-fox.png");
 +    app.0.extra.animal = Animal::Cat;
@@ -10287,7 +11217,7 @@ index 1e2bf12..ba97000 100644
 +    app.0.go(Route::Settings);
 +    host.settle(&mut app, 1.);
 +    save(&host, "picture-settings.png");
-+    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(500., 400.)), E::Scroll(vec2(0., 160.))]);
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(500., 400.)), E::Scroll(vec2(0., 2000.))]);
 +    host.settle(&mut app, 1.);
 +    save(&host, "picture-row.png");
 +    app.0.go(Route::item("spotify:playlist:demo"));
@@ -10309,6 +11239,12 @@ index 1e2bf12..ba97000 100644
 +    app.0.extra.side_width = Some(480.);
 +    host.settle(&mut app, 1.);
 +    save(&host, "list-narrow.png");
++    i18n::set(Language::German);
++    app.0.v.settings_tab = SettingsTab::Layout;
++    app.0.go(Route::Settings);
++    host.settle(&mut app, 1.);
++    save(&host, "settings-narrow.png");
++    i18n::set(Language::English);
 +}
 diff --git a/crates/rustify/src/stage.rs b/crates/rustify/src/stage.rs
 index 01a0099..e162b23 100644
