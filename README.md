@@ -76,6 +76,7 @@ Tested with KDE Plasma 6.3 on Wayland, not on other desktops.
 - **Settings → Overlay:** the same as on Windows. It also shows over programs in full screen. It needs a Wayland desktop with the layer shell protocol, which GNOME does not have.
 - Canvas videos play in Now Playing when they are turned on in the settings.
 - Closing the window keeps Rustify in the tray. On Wayland this needs Plasma 6; elsewhere closing quits.
+- Media keys and desktop widgets also control music that plays on another device. Widgets then show its name, for example "Rustify · Phone".
 
 ## Download (Windows)
 

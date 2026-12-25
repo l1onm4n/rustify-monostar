@@ -2237,10 +2237,10 @@ index 0000000..059fdd2
 +}
 diff --git a/crates/rustify/src/hotkeys.rs b/crates/rustify/src/hotkeys.rs
 new file mode 100644
-index 0000000..e8ce3a5
+index 0000000..fa97221
 --- /dev/null
 +++ b/crates/rustify/src/hotkeys.rs
-@@ -0,0 +1,634 @@
+@@ -0,0 +1,638 @@
 +//! System-wide playback hotkeys. No keyboard hook watches what is typed
 +//! elsewhere: on Windows `RegisterHotKey` posts to the main window, on Linux
 +//! the desktop owns the keys and reports them through its portal.
@@ -2315,7 +2315,7 @@ index 0000000..e8ce3a5
 +#[cfg(windows)]
 +pub use imp::{apply, capture, init, next, set_waker, taken};
 +#[cfg(target_os = "linux")]
-+pub use portal::{edit, failed, key_name, listen, next, set_waker};
++pub use portal::{edit, failed, key_name, listen, next, set_waker, wake};
 +
 +/// The GlobalShortcuts portal. Programs cannot choose the keys themselves
 +/// there; the user does it in the system settings, which also store them.
@@ -2398,6 +2398,10 @@ index 0000000..e8ce3a5
 +        });
 +    }
 +
++    /// Lets the app look for new commands, also while its window is hidden.
++    pub fn wake() {
++        change(|_| ())
++    }
 +    fn change(f: impl FnOnce(&mut State)) {
 +        let waker = {
 +            let mut s = state();
@@ -4920,7 +4924,7 @@ index 1a6d32c..9f93a4d 100644
          (tr("Esc"), tr("Close")),
      ];
 diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
-index fcd2d86..d7c385e 100644
+index fcd2d86..0f42231 100644
 --- a/crates/rustify/src/main.rs
 +++ b/crates/rustify/src/main.rs
 @@ -5,21 +5,30 @@ mod connect;
@@ -5000,7 +5004,7 @@ index fcd2d86..d7c385e 100644
              d.connect.close();
              d.player.stop();
              if let Some(r) = &d.presence {
-@@ -330,27 +347,29 @@ impl App for Rustify {
+@@ -330,27 +347,27 @@ impl App for Rustify {
          !cfg!(windows)
      }
      fn minimized_interval(&self) -> Option<Duration> {
@@ -5015,16 +5019,16 @@ index fcd2d86..d7c385e 100644
          self.pump_tray();
          if let Some(d) = &mut self.desk {
 -            let a = d.player.snapshot();
-+            // Hotkeys and the overlay need answers from Spotify here, too.
-+            d.refresh(ctx);
-+            d.receive(ctx);
-             if let Some(media) = &mut d.media {
+-            if let Some(media) = &mut d.media {
 -                d.v.media_error = media.sync(&a).is_err();
 -            }
 -            if d.v.connect_remote.is_empty() {
 -                d.audio = a;
-+                d.v.media_error = media.sync(&d.audio).is_err();
-             }
+-            }
++            // Hotkeys and the overlay need answers from Spotify here, too.
++            d.refresh(ctx);
++            d.receive(ctx);
++            d.sync_media();
              d.sleep_poll(None);
              d.sync_discord();
              d.sync_tray();
@@ -5039,7 +5043,7 @@ index fcd2d86..d7c385e 100644
                  Some(Duration::from_micros(33333))
              } else {
                  d.extra.fps_limit.interval()
-@@ -360,12 +379,16 @@ impl App for Rustify {
+@@ -360,12 +377,16 @@ impl App for Rustify {
      fn host_window(&mut self, w: Arc<Window>) {
          chrome::native_frame(&w, true);
          tray::init(w.clone());
@@ -5056,7 +5060,7 @@ index fcd2d86..d7c385e 100644
          ctx.theme.dark = true;
          ctx.theme.accent = ACCENT;
          ctx.theme.focus_ring = false;
-@@ -383,7 +406,7 @@ impl App for Rustify {
+@@ -383,7 +404,7 @@ impl App for Rustify {
      }
      fn update(&mut self, ctx: &mut Context, _info: &FrameInfo) {
          ctx.request_repaint_after(Duration::from_millis(400));
@@ -5065,7 +5069,7 @@ index fcd2d86..d7c385e 100644
          self.pump_tray();
          while let Ok(event) = self.rx.try_recv() {
              match event {
-@@ -405,7 +428,7 @@ impl App for Rustify {
+@@ -405,7 +426,7 @@ impl App for Rustify {
              }
          }
          self.css
@@ -5074,7 +5078,7 @@ index fcd2d86..d7c385e 100644
          self.css.poll();
          css::apply_to_context(ctx, ACCENT);
          if let Some(d) = self.desk.as_mut() {
-@@ -425,6 +448,8 @@ impl App for Rustify {
+@@ -425,6 +446,8 @@ impl App for Rustify {
              }
          } else {
              background(ctx, self.glow.unwrap(), 0x8056fa);
@@ -5083,7 +5087,7 @@ index fcd2d86..d7c385e 100644
              self.login_screen(ctx)
          }
          if let Some(w) = &self.window {
-@@ -456,6 +481,7 @@ impl App for Rustify {
+@@ -456,6 +479,7 @@ impl App for Rustify {
              && minimize
          {
              ctx.hide_window();
@@ -5091,7 +5095,7 @@ index fcd2d86..d7c385e 100644
              tray::set_visible(false);
              return false;
          }
-@@ -481,6 +507,7 @@ fn run_app() -> Result<(), String> {
+@@ -481,6 +505,7 @@ fn run_app() -> Result<(), String> {
          .build()
          .map_err(|e| e.to_string())?;
      let _enter = rt.enter();
@@ -5099,7 +5103,7 @@ index fcd2d86..d7c385e 100644
      let app = Rustify {
          window: None,
          auth: Auth::Start(tr("Sign in to listen on this device.")),
-@@ -489,13 +516,14 @@ fn run_app() -> Result<(), String> {
+@@ -489,13 +514,14 @@ fn run_app() -> Result<(), String> {
          desk: None,
          glow: None,
          login_since: None,
@@ -5115,7 +5119,7 @@ index fcd2d86..d7c385e 100644
              min_size: (760., 540.),
              ..Default::default()
          },
-@@ -569,5 +597,8 @@ struct Desk {
+@@ -569,5 +595,8 @@ struct Desk {
      movie: playback::Movie,
      updater: updater::Updater,
      news: Option<updater::News>,
@@ -5386,6 +5390,369 @@ index 0000000..62b65b0
 +    m.keep_for(&Route::item("b"));
 +    assert!(m.is_empty());
 +}
+diff --git a/crates/rustify/src/media.rs b/crates/rustify/src/media.rs
+index d000eae..46b5d6a 100644
+--- a/crates/rustify/src/media.rs
++++ b/crates/rustify/src/media.rs
+@@ -28,8 +28,7 @@ mod linux {
+     use rust_glass::winit::window::Window;
+     use rustify_player::{Player, PlayerState, RepeatMode};
+     use std::collections::HashMap;
+-    use std::sync::atomic::{AtomicI8, Ordering};
+-    use std::sync::{Arc, Mutex};
++    use std::sync::{mpsc, Arc, Mutex};
+     use std::time::Instant;
+     use zbus::blocking::Connection;
+     use zbus::interface;
+@@ -39,7 +38,22 @@ mod linux {
+     const OBJECT_PATH: &str = "/org/mpris/MediaPlayer2";
+     const PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
+ 
+-    struct MprisRoot;
++    /// What the desktop asked for. The app carries it out, because only the app
++    /// knows whether the song plays here or on another device.
++    #[derive(Clone, Copy, Debug, PartialEq)]
++    pub enum Command {
++        SetPaused(bool),
++        PlayPause,
++        Skip(i8),
++        Stop,
++        Seek(u64),
++        Shuffle(bool),
++        Repeat(RepeatMode),
++    }
++
++    struct MprisRoot {
++        identity: String,
++    }
+ 
+     #[interface(name = "org.mpris.MediaPlayer2")]
+     impl MprisRoot {
+@@ -57,7 +71,7 @@ mod linux {
+         }
+         #[zbus(property)]
+         fn identity(&self) -> String {
+-            "Rustify".into()
++            self.identity.clone()
+         }
+         #[zbus(property)]
+         fn desktop_entry(&self) -> String {
+@@ -81,6 +95,9 @@ mod linux {
+         album: Option<String>,
+         art_url: Option<String>,
+         duration_ms: u64,
++        position_ms: u64,
++        /// When `position_ms` was read, while the song moves on from there.
++        running_since: Option<Instant>,
+         shuffle: bool,
+         loop_status: &'static str,
+         pending_seek: Option<i64>,
+@@ -96,6 +113,8 @@ mod linux {
+                 album: None,
+                 art_url: None,
+                 duration_ms: 0,
++                position_ms: 0,
++                running_since: None,
+                 shuffle: false,
+                 loop_status: "None",
+                 pending_seek: None,
+@@ -108,6 +127,12 @@ mod linux {
+     }
+ 
+     impl MprisState {
++        fn position_us(&self, now: Instant) -> i64 {
++            let elapsed = self
++                .running_since
++                .map_or(0, |at| now.saturating_duration_since(at).as_millis() as u64);
++            (self.position_ms + elapsed).min(self.duration_ms.max(self.position_ms)) as i64 * 1000
++        }
+         fn metadata(&self) -> HashMap<String, OwnedValue> {
+             let mut map = HashMap::new();
+             if self.track_id.is_empty() {
+@@ -152,10 +177,23 @@ mod linux {
+     struct MprisPlayer {
+         state: Arc<Mutex<MprisState>>,
+         player: Player,
+-        direction: Arc<AtomicI8>,
++        commands: mpsc::Sender<Command>,
+     }
+ 
+     impl MprisPlayer {
++        fn send(&self, command: Command) {
++            let _ = self.commands.send(command);
++            crate::hotkeys::wake();
++        }
++        fn seek_to(&self, target_ms: u64) {
++            {
++                let mut state = self.lock_state();
++                state.position_ms = target_ms;
++                state.running_since = state.running_since.map(|_| Instant::now());
++                state.pending_seek = Some(target_ms.saturating_mul(1000) as i64);
++            }
++            self.send(Command::Seek(target_ms));
++        }
+         fn with_state<R>(&self, f: impl FnOnce(&MprisState) -> R) -> R {
+             let guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+             f(&guard)
+@@ -183,7 +221,7 @@ mod linux {
+                 _ => (RepeatMode::Off, "None"),
+             };
+             self.lock_state().loop_status = name;
+-            self.player.set_repeat(mode);
++            self.send(Command::Repeat(mode));
+         }
+         #[zbus(property)]
+         fn rate(&self) -> f64 {
+@@ -196,7 +234,7 @@ mod linux {
+         #[zbus(property)]
+         fn set_shuffle(&self, value: bool) {
+             self.lock_state().shuffle = value;
+-            self.player.set_shuffle(value);
++            self.send(Command::Shuffle(value));
+         }
+         #[zbus(property)]
+         fn metadata(&self) -> HashMap<String, OwnedValue> {
+@@ -208,7 +246,8 @@ mod linux {
+         }
+         #[zbus(property)]
+         fn position(&self) -> i64 {
+-            self.player.snapshot().position_ms.saturating_mul(1000) as i64
++            // Not from the local player: it stands at 0 while another device plays.
++            self.with_state(|s| s.position_us(Instant::now()))
+         }
+         #[zbus(property)]
+         fn can_play(&self) -> bool {
+@@ -236,43 +275,28 @@ mod linux {
+         }
+ 
+         fn next(&self) {
+-            self.direction.store(1, Ordering::Relaxed);
+-            self.player.next();
++            self.send(Command::Skip(1));
+         }
+         fn previous(&self) {
+-            self.direction.store(-1, Ordering::Relaxed);
+-            self.player.previous();
++            self.send(Command::Skip(-1));
+         }
+         fn pause(&self) {
+-            let a = self.player.snapshot();
+-            if a.is_playing() {
+-                self.player.toggle_pause();
+-            }
++            self.send(Command::SetPaused(true));
+         }
+         fn play(&self) {
+-            let a = self.player.snapshot();
+-            if a.paused && a.now_playing.is_some() {
+-                self.player.toggle_pause();
+-            }
++            self.send(Command::SetPaused(false));
+         }
+         fn play_pause(&self) {
+-            let a = self.player.snapshot();
+-            if a.now_playing.is_some() {
+-                self.player.toggle_pause();
+-            }
++            self.send(Command::PlayPause);
+         }
+         fn stop(&self) {
+-            self.player.stop();
++            self.send(Command::Stop);
+         }
+         fn seek(&self, offset: i64) {
+-            let a = self.player.snapshot();
+-            let current = a.position_ms as i64;
+-            let maximum = a.duration_ms as i64;
+-            let target = current
+-                .saturating_add(offset / 1000)
+-                .clamp(0, maximum.max(0));
+-            self.player.seek_ms(target as u64);
+-            self.lock_state().pending_seek = Some(target.saturating_mul(1000));
++            let (current, maximum) =
++                self.with_state(|s| (s.position_us(Instant::now()) / 1000, s.duration_ms as i64));
++            let target = current.saturating_add(offset / 1000).clamp(0, maximum);
++            self.seek_to(target as u64);
+         }
+         fn set_position(&self, track_id: ObjectPath<'_>, position: i64) {
+             let duration_ms = {
+@@ -284,8 +308,7 @@ mod linux {
+             };
+             let maximum = duration_ms.saturating_mul(1000) as i64;
+             let target = position.clamp(0, maximum.max(0));
+-            self.player.seek_ms((target / 1000) as u64);
+-            self.lock_state().pending_seek = Some(target);
++            self.seek_to((target / 1000) as u64);
+         }
+     }
+ 
+@@ -295,7 +318,8 @@ mod linux {
+         last_uri: Option<String>,
+         last_pos_ms: u64,
+         last_at: Instant,
+-        pub direction: Arc<AtomicI8>,
++        commands: mpsc::Receiver<Command>,
++        identity: String,
+     }
+ 
+     impl Media {
+@@ -304,18 +328,23 @@ mod linux {
+         }
+ 
+         fn attach(player: &Player) -> Option<Self> {
+-            let direction = Arc::new(AtomicI8::new(0));
++            let (sender, commands) = mpsc::channel();
+             let state = Arc::new(Mutex::new(MprisState::default()));
+             let iface = MprisPlayer {
+                 state: state.clone(),
+                 player: player.clone(),
+-                direction: direction.clone(),
++                commands: sender,
+             };
+             let conn = zbus::blocking::connection::Builder::session()
+                 .ok()?
+                 .name(BUS_NAME)
+                 .ok()?
+-                .serve_at(OBJECT_PATH, MprisRoot)
++                .serve_at(
++                    OBJECT_PATH,
++                    MprisRoot {
++                        identity: "Rustify".into(),
++                    },
++                )
+                 .ok()?
+                 .serve_at(OBJECT_PATH, iface)
+                 .ok()?
+@@ -327,10 +356,36 @@ mod linux {
+                 last_uri: None,
+                 last_pos_ms: 0,
+                 last_at: Instant::now(),
+-                direction,
++                commands,
++                identity: "Rustify".into(),
+             })
+         }
+ 
++        /// Names the other device that plays, so that desktop widgets can tell it
++        /// from music on this one: "Rustify · Phone".
++        pub fn show_device(&mut self, device: Option<&str>) -> Result<(), ()> {
++            let identity = match device {
++                Some(name) => format!("Rustify · {name}"),
++                None => "Rustify".into(),
++            };
++            if identity == self.identity {
++                return Ok(());
++            }
++            let root = self
++                .conn
++                .object_server()
++                .interface::<_, MprisRoot>(OBJECT_PATH)
++                .map_err(|_| ())?;
++            root.get_mut().identity = identity.clone();
++            zbus::block_on(root.get().identity_changed(root.signal_emitter())).map_err(|_| ())?;
++            self.identity = identity;
++            Ok(())
++        }
++
++        pub fn next(&self) -> Option<Command> {
++            self.commands.try_recv().ok()
++        }
++
+         fn notify(&self, props: &[&'static str]) -> Result<(), ()> {
+             let iface_ref = self
+                 .conn
+@@ -379,6 +434,8 @@ mod linux {
+                     state.status = status;
+                     changed.push("PlaybackStatus");
+                 }
++                state.position_ms = a.position_ms;
++                state.running_since = a.is_playing().then_some(now);
+                 let loop_status = match a.repeat {
+                     RepeatMode::Off => "None",
+                     RepeatMode::Context => "Playlist",
+@@ -481,6 +538,24 @@ mod linux {
+             assert!(!without_art.metadata().contains_key("mpris:artUrl"));
+         }
+ 
++        #[test]
++        fn position_moves_on_between_updates() {
++            let at = Instant::now();
++            let later = at + std::time::Duration::from_secs(3);
++            let mut state = MprisState {
++                duration_ms: 61_000,
++                position_ms: 5_000,
++                running_since: Some(at),
++                ..Default::default()
++            };
++            assert_eq!(state.position_us(at), 5_000_000);
++            assert_eq!(state.position_us(later), 8_000_000);
++            state.position_ms = 60_000;
++            assert_eq!(state.position_us(later), 61_000_000, "stops at the end");
++            state.running_since = None;
++            assert_eq!(state.position_us(later), 60_000_000, "stands while paused");
++        }
++
+         #[test]
+         fn track_ids_are_object_paths_and_unique() {
+             let a = track_id("spotify:track:abc");
+@@ -560,6 +635,8 @@ mod linux {
+             assert_eq!(text(&props["PlaybackStatus"]), "Playing");
+             assert!(bool::try_from(&props["Shuffle"]).unwrap());
+             assert_eq!(text(&props["LoopStatus"]), "Playlist");
++            // The local player is idle here, as it is while another device plays.
++            assert!(i64::try_from(&props["Position"]).unwrap() >= 5_000_000);
+             let metadata: HashMap<String, OwnedValue> =
+                 HashMap::try_from(props["Metadata"].try_clone().unwrap()).unwrap();
+             assert_eq!(text(&metadata["xesam:title"]), "Test Title");
+@@ -584,6 +661,20 @@ mod linux {
+                 .unwrap();
+             let identity: OwnedValue = reply.body().deserialize().unwrap();
+             assert_eq!(String::try_from(identity).unwrap(), "Rustify");
++            for (device, expected) in [(Some("Phone"), "Rustify · Phone"), (None, "Rustify")] {
++                media.show_device(device).unwrap();
++                let reply = conn
++                    .call_method(
++                        Some(BUS_NAME),
++                        OBJECT_PATH,
++                        Some("org.freedesktop.DBus.Properties"),
++                        "Get",
++                        &("org.mpris.MediaPlayer2", "Identity"),
++                    )
++                    .unwrap();
++                let identity: OwnedValue = reply.body().deserialize().unwrap();
++                assert_eq!(String::try_from(identity).unwrap(), expected);
++            }
+ 
+             conn.call_method(
+                 Some(BUS_NAME),
+@@ -593,6 +684,18 @@ mod linux {
+                 &(),
+             )
+             .unwrap();
++            assert_eq!(media.next(), Some(Command::PlayPause));
++            // Ten seconds on from the song that is shown, not from the idle local player.
++            conn.call_method(
++                Some(BUS_NAME),
++                OBJECT_PATH,
++                Some(PLAYER_IFACE),
++                "Seek",
++                &(10_000_000i64,),
++            )
++            .unwrap();
++            assert!(matches!(media.next(), Some(Command::Seek(15_000..=17_000))));
++            assert_eq!(media.next(), None);
+             state.playing = false;
+             state.paused = true;
+             media.sync(&state).unwrap();
+@@ -613,7 +716,7 @@ mod linux {
+ }
+ 
+ #[cfg(target_os = "linux")]
+-pub use linux::Media;
++pub use linux::{Command, Media};
+ 
+ #[cfg(target_os = "macos")]
+ mod macos {
 diff --git a/crates/rustify/src/menus.rs b/crates/rustify/src/menus.rs
 index c9281a6..b0c7f63 100644
 --- a/crates/rustify/src/menus.rs
@@ -7270,10 +7637,10 @@ index 0000000..9471673
 +}
 diff --git a/crates/rustify/src/overlay.rs b/crates/rustify/src/overlay.rs
 new file mode 100644
-index 0000000..ecc87ce
+index 0000000..c8bcdc3
 --- /dev/null
 +++ b/crates/rustify/src/overlay.rs
-@@ -0,0 +1,1377 @@
+@@ -0,0 +1,1381 @@
 +//! Small always-on-top display of the current song. It never takes focus and
 +//! lets every click through, except while it is being moved. Windows, and
 +//! Wayland desktops with the layer shell protocol, such as KDE.
@@ -7543,6 +7910,10 @@ index 0000000..ecc87ce
 +        self.overlay.moving &= shown && self.extra.overlay.on && self.settings_on(SettingsTab::Overlay);
 +        while let Some(action) = hotkeys::next() {
 +            self.hotkey(ctx, action)
++        }
++        #[cfg(target_os = "linux")]
++        while let Some(command) = self.media.as_ref().and_then(|m| m.next()) {
++            self.media_command(command)
 +        }
 +        if !cfg!(test) {
 +            self.drag_overlay();
@@ -9650,7 +10021,7 @@ index 90428e6..7af68a6 100644
                          text(
                              ui,
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..3a8bbac 100644
+index 42ec3c9..000254d 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -9773,10 +10144,48 @@ index 42ec3c9..3a8bbac 100644
          if let Some(index) = target {
              self.v.side_index = index;
          }
-@@ -788,6 +821,60 @@ impl Desk {
-             self.player.send(PlayerCommand::SetPaused(true));
+@@ -781,13 +814,95 @@ impl Desk {
+         }
+         cluster.active().map(|_| cluster.active_device_id.clone())
+     }
+-    fn pause_active(&mut self) {
++    fn set_paused_active(&mut self, paused: bool) {
+         if let Some(id) = self.remote_target().map(str::to_owned) {
+-            self.connect.set_paused(&id, true);
++            self.connect.set_paused(&id, paused);
+         } else {
+-            self.player.send(PlayerCommand::SetPaused(true));
++            self.player.send(PlayerCommand::SetPaused(paused));
          }
      }
++    pub fn sync_media(&mut self) {
++        let Some(m) = &mut self.media else { return };
++        #[cfg(target_os = "linux")]
++        {
++            let id = &self.v.connect_remote;
++            let device = self.v.connect.cluster.as_ref().and_then(|c| c.device(id));
++            let name = device.map_or("Spotify Connect", |d| d.name.as_str());
++            let _ = m.show_device((!id.is_empty()).then_some(name));
++        }
++        self.v.media_error = m.sync(&self.audio).is_err()
++    }
++    /// Media keys, headphones and desktop widgets.
++    #[cfg(target_os = "linux")]
++    pub fn media_command(&mut self, command: media::Command) {
++        use media::Command;
++        match command {
++            Command::SetPaused(paused) => self.set_paused_active(paused),
++            Command::PlayPause if self.audio.now_playing.is_some() => self.toggle(),
++            Command::PlayPause => {}
++            Command::Skip(step) => self.skip(step),
++            Command::Stop if self.remote_target().is_some() => self.set_paused_active(true),
++            Command::Stop => self.player.stop(),
++            Command::Seek(ms) => self.seek_active(ms),
++            Command::Shuffle(on) if on != self.audio.shuffle => self.toggle_shuffle_active(),
++            Command::Shuffle(_) => {}
++            Command::Repeat(mode) => self.set_repeat_active(mode),
++        }
++    }
 +    /// Start and end of the repeated part of the current song, as far as set.
 +    pub fn loop_marks(&self) -> (Option<u64>, Option<u64>) {
 +        if let Some((from, to)) = self.audio.loop_ms {
@@ -9834,7 +10243,25 @@ index 42ec3c9..3a8bbac 100644
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1314,12 +1401,89 @@ impl Desk {
+@@ -1052,7 +1167,7 @@ impl Desk {
+             SleepTimer::Minutes { until, minutes } => {
+                 if Instant::now() >= until {
+                     if self.audio.is_playing() {
+-                        self.pause_active();
++                        self.set_paused_active(true);
+                     }
+                     ended = true;
+                 } else {
+@@ -1066,7 +1181,7 @@ impl Desk {
+                         && self.audio.duration_ms > 0
+                         && self.audio.position_ms + 900 >= self.audio.duration_ms
+                     {
+-                        self.pause_active();
++                        self.set_paused_active(true);
+                         ended = true;
+                     } else {
+                         self.v.sleep = Some(SleepTimer::EndOfTrack { uri });
+@@ -1314,12 +1429,89 @@ impl Desk {
              )
          }
      }
@@ -9924,7 +10351,7 @@ index 42ec3c9..3a8bbac 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1500,23 @@ impl Desk {
+@@ -1336,14 +1528,23 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -9955,7 +10382,7 @@ index 42ec3c9..3a8bbac 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1480,6 +1653,10 @@ impl Desk {
+@@ -1480,6 +1681,10 @@ impl Desk {
                                  Vec::new()
                              };
                              self.pages.insert(r, p);
@@ -9966,7 +10393,7 @@ index 42ec3c9..3a8bbac 100644
                              for facet in facets {
                                  if facet != self.route
                                      && !self.pages.contains_key(&facet)
-@@ -1511,6 +1688,7 @@ impl Desk {
+@@ -1511,6 +1716,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -9974,7 +10401,7 @@ index 42ec3c9..3a8bbac 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1545,6 +1723,44 @@ impl Desk {
+@@ -1545,6 +1751,44 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
@@ -10019,7 +10446,7 @@ index 42ec3c9..3a8bbac 100644
                  Event::Scanned(ok) => {
                      self.v.scanning = false;
                      if std::mem::take(&mut self.v.rescan) {
-@@ -1601,6 +1817,14 @@ impl Desk {
+@@ -1601,6 +1845,14 @@ impl Desk {
                          }
                      }
                  }
@@ -10034,7 +10461,7 @@ index 42ec3c9..3a8bbac 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1850,9 @@ impl Desk {
+@@ -1626,50 +1878,9 @@ impl Desk {
                  }
              }
          }
@@ -10086,7 +10513,7 @@ index 42ec3c9..3a8bbac 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1862,13 @@ impl Desk {
+@@ -1679,12 +1890,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -10102,7 +10529,7 @@ index 42ec3c9..3a8bbac 100644
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1692,7 +1876,7 @@ impl Desk {
+@@ -1692,7 +1904,7 @@ impl Desk {
          // depend on the first request completing. Failures are retried instead of cached as
          // "unavailable", which used to last until the next track change.
          if can_canvas
@@ -10111,7 +10538,7 @@ index 42ec3c9..3a8bbac 100644
              && self.movie.available.is_none()
              && self.movie.meta_task.is_none()
              && self.movie.meta_due(ctx.time)
-@@ -1701,9 +1885,9 @@ impl Desk {
+@@ -1701,9 +1913,9 @@ impl Desk {
              self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
          }
          let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
@@ -10123,17 +10550,19 @@ index 42ec3c9..3a8bbac 100644
                  self.movie.release_video(ctx);
              }
              return;
-@@ -1732,6 +1916,10 @@ impl Desk {
-         if let Some(m) = &mut self.media {
-             self.v.media_error = m.sync(&self.audio).is_err()
+@@ -1729,8 +1941,10 @@ impl Desk {
+             self.v.media_tried = true;
+             self.media = media::Media::start(w, &self.player)
          }
+-        if let Some(m) = &mut self.media {
+-            self.v.media_error = m.sync(&self.audio).is_err()
++        self.sync_media();
 +        if w.fullscreen().is_none() && !w.is_maximized() && w.is_minimized() != Some(true) {
 +            let size = w.inner_size().to_logical(w.scale_factor());
 +            self.extra.window = Some((size.width, size.height))
-+        }
+         }
          if self.v.fullscreen != w.fullscreen().is_some() {
              chrome::native_frame(w, !self.v.fullscreen);
-             w.set_fullscreen(self.v.fullscreen.then_some(Fullscreen::Borderless(None)))
 diff --git a/crates/rustify/src/setup.rs b/crates/rustify/src/setup.rs
 index 5ae063c..b1e792a 100644
 --- a/crates/rustify/src/setup.rs
@@ -11455,10 +11884,18 @@ index 1e2bf12..8987ee8 100644
 +    i18n::set(Language::English);
 +}
 diff --git a/crates/rustify/src/stage.rs b/crates/rustify/src/stage.rs
-index 01a0099..e162b23 100644
+index 01a0099..99f9d68 100644
 --- a/crates/rustify/src/stage.rs
 +++ b/crates/rustify/src/stage.rs
-@@ -45,7 +45,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
+@@ -3,6 +3,7 @@ use super::*;
+ use changes::Change;
+ use menus::Menu;
+ use rust_glass::widgets::scroll::{scroll_offset, scroll_to, set_scroll_offset};
++#[cfg(not(target_os = "linux"))]
+ use std::sync::atomic::Ordering;
+ #[derive(Default)]
+ pub struct Stage {
+@@ -45,7 +46,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
          vec2(card.left() + 34., card.center().y + dy),
          34.,
          device_icon(dev.kind),
@@ -11467,7 +11904,7 @@ index 01a0099..e162b23 100644
      );
      let tx = card.left() + 68.;
      let tw = (card.right() - tx - 16.).max(60.);
-@@ -55,7 +55,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
+@@ -55,7 +56,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
          &ellipsize(&dev.name, 30),
          18.,
          Weight::Bold,
@@ -11476,7 +11913,7 @@ index 01a0099..e162b23 100644
      );
      text(
          ui,
-@@ -63,7 +63,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
+@@ -63,7 +64,7 @@ fn draw_connect_active(ui: &mut Ui, card: Rect, dev: &connect::DeviceView, alpha
          &ellipsize(&dev.subtitle(), 42),
          13.,
          Weight::Medium,
@@ -11485,7 +11922,15 @@ index 01a0099..e162b23 100644
      );
      ui.opacity = old;
  }
-@@ -117,7 +117,7 @@ impl Desk {
+@@ -105,6 +106,7 @@ impl Desk {
+         }
+     }
+     pub fn track_transition(&mut self, ctx: &Context, next: &PlayerState) {
++        #[cfg(not(target_os = "linux"))]
+         if let Some(media) = &self.media {
+             let step = media.direction.swap(0, Ordering::Relaxed);
+             if step != 0 {
+@@ -117,7 +119,7 @@ impl Desk {
              let sign = if self.v.stage.requested < 0 { -1. } else { 1. };
              self.v.stage.sign = sign;
              self.v.stage.requested = 0;
@@ -11494,7 +11939,7 @@ index 01a0099..e162b23 100644
                  self.audio
                      .now_playing
                      .clone()
-@@ -148,7 +148,7 @@ impl Desk {
+@@ -148,7 +150,7 @@ impl Desk {
          ui.opacity = t;
          ui.interact(id.with("shield"), area, Sense::Hover);
          let glow = if self.extra.canvas
@@ -11503,7 +11948,7 @@ index 01a0099..e162b23 100644
              && !self.extra.plain
              && self.v.stage.mode == 0
          {
-@@ -272,12 +272,12 @@ impl Desk {
+@@ -272,12 +274,12 @@ impl Desk {
          }
          let a = sub(area, 18., 60., area.width() - 36., area.height() - 76.);
          let mode = self.v.stage.mode;
@@ -11518,7 +11963,7 @@ index 01a0099..e162b23 100644
              1.
          } else {
              phase(ui.ctx.time, self.v.stage.since, 0.48)
-@@ -651,7 +651,7 @@ impl Desk {
+@@ -651,7 +653,7 @@ impl Desk {
                  if !preview.is_empty() {
                      ui.styled_text(&preview, TextStyle::new(14.).wrap(w), MUTED);
                      let rb = row(ui, 20.);
@@ -11527,7 +11972,7 @@ index 01a0099..e162b23 100644
                  }
              } else {
                  open_uri = artist
-@@ -943,7 +943,7 @@ impl Desk {
+@@ -943,7 +945,7 @@ impl Desk {
              vec2(a.left() + 25., a.center().y),
              23.,
              Icon::Devices,
@@ -11536,7 +11981,7 @@ index 01a0099..e162b23 100644
          );
          text(
              ui,
-@@ -995,14 +995,14 @@ impl Desk {
+@@ -995,14 +997,14 @@ impl Desk {
                          name,
                          14.,
                          Weight::Semibold,
@@ -11553,7 +11998,7 @@ index 01a0099..e162b23 100644
                          )
                      }
                      if r.hovered {
-@@ -1030,7 +1030,7 @@ impl Desk {
+@@ -1030,7 +1032,7 @@ impl Desk {
                  vec2(a.center().x, a.top() + 38.),
                  34.,
                  Icon::Devices,
@@ -11562,7 +12007,7 @@ index 01a0099..e162b23 100644
              );
              center(
                  ui,
-@@ -1163,8 +1163,8 @@ impl Desk {
+@@ -1163,8 +1165,8 @@ impl Desk {
                      if let Some(dev) = &active {
                          let card = row(ui, 78.);
                          surface(ui, card, 20., 0.18);
@@ -11573,7 +12018,7 @@ index 01a0099..e162b23 100644
                          if let Some(prev) = &prev_active {
                              if swap < 1. {
                                  draw_connect_active(ui, card, prev, 1. - swap, -4. * swap);
-@@ -1212,14 +1212,14 @@ impl Desk {
+@@ -1212,14 +1214,14 @@ impl Desk {
                              ui.painter().fill(
                                  b,
                                  15.,
@@ -11590,7 +12035,7 @@ index 01a0099..e162b23 100644
                                  );
                              }
                              let base_icon = if dev.is_offline {
-@@ -1231,7 +1231,7 @@ impl Desk {
+@@ -1231,7 +1233,7 @@ impl Desk {
                                  vec2(b.left() + 33., b.center().y),
                                  28.,
                                  device_icon(dev.kind),
@@ -11599,7 +12044,7 @@ index 01a0099..e162b23 100644
                              );
                              text(
                                  ui,
-@@ -1239,7 +1239,7 @@ impl Desk {
+@@ -1239,7 +1241,7 @@ impl Desk {
                                  &dev.name,
                                  15.5,
                                  Weight::Semibold,
@@ -11608,7 +12053,7 @@ index 01a0099..e162b23 100644
                              );
                              text(
                                  ui,
-@@ -1247,7 +1247,7 @@ impl Desk {
+@@ -1247,7 +1249,7 @@ impl Desk {
                                  &dev.subtitle(),
                                  12.5,
                                  Weight::Regular,
@@ -11617,7 +12062,7 @@ index 01a0099..e162b23 100644
                              );
                              if spin > 0.01 {
                                  spinner(ui, vec2(b.right() - 28., b.center().y), 0.9 * spin);
-@@ -1382,7 +1382,7 @@ impl Desk {
+@@ -1382,7 +1384,7 @@ impl Desk {
              }
              let c_old = self.v.bar_old.clone();
              let c_sign = self.v.bar_sign;
