@@ -100,7 +100,7 @@ The program is then `target/release/Rustify.exe`. `scripts/package-windows.ps1` 
 
 ## Build it (Linux)
 
-Install the packages from Rustify's `LINUX.md`, then use the same commands as above. The program is then `target/release/Rustify`. There is no Linux file in the releases, so updates inside the app do not work there.
+Install the packages from Rustify's `LINUX.md`, then use the same commands as above. The program is then `target/release/Rustify`. A ready program for x86_64 is in the [latest release](https://github.com/L1onm4n/rustify-monostar/releases/latest) when it has a file ending in `linux-x86_64`; make it executable with `chmod +x` and start it.
 
 ## Colors only
 
