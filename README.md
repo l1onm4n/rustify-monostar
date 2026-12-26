@@ -24,6 +24,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Your profile shows how long you listened in the last 7 days, 30 days and altogether, plus your favorite artists and songs on Spotify from all your devices.
 - Spotify gives out the time from other apps only as a file. Request "Extended streaming history" in your [Spotify privacy settings](https://www.spotify.com/account/privacy/), unpack it and choose its folder in your profile. The statistics then count it too, and it stays on your computer.
 - Lyrics that fill while they are sung, with a glow on the current line
+- Lyrics in a panel of their own beside the page: click the pin in the lyrics, or Settings → Lyrics. They stay open while you browse.
+- The player shows the album and where the song plays from, such as Liked Songs or a mix. Click one to open it.
 - Flat dark cards, light grey accents and smaller corner radii
 - Stronger text that stays readable on the dark background
 - Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
@@ -41,6 +43,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Hotkeys that work everywhere in Windows and in KDE on Linux (see below)
 - An overlay with the current song on top of other windows, also on Linux with KDE (see below)
 - The same look for sign-in and the Windows setup window
+
+![Lyrics beside a playlist, and the album and the mix in the player, with invented names](preview-lyrics.png)
 
 ![Saved items with invented names](preview-library.png)
 
@@ -80,7 +84,7 @@ Tested with KDE Plasma 6.3 on Wayland, not on other desktops.
 
 ## Download (Windows)
 
-**[Download Rustify Monostar](https://github.com/L1onm4n/rustify-monostar/releases/download/v0.1.8-monostar.19/Rustify-0.1.8-monostar.19-windows-x86_64.exe)** and open the file. It installs Rustify to the same place as the normal Rustify and replaces it. After that the app updates itself.
+**[Download Rustify Monostar](https://github.com/L1onm4n/rustify-monostar/releases/download/v0.1.8-monostar.20/Rustify-0.1.8-monostar.20-windows-x86_64.exe)** and open the file. It installs Rustify to the same place as the normal Rustify and replaces it. After that the app updates itself.
 
 The file is not signed, so Windows SmartScreen may show a warning. To use it without installing, rename it to `Rustify.exe` first.
 

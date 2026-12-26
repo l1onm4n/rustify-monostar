@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..31cfb52 100644
+index 1278600..ee5d342 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..31cfb52 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.19"
++version = "0.1.8-monostar.20"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..31cfb52 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.19"
++version = "0.1.8-monostar.20"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index 1278600..31cfb52 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.19"
++version = "0.1.8-monostar.20"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index 1278600..31cfb52 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.19"
++version = "0.1.8-monostar.20"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index 1278600..31cfb52 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.19"
++version = "0.1.8-monostar.20"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index 1278600..31cfb52 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.19"
++version = "0.1.8-monostar.20"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..64c676d 100644
+index e6efcda..1ae5db7 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,7 +75,7 @@ index e6efcda..64c676d 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.19"
++version = "0.1.8-monostar.20"
  edition = "2021"
  license = "MIT"
  
@@ -94,20 +94,20 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..a95222c 100644
+index b8ca7d7..dd5e1ed 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
 @@ -1,14 +1,13 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.19
++# Rustify 0.1.8-monostar.20
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- One file for Windows: it installs Rustify when you open it, and the app updates itself with the same file.
-+- Linux: media keys and desktop widgets also control music that plays on another device.
++- The lyrics can stay open in a panel of their own beside the page: click the pin in the lyrics, or turn it on in **Settings → Lyrics**.
++- The player shows the album and where the song plays from, such as Liked Songs or a mix. Click one to open it.
  
  ## Updating from 0.1.7
  
@@ -2892,7 +2892,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..72cf13b 100644
+index 69ab775..aef74b1 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -92,7 +92,6 @@
@@ -2912,7 +2912,7 @@ index 69ab775..72cf13b 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +342,153 @@
+@@ -341,5 +342,157 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -3065,7 +3065,11 @@ index 69ab775..72cf13b 100644
 +  "Long term": "Langfristig",
 +  "{count} plays added from your Spotify history": "{count} Wiedergaben aus deinem Spotify-Verlauf hinzugefügt",
 +  "No Spotify history found in this folder": "Kein Spotify-Verlauf in diesem Ordner gefunden",
-+  "Loading…": "Lädt…"
++  "Loading…": "Lädt…",
++  "Show beside the page": "Neben der Seite anzeigen",
++  "Show on top of the page": "Über der Seite anzeigen",
++  "Lyrics beside the page": "Liedtexte neben der Seite",
++  "The window is too narrow for this, so the lyrics open on top of the page.": "Das Fenster ist dafür zu schmal, deshalb öffnen sich die Liedtexte über der Seite."
  }
 diff --git a/crates/rustify/src/i18n/es_a.json b/crates/rustify/src/i18n/es_a.json
 index ef58ee4..27fcf7c 100644
@@ -3080,7 +3084,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..8e57a2f 100644
+index 56dacb0..e7ebb97 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -92,7 +92,6 @@
@@ -3100,7 +3104,7 @@ index 56dacb0..8e57a2f 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +342,153 @@
+@@ -341,5 +342,157 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -3253,7 +3257,11 @@ index 56dacb0..8e57a2f 100644
 +  "Long term": "Largo plazo",
 +  "{count} plays added from your Spotify history": "{count} reproducciones añadidas de tu historial de Spotify",
 +  "No Spotify history found in this folder": "No se encontró historial de Spotify en esta carpeta",
-+  "Loading…": "Cargando…"
++  "Loading…": "Cargando…",
++  "Show beside the page": "Mostrar junto a la página",
++  "Show on top of the page": "Mostrar sobre la página",
++  "Lyrics beside the page": "Letra junto a la página",
++  "The window is too narrow for this, so the lyrics open on top of the page.": "La ventana es demasiado estrecha, por eso la letra se abre sobre la página."
  }
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
@@ -3268,7 +3276,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..3bae7d2 100644
+index f396a4d..91afe3a 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -92,7 +92,6 @@
@@ -3288,7 +3296,7 @@ index f396a4d..3bae7d2 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +342,153 @@
+@@ -341,5 +342,157 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -3441,7 +3449,11 @@ index f396a4d..3bae7d2 100644
 +  "Long term": "Długi okres",
 +  "{count} plays added from your Spotify history": "Dodano {count} odtworzeń z historii Spotify",
 +  "No Spotify history found in this folder": "W tym folderze nie znaleziono historii Spotify",
-+  "Loading…": "Ładowanie…"
++  "Loading…": "Ładowanie…",
++  "Show beside the page": "Pokaż obok strony",
++  "Show on top of the page": "Pokaż nad stroną",
++  "Lyrics beside the page": "Tekst utworu obok strony",
++  "The window is too narrow for this, so the lyrics open on top of the page.": "Okno jest na to za wąskie, dlatego tekst otwiera się nad stroną."
  }
 diff --git a/crates/rustify/src/i18n/ru_a.json b/crates/rustify/src/i18n/ru_a.json
 index c2adfce..cb9f74c 100644
@@ -3456,7 +3468,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..7efdc41 100644
+index 4d51c12..ffca691 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -92,7 +92,6 @@
@@ -3476,7 +3488,7 @@ index 4d51c12..7efdc41 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +342,153 @@
+@@ -341,5 +342,157 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -3629,7 +3641,11 @@ index 4d51c12..7efdc41 100644
 +  "Long term": "За долгое время",
 +  "{count} plays added from your Spotify history": "Добавлено прослушиваний из истории Spotify: {count}",
 +  "No Spotify history found in this folder": "В этой папке нет истории Spotify",
-+  "Loading…": "Загрузка…"
++  "Loading…": "Загрузка…",
++  "Show beside the page": "Показать рядом со страницей",
++  "Show on top of the page": "Показать поверх страницы",
++  "Lyrics beside the page": "Текст песни рядом со страницей",
++  "The window is too narrow for this, so the lyrics open on top of the page.": "Окно слишком узкое, поэтому текст открывается поверх страницы."
  }
 diff --git a/crates/rustify/src/instance.rs b/crates/rustify/src/instance.rs
 index f4ed753..9b80c0c 100644
@@ -3656,7 +3672,7 @@ index f4ed753..9b80c0c 100644
          {
              for (bin, args) in [
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 1a6d32c..9f93a4d 100644
+index 1a6d32c..3fa8329 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
 @@ -1,6 +1,15 @@
@@ -4374,7 +4390,7 @@ index 1a6d32c..9f93a4d 100644
          }
          if self.setting_switch(ui, tr("Custom CSS (hot-reload)"), self.extra.custom_css) {
              self.extra.custom_css ^= true;
-@@ -888,7 +1060,181 @@ impl Desk {
+@@ -888,7 +1060,191 @@ impl Desk {
                  }
              });
          }
@@ -4554,10 +4570,20 @@ index 1a6d32c..9f93a4d 100644
 +        );
 +    }
 +    fn lyrics_settings(&mut self, ui: &mut Ui) {
++        let beside = self.extra.lyrics_beside.is_some();
++        if self.setting_switch(ui, tr("Lyrics beside the page"), beside) {
++            self.extra.lyrics_beside = (!beside).then_some(true);
++        }
++        if beside && !self.v.lyrics_fit {
++            para(
++                ui,
++                tr("The window is too narrow for this, so the lyrics open on top of the page."),
++            );
++        }
          let b = self.setting(ui, tr("Text size"));
          ui.in_rect("text-size", b, |ui| {
              ui.add(
-@@ -933,75 +1279,74 @@ impl Desk {
+@@ -933,75 +1289,74 @@ impl Desk {
          ) {
              self.extra.offset = 0
          }
@@ -4691,7 +4717,7 @@ index 1a6d32c..9f93a4d 100644
          if spinning {
              sized_spinner(ui, status.min + vec2(10., 13.), 0.9, 8.);
          }
-@@ -1043,11 +1388,200 @@ impl Desk {
+@@ -1043,11 +1398,200 @@ impl Desk {
              tr("View license"),
              "https://creativecommons.org/licenses/by-nc-sa/4.0/",
          );
@@ -4895,7 +4921,7 @@ index 1a6d32c..9f93a4d 100644
          let w = a.width();
          let size = (w * 0.47).min(266.);
          let theme = css::active();
-@@ -1059,13 +1593,13 @@ impl Desk {
+@@ -1059,13 +1603,13 @@ impl Desk {
          ui.painter().fill(a, 13., fill);
          text(
              ui,
@@ -4911,7 +4937,7 @@ index 1a6d32c..9f93a4d 100644
      }
      fn setting_switch(&self, ui: &mut Ui, label: &str, mut value: bool) -> bool {
          let a = self.setting(ui, label);
-@@ -1081,8 +1615,11 @@ fn shortcuts(ui: &mut Ui) {
+@@ -1081,8 +1625,11 @@ fn shortcuts(ui: &mut Ui) {
          (tr("Space"), tr("Play / pause")),
          ("Ctrl + ← / →", tr("Previous / next")),
          (tr("Ctrl + F"), tr("Search")),
@@ -6228,7 +6254,7 @@ index c9281a6..b0c7f63 100644
                              }
                          }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..a3a19f3 100644
+index ad2b6f4..31f4d17 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
 @@ -304,6 +304,142 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
@@ -6374,7 +6400,7 @@ index ad2b6f4..a3a19f3 100644
  #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
  #[serde(default)]
  pub struct Extras {
-@@ -314,15 +450,57 @@ pub struct Extras {
+@@ -314,15 +450,60 @@ pub struct Extras {
      pub canvas: bool,
      pub reduce: bool,
      pub compact: bool,
@@ -6388,6 +6414,9 @@ index ad2b6f4..a3a19f3 100644
 +    /// Sizes the user dragged. `None` follows the window.
 +    pub side_width: Option<f32>,
 +    pub pane_width: Option<f32>,
++    /// Lyrics in a column beside the page: open or closed. `None` shows them
++    /// on top of the page like the queue.
++    pub lyrics_beside: Option<bool>,
 +    pub bar_height: Option<f32>,
 +    /// Window size to open with, in points at 100 %.
 +    pub window: Option<(f32, f32)>,
@@ -6432,7 +6461,7 @@ index ad2b6f4..a3a19f3 100644
      pub no_connect: bool,
      pub custom_css: bool,
      pub skip_dj_speech: bool,
-@@ -362,6 +540,37 @@ pub struct Extras {
+@@ -362,6 +543,43 @@ pub struct Extras {
      #[serde(default)]
      pub playlist_sort: HashMap<String, PlaylistSortSetting>,
  }
@@ -6459,6 +6488,12 @@ index ad2b6f4..a3a19f3 100644
 +    snap_size(want.unwrap_or((w * 0.28).clamp(314., 460.)))
 +        .clamp(280., snap_size(w * 0.6).clamp(315., 720.))
 +}
++/// Width of the lyrics beside a page that is `page` wide without them. The page
++/// keeps about the room it has in the smallest window; `None` if that fails.
++pub fn lyrics_width(want: Option<f32>, w: f32, page: f32) -> Option<f32> {
++    let room = page - 610.;
++    (room >= 280.).then(|| pane_width(want, w).min(room))
++}
 +pub const BAR_HEIGHT: f32 = 94.;
 +/// Height of the player bar. Enlarging stops where the bar or the view above
 +/// it would get less room than in the smallest window.
@@ -6470,7 +6505,7 @@ index ad2b6f4..a3a19f3 100644
  fn normal_size() -> usize {
      1
  }
-@@ -426,6 +635,7 @@ impl Extras {
+@@ -426,6 +644,7 @@ impl Extras {
  pub type Pages = HashMap<Route, Arc<Page>>;
  #[derive(Default)]
  pub struct View {
@@ -6478,16 +6513,19 @@ index ad2b6f4..a3a19f3 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -441,6 +651,8 @@ pub struct View {
+@@ -441,7 +660,11 @@ pub struct View {
      pub editing: bool,
      pub filter: usize,
      pub local_filter: String,
 +    pub playlist_filter: String,
 +    pub duplicates: bool,
      pub pane: Pane,
++    /// The window has room for the lyrics beside the page.
++    pub lyrics_fit: bool,
      pub last_pane: Pane,
      pub expanded: bool,
-@@ -455,8 +667,11 @@ pub struct View {
+     pub video: usize,
+@@ -455,8 +678,11 @@ pub struct View {
      pub submenu_pos: Vec2,
      pub submenu_time: f64,
      pub right_targets: Vec<(Rect, menus::Menu)>,
@@ -6500,7 +6538,7 @@ index ad2b6f4..a3a19f3 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -475,7 +690,27 @@ pub struct View {
+@@ -475,7 +701,27 @@ pub struct View {
      pub started: bool,
      pub outputs: Option<Vec<(String, String)>>,
      pub history_tab: usize,
@@ -6528,7 +6566,7 @@ index ad2b6f4..a3a19f3 100644
      pub media_tried: bool,
      pub media_error: bool,
      pub stage: stage::Stage,
-@@ -508,7 +743,7 @@ pub struct View {
+@@ -508,7 +754,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -6537,7 +6575,7 @@ index ad2b6f4..a3a19f3 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -646,7 +881,7 @@ pub fn friendly(e: &str) -> &'static str {
+@@ -646,7 +892,7 @@ pub fn friendly(e: &str) -> &'static str {
          tr("Couldn’t load this item. Check your connection and try again.")
      }
  }
@@ -6546,7 +6584,7 @@ index ad2b6f4..a3a19f3 100644
      let b = s.as_bytes();
      if b.len() < 19 {
          return None;
-@@ -740,16 +975,120 @@ pub fn format_added_at(iso: &str) -> String {
+@@ -740,16 +986,120 @@ pub fn format_added_at(iso: &str) -> String {
      tf(&ago_key(lang, n, unit), &[("count", &n.to_string())])
  }
  
@@ -6677,7 +6715,7 @@ index ad2b6f4..a3a19f3 100644
      }
  }
  /// Name of a list or track, with Spotify's built-in ones translated.
-@@ -898,6 +1237,35 @@ mod tests {
+@@ -898,6 +1248,38 @@ mod tests {
          );
      }
      #[test]
@@ -6708,12 +6746,15 @@ index ad2b6f4..a3a19f3 100644
 +            assert!((315. ..=460.).contains(&auto) && auto % 5. == 0.);
 +            assert!(pane_width(Some(1.), w) <= auto && pane_width(Some(9e9), w) >= auto);
 +        }
++        assert_eq!(lyrics_width(None, 1340., 1029.), Some(pane_width(None, 1340.)));
++        assert_eq!(lyrics_width(Some(700.), 1340., 1029.), Some(419.));
++        assert_eq!(lyrics_width(None, 1010., 720.), None);
 +    }
 +    #[test]
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1294,33 @@ mod tests {
+@@ -926,3 +1308,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -9563,7 +9604,7 @@ index 0000000..96c6992
 +    std::fs::remove_file(file).unwrap();
 +}
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 90428e6..7af68a6 100644
+index 90428e6..2e4d2e3 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
 @@ -195,13 +195,15 @@ impl Desk {
@@ -9764,8 +9805,55 @@ index 90428e6..7af68a6 100644
          }
      }
      fn expand_player(&mut self, now: f64) {
-@@ -339,16 +363,18 @@ impl Desk {
+@@ -337,18 +361,65 @@ impl Desk {
+             self.v.fullscreen = false
+         }
      }
++    /// The album and, behind an icon, the playlist or mix the song plays from.
++    fn bar_origin(
++        &mut self,
++        ui: &mut Ui,
++        a: Rect,
++        album: Option<AlbumRef>,
++        source: Option<(String, String)>,
++        k: f32,
++        live: bool,
++    ) {
++        let size = 13. * k;
++        let mark = 18. * k;
++        let wide = |ui: &mut Ui, s: &str| ui.ctx.measure(s, size, Weight::Regular).x.ceil() + 1.;
++        let mut x = 0.;
++        if let Some(album) = album {
++            let mut w = wide(ui, &album.name).min(a.width());
++            if let Some((name, _)) = &source {
++                // Long names share the line, short ones leave their room.
++                let rest = a.width() - 12. * k - mark - wide(ui, name);
++                w = w.min(rest.max(a.width() * 0.5));
++            }
++            self.bar_link(ui, "bar-album", sub(a, 0., 0., w, a.height()), &album.name, &album.uri, size, live);
++            x = w + 12. * k;
++        }
++        if let Some((name, uri)) = source {
++            let liked = matches!(uri.as_str(), COLLECTION_TRACKS_URI | LIKED_SONGS_URI);
++            let icon = if liked { Icon::Heart } else { Icon::MusicQueue };
++            let center = vec2(a.left() + x + 7. * k, a.center().y);
++            ui.painter().icon(center, 13. * k, icon, MUTED);
++            let w = wide(ui, &name).min(a.width() - x - mark);
++            self.bar_link(ui, "bar-source", sub(a, x + mark, 0., w, a.height()), &name, &uri, size, live);
++        }
++    }
++    #[allow(clippy::too_many_arguments)]
++    fn bar_link(&mut self, ui: &mut Ui, id: &str, a: Rect, name: &str, uri: &str, size: f32, live: bool) {
++        let mut color = MUTED;
++        if live && !uri.is_empty() {
++            let (r, h) = hit(ui, id, a, name);
++            color = MUTED.lerp(WHITE, h);
++            if r.clicked() {
++                self.open(ui.ctx, uri)
++            }
++        }
++        text(ui, a, name, size, Weight::Regular, color);
++    }
      pub fn bar(&mut self, ui: &mut Ui, a: Rect) {
          let audio = self.audio.clone();
 -        let w = a.width();
@@ -9788,7 +9876,7 @@ index 90428e6..7af68a6 100644
                  stage::phase(ui.ctx.time, self.v.bar_since, 0.34)
              } else {
                  1.
-@@ -407,9 +433,11 @@ impl Desk {
+@@ -407,9 +478,25 @@ impl Desk {
              if hit(ui, "full", cover, tr("Now Playing")).0.clicked() {
                  self.expand_player(ui.ctx.time)
              }
@@ -9798,12 +9886,26 @@ index 90428e6..7af68a6 100644
 +            // The menu of the song still adds it to a playlist in a narrow player.
 +            let plus = w >= 1000.;
 +            let tw = edge - a.left() - k * if small { 95. } else if plus { 179. } else { 141. };
-+            let title = sub(a, 92. * k, 17. * k, tw, 28. * k);
-+            let ar = sub(a, 92. * k, 45. * k, tw, 26. * k);
++            let named = |t: &Track| t.album.clone().filter(|al| !al.name.is_empty());
++            let album = named(t);
++            // Where the song plays from, unless that only repeats another line.
++            let source = Some(item_title(&audio.context_uri, &audio.context_label))
++                .filter(|s| !s.is_empty() && *s != t.title)
++                .filter(|s| album.as_ref().is_none_or(|al| al.name != *s))
++                .map(|s| (s.to_owned(), audio.context_uri.clone()));
++            // Three lines beside the cover, or two when the third would be empty.
++            let three = album.is_some() || source.is_some();
++            let line = |y, two_y, h, two_h| {
++                let (y, h) = if three { (y, h) } else { (two_y, two_h) };
++                sub(a, 92. * k, y * k, tw, h * k)
++            };
++            let title = line(12., 17., 25., 28.);
++            let ar = line(36., 45., 22., 26.);
++            let al = line(57., 71., 21., 0.);
              let mut secondary = false;
              if sliding {
                  let clip = ui.clip;
-@@ -425,7 +453,7 @@ impl Desk {
+@@ -425,7 +512,7 @@ impl Desk {
                          ui,
                          title.translate(vec2(dx_old, 0.)),
                          &old.title,
@@ -9812,7 +9914,7 @@ index 90428e6..7af68a6 100644
                          Weight::Semibold,
                          WHITE,
                      );
-@@ -435,7 +463,7 @@ impl Desk {
+@@ -435,7 +522,7 @@ impl Desk {
                      ui,
                      title.translate(vec2(dx_new, 0.)),
                      &t.title,
@@ -9821,7 +9923,7 @@ index 90428e6..7af68a6 100644
                      Weight::Semibold,
                      WHITE,
                  );
-@@ -446,7 +474,7 @@ impl Desk {
+@@ -446,7 +533,7 @@ impl Desk {
                          ui,
                          ar.translate(vec2(dx_old, 0.)),
                          &old.artist_names,
@@ -9830,7 +9932,7 @@ index 90428e6..7af68a6 100644
                          Weight::Regular,
                          MUTED,
                      );
-@@ -456,7 +484,7 @@ impl Desk {
+@@ -456,10 +543,18 @@ impl Desk {
                      ui,
                      ar.translate(vec2(dx_new, 0.)),
                      &t.artist_names,
@@ -9839,7 +9941,18 @@ index 90428e6..7af68a6 100644
                      Weight::Regular,
                      MUTED,
                  );
-@@ -468,9 +496,9 @@ impl Desk {
++                ui.clip = clip.intersect(al);
++                for (album, dx, alpha) in [
++                    (old.as_ref().and_then(named), dx_old, old_alpha),
++                    (album.clone(), dx_new, new_alpha),
++                ] {
++                    ui.opacity = base * alpha;
++                    self.bar_origin(ui, al.translate(vec2(dx, 0.)), album, source.clone(), k, false);
++                }
+                 ui.opacity = base;
+                 ui.clip = clip;
+             } else {
+@@ -468,16 +563,16 @@ impl Desk {
                      ui,
                      title,
                      &t.title,
@@ -9851,7 +9964,15 @@ index 90428e6..7af68a6 100644
                  );
                  if r.clicked() {
                      self.expand_player(ui.ctx.time)
-@@ -491,7 +519,7 @@ impl Desk {
+                 }
+                 self.v
+                     .right_targets
+-                    .push((cover.union(title).union(ar), Menu::track(t.clone(), None)));
++                    .push((cover.union(title).union(ar).union(al), Menu::track(t.clone(), None)));
+                 let mut artist_targets = Vec::new();
+                 let bar_artists = if t.explicit {
+                     let x = ar.left() + explicit_badge(ui, sub(ar, 0., 0., 17., ar.height()));
+@@ -491,7 +586,7 @@ impl Desk {
                      bar_artists,
                      &t.artists,
                      &t.artist_names,
@@ -9860,7 +9981,22 @@ index 90428e6..7af68a6 100644
                      Weight::Regular,
                      MUTED,
                      &mut artist_targets,
-@@ -522,7 +550,7 @@ impl Desk {
+@@ -508,12 +603,13 @@ impl Desk {
+                         self.open(ui.ctx, &hit.artist.uri);
+                     }
+                 }
++                self.bar_origin(ui, al, album, source, k, true);
+                 secondary = self.v.menu.is_none()
+                     && !artist_menu
+                     && (r.secondary_clicked
+                         || ui.ctx.input.secondary_clicked
+                             && ui.ctx.input.pointer.is_some_and(|p| {
+-                                cover.contains(p) || title.contains(p) || ar.contains(p)
++                                [cover, title, ar, al].iter().any(|r| r.contains(p))
+                             }));
+             }
+             if !small
+@@ -522,7 +618,7 @@ impl Desk {
                  && icon(
                      ui,
                      "fav",
@@ -9869,7 +10005,7 @@ index 90428e6..7af68a6 100644
                      Icon::Heart,
                      tr("Like"),
                      self.saved(&t.uri),
-@@ -530,25 +558,33 @@ impl Desk {
+@@ -530,25 +626,33 @@ impl Desk {
              {
                  self.like(ui.ctx, t)
              }
@@ -9908,7 +10044,7 @@ index 90428e6..7af68a6 100644
                  Weight::Regular,
                  MUTED,
              );
-@@ -556,11 +592,25 @@ impl Desk {
+@@ -556,11 +660,25 @@ impl Desk {
                  self.go(Route::item(LIKED))
              }
          }
@@ -9936,7 +10072,7 @@ index 90428e6..7af68a6 100644
              audio.is_playing(),
              audio.audio_loading || self.v.pending_play.is_some(),
          ) {
-@@ -592,7 +642,7 @@ impl Desk {
+@@ -592,7 +710,7 @@ impl Desk {
                      && icon(
                          ui,
                          "skip-dj",
@@ -9945,7 +10081,7 @@ index 90428e6..7af68a6 100644
                          Icon::Music,
                          tr("Skip speech"),
                          false,
-@@ -602,7 +652,7 @@ impl Desk {
+@@ -602,7 +720,7 @@ impl Desk {
                  }
                  continue;
              }
@@ -9954,7 +10090,7 @@ index 90428e6..7af68a6 100644
                  match i {
                      Icon::Shuffle => self.toggle_shuffle_active(),
                      Icon::Backward => self.skip(-1),
-@@ -611,16 +661,17 @@ impl Desk {
+@@ -611,16 +729,17 @@ impl Desk {
                  }
              }
          }
@@ -9980,7 +10116,18 @@ index 90428e6..7af68a6 100644
          for (i, s, on) in [
              (
                  Icon::TrackDetails,
-@@ -647,6 +698,10 @@ impl Desk {
+@@ -630,7 +749,9 @@ impl Desk {
+             (
+                 Icon::Lyrics,
+                 tr("Lyrics"),
+-                self.v.pane == Pane::Lyrics || self.v.expanded && self.v.stage.mode == 1,
++                self.v.pane == Pane::Lyrics
++                    || self.v.pane == Pane::None && self.lyrics_beside()
++                    || self.v.expanded && self.v.stage.mode == 1,
+             ),
+             (Icon::MusicQueue, tr("Queue"), self.v.pane == Pane::Queue),
+             (Icon::Connect, tr("Connect"), self.v.pane == Pane::Connect),
+@@ -647,6 +768,10 @@ impl Desk {
              if i == Icon::TrackDetails && small {
                  continue;
              }
@@ -9991,7 +10138,16 @@ index 90428e6..7af68a6 100644
              let b = rect(xx, a.center().y - step * 0.5, step, step);
              if icon(ui, s, b, i, s, on) {
                  match i {
-@@ -686,7 +741,7 @@ impl Desk {
+@@ -662,7 +787,7 @@ impl Desk {
+                     Icon::Lyrics if self.v.expanded => {
+                         self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 }, ui.ctx.time)
+                     }
+-                    Icon::Lyrics => self.v.pane = if on { Pane::None } else { Pane::Lyrics },
++                    Icon::Lyrics => self.toggle_lyrics(),
+                     Icon::MusicQueue => self.v.pane = if on { Pane::None } else { Pane::Queue },
+                     _ => self.expand_player(ui.ctx.time),
+                 }
+@@ -686,7 +811,7 @@ impl Desk {
                  label,
                  13.5,
                  Weight::Semibold,
@@ -10000,7 +10156,92 @@ index 90428e6..7af68a6 100644
              );
              if clear
                  && self.remote_target().is_none()
-@@ -800,8 +855,9 @@ impl Desk {
+@@ -791,6 +916,84 @@ impl Desk {
+             }
+         }
+     }
++    pub fn lyrics_beside(&self) -> bool {
++        self.extra.lyrics_beside == Some(true) && self.v.lyrics_fit && !self.v.expanded
++    }
++    pub fn toggle_lyrics(&mut self) {
++        if self.v.pane == Pane::Lyrics {
++            self.v.pane = Pane::None;
++            return;
++        }
++        match self.extra.lyrics_beside {
++            Some(open) if self.v.lyrics_fit && !self.v.expanded => {
++                // A side panel hides the lyrics, so bring them back first.
++                self.extra.lyrics_beside = Some(!open || self.v.pane != Pane::None);
++                self.v.pane = Pane::None;
++                self.save()
++            }
++            _ => self.v.pane = Pane::Lyrics,
++        }
++    }
++    fn lyrics_head(&mut self, ui: &mut Ui, b: Rect, beside: bool) {
++        text(ui, b, tr("Lyrics"), 23., Weight::Bold, WHITE);
++        let label = if beside {
++            tr("Show on top of the page")
++        } else {
++            tr("Show beside the page")
++        };
++        let pin = sub(b, b.width() - 124., 2., 36., 36.);
++        if self.v.lyrics_fit
++            && !self.v.expanded
++            && icon(ui, "beside", pin, Icon::Pin, label, beside)
++        {
++            self.extra.lyrics_beside = (!beside).then_some(true);
++            self.v.pane = if beside { Pane::Lyrics } else { Pane::None };
++            self.save()
++        }
++        if icon(
++            ui,
++            "expand",
++            sub(b, b.width() - 80., 2., 36., 36.),
++            Icon::Expand,
++            tr("Expand lyrics"),
++            false,
++        ) {
++            self.v.pane = Pane::None;
++            self.v.expanded = true;
++            self.show_mode(1, ui.ctx.time)
++        }
++    }
++    fn lyrics_body(&mut self, ui: &mut Ui) {
++        let audio = self.audio.clone();
++        if let Some(song) = &audio.now_playing {
++            self.verse(ui, ui.available(), song, audio.position_ms, false, false)
++        } else {
++            empty(
++                ui,
++                Icon::Mic,
++                tr("Lyrics"),
++                tr("Select a song from Spotify."),
++            )
++        }
++    }
++    /// The lyrics as a panel of their own beside the page.
++    pub fn lyrics_column(&mut self, ctx: &mut Context, a: Rect, shown: f32) {
++        Panel::new("lyrics-column", a)
++            .presence(shown)
++            .padding(17.)
++            .corner(panel_radius(28.))
++            .show(ctx, |ui| {
++                panel_fill(ui, a, 28.);
++                let b = row(ui, 40.);
++                self.lyrics_head(ui, b, true);
++                let close = sub(b, b.width() - 36., 2., 36., 36.);
++                if icon(ui, "close", close, Icon::Close, tr("Close"), false) {
++                    self.extra.lyrics_beside = Some(false);
++                    self.save()
++                }
++                self.lyrics_body(ui)
++            });
++    }
+     pub fn drawer(&mut self, ctx: &mut Context, a: Rect, pane_t: f32) {
+         if self.v.pane != Pane::None {
+             self.v.last_pane = self.v.pane
+@@ -800,8 +1003,9 @@ impl Desk {
              .presence(pane_t)
              .order(Order::Window)
              .padding(17.)
@@ -10011,7 +10252,28 @@ index 90428e6..7af68a6 100644
                  ui.clip = a.scale_from_center(0.86 + 0.14 * pane_t, 0.64 + 0.36 * pane_t);
                  let b = row(ui, 40.);
                  if pane == Pane::Queue {
-@@ -880,7 +936,7 @@ impl Desk {
+@@ -827,19 +1031,7 @@ impl Desk {
+                         WHITE,
+                     );
+                 } else {
+-                    text(ui, b, tr("Lyrics"), 23., Weight::Bold, WHITE);
+-                    if icon(
+-                        ui,
+-                        "expand",
+-                        sub(b, b.width() - 80., 2., 36., 36.),
+-                        Icon::Expand,
+-                        tr("Expand lyrics"),
+-                        false,
+-                    ) {
+-                        self.v.pane = Pane::None;
+-                        self.v.expanded = true;
+-                        self.show_mode(1, ui.ctx.time)
+-                    }
++                    self.lyrics_head(ui, b, false)
+                 }
+                 if icon(
+                     ui,
+@@ -880,7 +1072,7 @@ impl Desk {
                              tr("NOW PLAYING"),
                              10.5,
                              Weight::Bold,
@@ -10020,6 +10282,24 @@ index 90428e6..7af68a6 100644
                          );
                          text(
                              ui,
+@@ -968,16 +1160,7 @@ impl Desk {
+                         }
+                     })
+                 } else {
+-                    if let Some(song) = &audio.now_playing {
+-                        self.verse(ui, ui.available(), song, audio.position_ms, false, false)
+-                    } else {
+-                        empty(
+-                            ui,
+-                            Icon::Mic,
+-                            tr("Lyrics"),
+-                            tr("Select a song from Spotify."),
+-                        )
+-                    }
++                    self.lyrics_body(ui)
+                 }
+             });
+     }
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
 index 42ec3c9..000254d 100644
 --- a/crates/rustify/src/session.rs
@@ -10636,7 +10916,7 @@ index 5ae063c..9cc3c17 100644
 +    assert!(!is_download(Path::new(r"C:\Rustify-windows-x86_64\Rustify.exe")));
 +}
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 384c3de..72b75dc 100644
+index 384c3de..7968e45 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -50,6 +50,8 @@ impl Desk {
@@ -10648,7 +10928,7 @@ index 384c3de..72b75dc 100644
              } else if self.v.fullscreen {
                  self.v.fullscreen = false
              } else if self.v.pane != Pane::None {
-@@ -78,12 +80,26 @@ impl Desk {
+@@ -78,21 +80,31 @@ impl Desk {
                  self.go(Route::Search(String::new()))
              }
          }
@@ -10675,7 +10955,17 @@ index 384c3de..72b75dc 100644
          if ctx.input.take_key(Key::Char('l')) {
              if self.v.expanded {
                  self.show_mode(if self.v.stage.mode == 1 { 0 } else { 1 }, ctx.time)
-@@ -109,16 +125,33 @@ impl Desk {
+             } else {
+-                self.v.pane = if self.v.pane == Pane::Lyrics {
+-                    Pane::None
+-                } else {
+-                    Pane::Lyrics
+-                }
++                self.toggle_lyrics()
+             }
+         }
+         if ctx.input.take_key(Key::Char('q')) {
+@@ -109,16 +121,33 @@ impl Desk {
              self.skip(1)
          }
          if command(ctx, Key::Up) {
@@ -10711,7 +11001,7 @@ index 384c3de..72b75dc 100644
          self.v.right_targets.clear();
          let show_news = self.news.as_ref().is_some_and(|news| {
              news.visible()
-@@ -141,12 +174,26 @@ impl Desk {
+@@ -141,12 +170,26 @@ impl Desk {
          let a = ctx.screen;
          let w = a.width();
          let h = a.height();
@@ -10738,7 +11028,7 @@ index 384c3de..72b75dc 100644
          let hint = p.as_deref().and_then(Page::color);
          let wall = self
              .audio
-@@ -167,26 +214,47 @@ impl Desk {
+@@ -167,29 +210,57 @@ impl Desk {
                  Some(Page::User(p)) if !p.image.sources.is_empty() => Some(&p.image),
                  _ => None,
              });
@@ -10791,8 +11081,19 @@ index 384c3de..72b75dc 100644
 +        let pw = pane_width(self.extra.pane_width, w);
          let side = rect(16., top, sw, bar.top() - top - 14.);
          let left = side.right() + 24.;
-         let main = rect(left, top + 59., w - left - 26., h - top - 59.);
-@@ -304,7 +372,7 @@ impl Desk {
+-        let main = rect(left, top + 59., w - left - 26., h - top - 59.);
++        let page = w - left - 26.;
++        let lyrics = lyrics_width(self.extra.pane_width, w, page);
++        self.v.lyrics_fit = lyrics.is_some();
++        let beside = ctx
++            .animate_bool(Id::new("lyrics-beside"), self.lyrics_beside(), Tuning::SMOOTH)
++            .clamp(0., 1.);
++        let (lw, beside) = lyrics.map_or((0., 0.), |lw| (lw, beside));
++        let main = rect(left, top + 59., page - (lw + 10.) * beside, h - top - 59.);
+         let body = rect(left, main.top(), main.width(), main.height());
+         if let Some(m) = self.v.cover_morph.clone() {
+             let ready = p.is_some();
+@@ -304,7 +375,7 @@ impl Desk {
              )
              .clamp(0., 1.);
          let chrome = (1. - expand * 2.15).max(0.);
@@ -10801,7 +11102,7 @@ index 384c3de..72b75dc 100644
              let v = ((ctx.time - self.v.lang_at) / 0.34).clamp(0., 1.) as f32;
              if v < 1. {
                  ctx.request_repaint();
-@@ -315,9 +383,22 @@ impl Desk {
+@@ -315,9 +386,25 @@ impl Desk {
          };
          let lang_alpha = lang_ease.unwrap_or(1.);
          let lang_slide = lang_ease.map_or(0., |e| 8. * (1. - e));
@@ -10809,7 +11110,7 @@ index 384c3de..72b75dc 100644
 +        let card = css::active().panel_bg.map(|color| {
 +            let x = side.right() + 10.;
 +            let y = main.top() - 5.;
-+            (rect(x, y, w - 16. - x, side.bottom() - y), color)
++            (rect(x, y, main.right() + 10. - x, side.bottom() - y), color)
 +        });
          if chrome > 0.001 {
 +            if let Some((r, color)) = card {
@@ -10820,11 +11121,14 @@ index 384c3de..72b75dc 100644
 +            }
              region(ctx, "content", body, |ui| {
                  let clip = body.expand(42.);
-+                let clip = card.map_or(clip, |(r, _)| clip.intersect(r));
++                let mut clip = card.map_or(clip, |(r, _)| clip.intersect(r));
++                if beside > 0.001 {
++                    clip.max.x = clip.max.x.min(main.right() + 10.);
++                }
                  ui.clip = clip;
                  if let Some((_, _, inn, _)) = slide {
                      if old_a > 0.001 {
-@@ -382,8 +463,9 @@ impl Desk {
+@@ -382,14 +469,22 @@ impl Desk {
              Panel::new("sidebar", side)
                  .presence(chrome)
                  .padding(11.)
@@ -10835,7 +11139,21 @@ index 384c3de..72b75dc 100644
                      let opacity = ui.opacity;
                      ui.opacity = opacity * lang_alpha;
                      self.side(ui, narrow);
-@@ -403,13 +485,19 @@ impl Desk {
+                     ui.opacity = opacity;
+                 });
+-            self.toolbar(ctx, rect(left, top, main.width(), 52.), chrome);
++            self.toolbar(ctx, rect(left, top, page, 52.), chrome);
++            // The queue and the other side panels take the place of the lyrics.
++            let shown = beside * chrome * (1. - pane);
++            if shown > 0.001 {
++                let x = w - 16. - lw + (1. - beside) * 44.;
++                let y = main.top();
++                self.lyrics_column(ctx, rect(x, y, lw, side.bottom() - y), shown);
++            }
+         }
+         if expand > 0.001 {
+             let full = rect(16., top, w - 32., side.height());
+@@ -403,13 +498,25 @@ impl Desk {
          self.search_history(ctx, bar.top());
          Panel::new("player", bar)
              .padding(0.)
@@ -10850,13 +11168,19 @@ index 384c3de..72b75dc 100644
              });
 +        if !self.v.expanded {
 +            let right = if pane > 0.001 { w - 16. - pw } else { main.right() };
++            let right = right.min(main.right());
 +            self.marks_bar(ctx, rect(left, bar.top() - 72., right - left, 58.));
 +        }
-+        self.grips(ctx, side, bar, main.top(), pane);
++        let shown = if self.v.pane != Pane::None && pane >= 1. {
++            Some(pw)
++        } else {
++            lyrics.filter(|_| self.lyrics_beside() && beside >= 1.)
++        };
++        self.grips(ctx, side, bar, main.top(), shown);
          self.dj_panel(ctx);
          self.menu(ctx);
          self.credits_modal(ctx);
-@@ -420,10 +508,54 @@ impl Desk {
+@@ -420,10 +527,53 @@ impl Desk {
                  ctx.request_repaint();
              }
          } else {
@@ -10866,7 +11190,7 @@ index 384c3de..72b75dc 100644
          self.dj_dismiss(ctx);
      }
 +    /// The edges that resize the sidebar, the side panel and the player.
-+    fn grips(&mut self, ctx: &mut Context, side: Rect, bar: Rect, pane_top: f32, pane: f32) {
++    fn grips(&mut self, ctx: &mut Context, side: Rect, bar: Rect, pane_top: f32, pane: Option<f32>) {
 +        let (w, size) = (ctx.screen.width(), ctx.screen.size());
 +        let mut done = false;
 +        // A small window folds the sidebar by itself.
@@ -10890,8 +11214,7 @@ index 384c3de..72b75dc 100644
 +                done |= end;
 +            }
 +        }
-+        if self.v.pane != Pane::None && pane >= 1. {
-+            let width = pane_width(self.extra.pane_width, w);
++        if let Some(width) = pane {
 +            let top = if self.v.expanded { side.top() } else { pane_top };
 +            let left = w - 16. - width;
 +            let r = rect(left - 9., top, 12., side.bottom() - top);
@@ -10912,7 +11235,7 @@ index 384c3de..72b75dc 100644
      fn search_history(&mut self, ctx: &mut Context, bottom: f32) {
          let mut allowed = self.v.search_history_open
              && !self.v.expanded
-@@ -723,9 +855,23 @@ impl Desk {
+@@ -723,9 +873,23 @@ impl Desk {
                  }
              });
          let b = rect(a.right() - 42., y - 21., 42., 42.);
@@ -10937,7 +11260,7 @@ index 384c3de..72b75dc 100644
              ui.painter().stroke(
                  b.expand(2.),
                  Corner::Capsule,
-@@ -740,10 +886,11 @@ impl Desk {
+@@ -740,10 +904,11 @@ impl Desk {
                  ui.painter().icon(b.center(), 23., Icon::User, WHITE)
              }
              if r.clicked() {
@@ -10951,7 +11274,7 @@ index 384c3de..72b75dc 100644
              }
          });
      }
-@@ -783,47 +930,10 @@ impl Desk {
+@@ -783,47 +948,10 @@ impl Desk {
          {
              self.extra.compact = false
          }
@@ -11001,7 +11324,7 @@ index 384c3de..72b75dc 100644
          let active_id = ui.make_id("nav-active");
          let target = if let Some(i) = active {
              let t = i as f32;
-@@ -845,46 +955,53 @@ impl Desk {
+@@ -845,46 +973,53 @@ impl Desk {
              ui.painter().fill(b, 16., accent_color().fade(0.11));
              ui.opacity = opacity;
          }
@@ -11080,7 +11403,7 @@ index 384c3de..72b75dc 100644
          }
          if icon(
              ui,
-@@ -896,12 +1013,22 @@ impl Desk {
+@@ -896,12 +1031,22 @@ impl Desk {
          ) {
              self.popup(ui.ctx, Menu::Create)
          }
@@ -11105,7 +11428,7 @@ index 384c3de..72b75dc 100644
                      ScrollArea::new().fade(7., 20.).show(ui, |ui| {
                          ui.spacing = 2.;
                          for item in lib
-@@ -1018,3 +1145,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
+@@ -1018,3 +1163,64 @@ fn nav(ui: &mut Ui, b: Rect, label: &str, i: Icon, on: bool, narrow: bool) -> bo
      }
      r.clicked()
  }
@@ -11171,7 +11494,7 @@ index 384c3de..72b75dc 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..8987ee8 100644
+index 1e2bf12..6e0fb57 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -11308,7 +11631,7 @@ index 1e2bf12..8987ee8 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +807,611 @@ async fn live_search_scroll() {
+@@ -687,3 +807,655 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -11345,7 +11668,9 @@ index 1e2bf12..8987ee8 100644
 +        })
 +        .collect();
 +    tracks[7].title = tracks[1].title.clone();
-+    let song = tracks[2].clone();
++    let mut song = tracks[2].clone();
++    let album = "spotify:album:bar";
++    song.album = Some(AlbumRef { uri: album.into(), name: "Demo Album".into() });
 +    let mut desk = Desk::new(AuthSession::from_default().await.ok().expect("dummy token"));
 +    desk.v.restore = None;
 +    let list = Route::item("spotify:playlist:demo");
@@ -11381,6 +11706,8 @@ index 1e2bf12..8987ee8 100644
 +    let state = Arc::new(PlayerState {
 +        duration_ms: song.duration_ms,
 +        now_playing: Some(song),
++        context_uri: "spotify:playlist:mix".into(),
++        context_label: "Weekly Mix".into(),
 +        playing: true,
 +        position_ms: 21_000,
 +        ..Default::default()
@@ -11413,6 +11740,46 @@ index 1e2bf12..8987ee8 100644
 +    app.0.v.pane = Pane::Lyrics;
 +    host.settle(&mut app, 1.);
 +    save(&host, "lyrics.png");
++    // The pin puts the lyrics beside the page; the queue takes their place.
++    let screen = host.ctx.screen.size();
++    let click = |host: &mut Headless, app: &mut Scene, at: Vec2| {
++        host.step(app, 0.02, &[E::PointerMoved(at)]);
++        host.step(app, 0.02, &[E::PointerDown]);
++        host.step(app, 0.02, &[E::PointerUp]);
++        host.settle(app, 1.);
++    };
++    let pin = vec2(screen.x - 139., 140.);
++    click(&mut host, &mut app, pin);
++    assert!(app.0.lyrics_beside() && app.0.v.pane == Pane::None);
++    save(&host, "lyrics-beside.png");
++    let edge = vec2(screen.x - 16. - pane_width(None, screen.x) - 4., 300.);
++    host.step(&mut app, 0.02, &[E::PointerMoved(edge)]);
++    host.step(&mut app, 0.02, &[E::PointerDown]);
++    host.step(&mut app, 0.02, &[E::PointerMoved(edge + vec2(40., 0.))]);
++    host.step(&mut app, 0.02, &[E::PointerUp]);
++    assert_eq!(app.0.extra.pane_width, Some(pane_width(None, screen.x) - 40.));
++    app.0.extra.pane_width = None;
++    app.0.v.pane = Pane::Queue;
++    host.settle(&mut app, 1.);
++    save(&host, "lyrics-beside-queue.png");
++    app.0.toggle_lyrics();
++    assert!(app.0.lyrics_beside() && app.0.v.pane == Pane::None);
++    app.0.toggle_lyrics();
++    assert_eq!(app.0.extra.lyrics_beside, Some(false));
++    app.0.toggle_lyrics();
++    app.0.go(Route::Home(String::new()));
++    host.settle(&mut app, 1.);
++    save(&host, "lyrics-beside-home.png");
++    // The album and the mix under the artist in the player open their pages.
++    let y = screen.y - 14. - BAR_HEIGHT + 67.;
++    click(&mut host, &mut app, vec2(130., y));
++    assert!(app.0.route == Route::item(album));
++    click(&mut host, &mut app, vec2(235., y));
++    assert!(app.0.route == Route::item("spotify:playlist:mix"));
++    app.0.go(Route::item("spotify:playlist:demo"));
++    host.settle(&mut app, 1.);
++    click(&mut host, &mut app, pin);
++    assert!(app.0.extra.lyrics_beside.is_none() && app.0.v.pane == Pane::Lyrics);
 +    app.0.v.expanded = true;
 +    host.settle(&mut app, 1.2);
 +    save(&host, "expanded.png");
@@ -11921,7 +12288,7 @@ index 1e2bf12..8987ee8 100644
 +    i18n::set(Language::English);
 +}
 diff --git a/crates/rustify/src/stage.rs b/crates/rustify/src/stage.rs
-index 01a0099..99f9d68 100644
+index 01a0099..b0ad8e8 100644
 --- a/crates/rustify/src/stage.rs
 +++ b/crates/rustify/src/stage.rs
 @@ -3,6 +3,7 @@ use super::*;
@@ -12108,6 +12475,15 @@ index 01a0099..99f9d68 100644
                  stage::phase(ui.ctx.time, self.v.bar_since, 0.34)
              } else {
                  1.
+@@ -1467,7 +1469,7 @@ impl Desk {
+             }
+             let b = row(ui, 40.);
+             if pill(ui, "text", b, tr("Lyrics"), Some(Icon::Mic), false) {
+-                self.v.pane = Pane::Lyrics
++                self.toggle_lyrics()
+             }
+             if let Some(ar) = ar {
+                 if let Some(page) = self.pages.get(&Route::item(&ar.uri)).cloned() {
 diff --git a/crates/rustify/src/stats.rs b/crates/rustify/src/stats.rs
 new file mode 100644
 index 0000000..4f2d63f
