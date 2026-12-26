@@ -15,11 +15,13 @@ Most of it is under Settings → Monostar. The night sky, the animal and the col
 - Night sky with stars, twinkles and shooting stars that react to the music
 - Accents and the night sky take the color of the current cover. Settings → Monostar → Colors from the cover turns it off, a slider sets how strong the color is.
 - Six color themes: Midnight, Forest, Sunset, Lavender, Cherry and Ocean
-- Your own color theme: Settings → Monostar → Color theme → Own colors, with four colors to pick.
+- Your own color theme: Settings → Monostar → Color theme → Own colors, with four colors to pick. They can be saved as a file and opened again.
+- The key `A` repeats a part of a song: press it at the start, at the end, and once more to stop.
+- A plus in the player adds the song to a playlist
 - Weather in the sky: snow, rain, fog or northern lights, with a slider for the strength. At first it snows in December only.
 - Songs can fade into each other over 2 to 12 seconds. It is off at first. When the next song is not loaded yet, the change is a normal one.
 - Quiet and loud songs play equally loud. Settings → Monostar → Same loudness for all songs turns it off.
-- Mark several songs with `Ctrl` + click or `Shift` + click and add them to a playlist together. Rustify 0.2.1 can also save them as files.
+- Mark several songs with `Ctrl` + click or `Shift` + click and add them to a playlist, the queue or Liked Songs, move them or remove them together. Once one is marked, `Ctrl` + `A` marks all songs of the list.
 - Stars and a short note for every song, in its right-click menu. They stay on your computer.
 - Your own picture (JPG or PNG) behind the cards, with a slider for the blur: Settings → Monostar → Background picture
 - Game mode (Windows): effects rest while a game fills the screen. Settings → Monostar → Rest while a game runs turns it off.
@@ -35,7 +37,7 @@ Most of it is under Settings → Monostar. The night sky, the animal and the col
 - The [oneko](https://github.com/adryd325/oneko.js) cat on the progress bar. It runs along the bar, hops to the beat and comes to your click. Both can be turned off in the settings. A rabbit, a dog or a fox can take its place: Settings → Monostar → Animal.
 - Your own sidebar: Settings → Sidebar changes the order and hides entries you do not need, also the list of saved items.
 - A gear at the top opens the settings.
-- The height of the player: Settings → Player height
+- The height of the player: drag its upper edge, or use Settings → Player height
 - The window opens in the size it had when you closed Rustify
 - "Add to playlist" in the menu of a song marks the playlists that already have it
 - A search field in every playlist for title, artist and album. A match you play continues with the whole playlist.
@@ -72,11 +74,11 @@ Most of it is under Settings → Monostar. The night sky, the animal and the col
 
 ## Linux
 
-Version 23 has not been tested on Linux. The overlay needs a Wayland desktop with the layer shell protocol, such as KDE Plasma; GNOME does not have it. The latest ready program is in [version 19](https://github.com/L1onm4n/rustify-monostar/releases/tag/v0.1.8-monostar.19).
+Version 24 has not been tested on Linux. The overlay needs a Wayland desktop with the layer shell protocol, such as KDE Plasma; GNOME does not have it. The latest ready program is in [version 19](https://github.com/L1onm4n/rustify-monostar/releases/tag/v0.1.8-monostar.19).
 
 ## Download (Windows)
 
-**[Download Rustify Monostar](https://github.com/L1onm4n/rustify-monostar/releases/download/v0.2.1-monostar.23/Rustify-0.2.1-monostar.23-windows-x86_64.exe)** and open the file. It installs Rustify to the same place as the normal Rustify and replaces it. After that the app updates itself.
+**[Download Rustify Monostar](https://github.com/L1onm4n/rustify-monostar/releases/download/v0.2.1-monostar.24/Rustify-0.2.1-monostar.24-windows-x86_64.exe)** and open the file. It installs Rustify to the same place as the normal Rustify and replaces it. After that the app updates itself.
 
 The file is not signed, so Windows SmartScreen may show a warning. To use it without installing, rename it to `Rustify.exe` first.
 

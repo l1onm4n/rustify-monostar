@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index ee3099f..d2f8821 100644
+index ee3099f..1c7ec12 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3173,7 +3173,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index ee3099f..d2f8821 100644
  [[package]]
  name = "rustify"
 -version = "0.2.1"
-+version = "0.2.1-monostar.23"
++version = "0.2.1-monostar.24"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index ee3099f..d2f8821 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.2.1"
-+version = "0.2.1-monostar.23"
++version = "0.2.1-monostar.24"
  dependencies = [
   "claxon",
   "cpal",
@@ -35,7 +35,7 @@ index ee3099f..d2f8821 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.2.1"
-+version = "0.2.1-monostar.23"
++version = "0.2.1-monostar.24"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -44,7 +44,7 @@ index ee3099f..d2f8821 100644
  [[package]]
  name = "rustify-core"
 -version = "0.2.1"
-+version = "0.2.1-monostar.23"
++version = "0.2.1-monostar.24"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -53,7 +53,7 @@ index ee3099f..d2f8821 100644
  [[package]]
  name = "rustify-player"
 -version = "0.2.1"
-+version = "0.2.1-monostar.23"
++version = "0.2.1-monostar.24"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -62,12 +62,12 @@ index ee3099f..d2f8821 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.2.1"
-+version = "0.2.1-monostar.23"
++version = "0.2.1-monostar.24"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index f95a991..673bff6 100644
+index f95a991..31f2b58 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -75,22 +75,24 @@ index f95a991..673bff6 100644
  
  [workspace.package]
 -version = "0.2.1"
-+version = "0.2.1-monostar.23"
++version = "0.2.1-monostar.24"
  edition = "2021"
  license = "MIT"
  
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index ad5bcd0..29b79ab 100644
+index ad5bcd0..e2ecd7a 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,9 +1,13 @@
+@@ -1,9 +1,15 @@
 -# Rustify 0.2.1
 -
 -The first stable version since 0.1.8. It has everything from 0.2.0-alpha.1 and what was added and fixed after it. There is no 0.2.0.
-+# Rustify 0.2.1-monostar.23
++# Rustify 0.2.1-monostar.24
  
  ## What’s new
  
++- **Marked songs do more again:** mark songs with Ctrl or Shift and a click, or all with Ctrl+A, and put them in the queue or your Liked Songs, move them or remove them.
++- **Also back:** the key A repeats a part of a song, a plus in the player adds the song to a playlist, the upper edge of the player changes its height, and your own colors can be saved as a file. The arrow beside “Saved” folds the list.
 +- **Everything from Rustify 0.2.1:** the Spotify look beside Liquid Glass, a gallery of themes, downloads for offline, mixes with an editor for every transition, lyrics word by word, other keys and 39 languages.
 +- **Monostar is still there:** night sky, weather and animal, colors from the cover, background picture, overlay, statistics, notes, fades between songs, the same loudness, versions of your mixes and the “Rustify” list.
 +- **Your layout stays:** sidebar with your own places, cards, player height and lyrics beside the page. What only Monostar has is under **Settings → Monostar**, and hotkeys for other windows are with the other keyboard shortcuts.
@@ -2646,10 +2648,42 @@ index 532d22b..6aa3dfa 100644
 +  "The window is too narrow for this, so the lyrics open on top of the page.": "Окно слишком узкое, поэтому текст открывается поверх страницы."
  }
 diff --git a/crates/rustify/src/library.rs b/crates/rustify/src/library.rs
-index 2cd41ec..6ed703a 100644
+index 2cd41ec..69f25fa 100644
 --- a/crates/rustify/src/library.rs
 +++ b/crates/rustify/src/library.rs
-@@ -368,54 +368,29 @@ impl Desk {
+@@ -1,5 +1,7 @@
+ //! The library: the column that is always there, its cover grid, track tables, local files and settings.
+ use super::*;
++use actions::PlaylistPosition as Position;
++use changes::Change;
+ use menus::Menu;
+ use rust_glass::geometry::{lerp, smoothstep};
+ use rust_glass::widgets::scroll::{scroll_offset, scroll_to, set_scroll_offset};
+@@ -85,6 +87,23 @@ pub struct Rows<'a> {
+     /// Album pages leave covers out, they would all be the same.
+     pub art: bool,
+ }
++impl<'a> Rows<'a> {
++    pub fn len(&self) -> usize {
++        self.order.map_or(self.tracks.len(), |o| o.len().min(self.tracks.len()))
++    }
++    /// The song in a line, with its place in `tracks`.
++    fn at(&self, line: usize) -> Option<(usize, &'a Track)> {
++        let src = self.order.map_or(line, |o| o.get(line).copied().unwrap_or(line));
++        self.tracks.get(src).map(|t| (src, t))
++    }
++    fn uid(&self, src: usize) -> Option<&'a String> {
++        self.own.and_then(|l| l.uids.get(src)).filter(|x| !x.is_empty())
++    }
++    /// What a selected line is known by. Copies of a song in an own playlist differ.
++    fn key(&self, src: usize, t: &Track) -> String {
++        self.uid(src).unwrap_or(&t.uri).clone()
++    }
++}
+ pub fn item_route(i: &LibraryItem) -> Option<Route> {
+     match i.kind {
+         LibraryKind::YourEpisodes => Some(Route::item(&format!("spotify:playlist:{YOUR_EPISODES_PLAYLIST_ID}"))),
+@@ -368,54 +387,32 @@ impl Desk {
      pub fn shelf(&mut self, ui: &mut Ui) {
          let a = ui.available();
          let w = a.width() - 32.;
@@ -2708,9 +2742,11 @@ index 2cd41ec..6ed703a 100644
 -        if !tall {
 -            let t = ui.ctx.animate_bool(ui.make_id("library-on"), whole, Tuning::SNAP).clamp(0., 1.);
 -            ui.painter().fill(b, round, accent_color().fade(0.16 * t));
--        }
--        self.library_line(ui, b, whole);
 +        self.library_line(ui, b, whole && !items.contains(&SideItem::Library));
++        if self.extra.saved_closed && !self.v.library_search {
++            return;
+         }
+-        self.library_line(ui, b, whole);
          y += PLACE + 6.;
          let kinds = self.kinds(ui, sub(a, 16., y, w, 28.));
 -        let bottom = a.bottom() - if tall { PLACE + 12. } else { 0. };
@@ -2719,7 +2755,7 @@ index 2cd41ec..6ed703a 100644
      }
      /// The name of the library, its search, order and the plus. The search opens in this line: the
      /// name leaves to the left, the magnifier goes after it and becomes the cross that ends the
-@@ -428,7 +403,7 @@ impl Desk {
+@@ -428,11 +425,19 @@ impl Desk {
          // Whole pixels, so that all that moves keeps its distance.
          let ppp = ui.ctx.pixels_per_point;
          let gone = ((w - 92.) * t * ppp).round() / ppp;
@@ -2728,7 +2764,19 @@ index 2cd41ec..6ed703a 100644
          // The second click of a double click on the cross is not meant for the name that comes back.
          if name && t < 0.5 {
              self.visit(Route::library())
-@@ -448,27 +423,74 @@ impl Desk {
+         }
++        if t < 0.01 {
++            let closed = self.extra.saved_closed;
++            let (glyph, label) = if closed { (Icon::ChevronRight, tr("Show saved items")) } else { (Icon::ChevronDown, tr("Hide saved items")) };
++            if icon(ui, "fold-saved", sub(b, w - 122., 0., 28., 28.), glyph, label, false) {
++                self.extra.saved_closed = !closed;
++                self.save()
++            }
++        }
+         let find = sub(b, w - 92. - gone, 0., 28., 28.);
+         let field = Rect { min: vec2(find.right() + 6., b.top() - 1.), max: vec2(b.left() + w - 66., b.bottom() + 1.) };
+         self.library_field(ui, field, w - 100., t);
+@@ -448,26 +453,73 @@ impl Desk {
      fn nested(&self, inset: f32, height: f32) -> f32 {
          (self.look.radius - inset).clamp(4., height * 0.5)
      }
@@ -2762,9 +2810,9 @@ index 2cd41ec..6ed703a 100644
 +                if *item == SideItem::Search {
 +                    self.v.focus_search = true
 +                }
-             }
-         }
-     }
++            }
++        }
++    }
 +    /// Which places the sidebar has, and in which order.
 +    fn sidebar_settings(&mut self, ui: &mut Ui) {
 +        if css::spotify() {
@@ -2800,8 +2848,8 @@ index 2cd41ec..6ed703a 100644
 +                self.extra.side = Some(next);
 +                self.save();
 +                return;
-+            }
-+        }
+             }
+         }
 +        if self.setting_switch(ui, tr("List of saved items"), !self.extra.no_saved) {
 +            self.extra.no_saved ^= true;
 +            self.save()
@@ -2811,11 +2859,10 @@ index 2cd41ec..6ed703a 100644
 +            self.extra.bar_height = Some(v);
 +            self.v.look_changed = true
 +        }
-+    }
+     }
      /// The search field of the library alone, which is `whole` points wide once `t` is 1.
      pub fn library_field(&mut self, ui: &mut Ui, a: Rect, whole: f32, t: f32) {
-         if !self.v.library_search && t <= 0.001 {
-@@ -779,9 +801,9 @@ impl Desk {
+@@ -779,9 +831,9 @@ impl Desk {
              r.clicked()
          };
          let mut y = 12.;
@@ -2828,34 +2875,224 @@ index 2cd41ec..6ed703a 100644
              }
              y += 36.
          }
-@@ -957,7 +979,7 @@ impl Desk {
-         } else {
-             tf("{count} selected", &[("count", &count.to_string())])
-         };
--        let room = (a.width() - 340.).max(110.);
-+        let room = (a.width() - 500.).max(110.);
-         let l = clamp(ui, &label, 13.5, Weight::Semibold, room, 1);
-         ui.painter().text(vec2(a.left() + 14., a.center().y - l.size.y * 0.5), &l, WHITE);
-         let can = !tracks.is_empty();
-@@ -982,6 +1004,17 @@ impl Desk {
-             ui.enabled = old && can;
-             to_folder = pill(ui, "select-download-to", to_rect, to_label, Some(Icon::Folder), false);
-             ui.enabled = old;
-+            x -= to_w + 8.;
-+        }
-+        let add = tr("Add to playlist");
-+        let add_w = button_width(ui, add, 13.5, 44., 112.);
-+        let add_rect = rect(x - add_w, a.top() + 6., add_w, 32.);
-+        if add_rect.left() > a.left() + 90. {
-+            ui.enabled = old && can;
-+            if pill(ui, "select-add", add_rect, add, Some(Icon::Plus), false) {
-+                self.pick_playlist(ui.ctx, tracks.clone(), add_rect)
-+            }
-+            ui.enabled = old;
+@@ -882,25 +934,24 @@ impl Desk {
+             }
          }
-         if clear {
-             self.clear_track_selection();
-@@ -1010,7 +1043,7 @@ impl Desk {
+     }
+-    pub fn selected_tracks_in(&self, list: &Rows) -> Vec<Track> {
++    /// The selected songs of a list with their places in its `tracks`, from top to bottom.
++    fn selected_in<'a>(&self, list: &Rows<'a>) -> Vec<(usize, &'a Track)> {
+         if self.v.selected_tracks.is_empty() {
+             return Vec::new();
+         }
+-        let len = list.order.map_or(list.tracks.len(), |o| o.len().min(list.tracks.len()));
+-        let mut out = Vec::new();
+-        for i in 0..len {
+-            let src = list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
+-            if let Some(t) = list.tracks.get(src) {
+-                if self.v.selected_tracks.contains(&t.uri) {
+-                    out.push(t.clone());
+-                }
+-            }
+-        }
+-        out
++        (0..list.len()).filter_map(|i| list.at(i)).filter(|(src, t)| self.v.selected_tracks.contains(&list.key(*src, t))).collect()
++    }
++    pub fn selected_tracks_in(&self, list: &Rows) -> Vec<Track> {
++        self.selected_in(list).into_iter().map(|(_, t)| t.clone()).collect()
++    }
++    /// Ids of the selected rows in a playlist the listener can edit.
++    fn selected_rows_in(&self, list: &Rows) -> Vec<String> {
++        self.selected_in(list).into_iter().filter_map(|(src, _)| list.uid(src).cloned()).collect()
+     }
+ 
+-    fn clear_track_selection(&mut self) {
++    pub fn clear_track_selection(&mut self) {
+         self.v.selecting = false;
++        self.v.selection_confirm = false;
+         self.v.selected_tracks.clear();
+         self.v.selection_uri.clear();
+         self.v.selection_anchor = None;
+@@ -914,9 +965,7 @@ impl Desk {
+             self.v.selected_tracks.clear();
+             self.v.selection_anchor = None;
+         }
+-        let len = list.order.map_or(list.tracks.len(), |o| o.len().min(list.tracks.len()));
+-        let idx_at = |i: usize| list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
+-        let at = |i: usize| list.tracks.get(idx_at(i));
++        self.v.selection_confirm = false;
+         if shift {
+             if let Some(anchor) = self.v.selection_anchor {
+                 let (a, b) = if anchor <= display_index {
+@@ -924,10 +973,10 @@ impl Desk {
+                 } else {
+                     (display_index, anchor)
+                 };
+-                for i in a..=b.min(len.saturating_sub(1)) {
+-                    if let Some(t) = at(i) {
++                for i in a..=b.min(list.len().saturating_sub(1)) {
++                    if let Some((src, t)) = list.at(i) {
+                         if offline::can_download(t) {
+-                            self.v.selected_tracks.insert(t.uri.clone());
++                            self.v.selected_tracks.insert(list.key(src, t));
+                         }
+                     }
+                 }
+@@ -936,10 +985,11 @@ impl Desk {
+                 return;
+             }
+         }
+-        if let Some(t) = at(display_index) {
++        if let Some((src, t)) = list.at(display_index) {
+             if offline::can_download(t) {
+-                if !self.v.selected_tracks.remove(&t.uri) {
+-                    self.v.selected_tracks.insert(t.uri.clone());
++                let key = list.key(src, t);
++                if !self.v.selected_tracks.remove(&key) {
++                    self.v.selected_tracks.insert(key);
+                 }
+                 self.v.selection_anchor = Some(display_index);
+                 ui.ctx.request_repaint();
+@@ -948,54 +998,96 @@ impl Desk {
+     }
+ 
+     fn track_selection_bar(&mut self, ui: &mut Ui, list: &Rows) {
++        let m = ui.ctx.input.keys.iter().position(|(key, m)| *key == Key::Char('a') && m.command && !m.shift && !m.alt);
++        if let Some(n) = m.filter(|_| !self.v.editing) {
++            ui.ctx.input.keys.remove(n);
++            let all = (0..list.len()).filter_map(|i| list.at(i)).filter(|(_, t)| offline::can_download(t));
++            self.v.selected_tracks = all.map(|(src, t)| list.key(src, t)).collect();
++            self.v.selection_confirm = false
++        }
+         let a = row(ui, 44.);
+         ui.painter().fill(a, 8., Color::white(0.06));
+         let tracks = self.selected_tracks_in(list);
+-        let count = self.v.selected_tracks.len();
+-        let label = if count == 0 {
+-            tr("Select tracks").to_string()
+-        } else {
+-            tf("{count} selected", &[("count", &count.to_string())])
+-        };
+-        let room = (a.width() - 340.).max(110.);
+-        let l = clamp(ui, &label, 13.5, Weight::Semibold, room, 1);
+-        ui.painter().text(vec2(a.left() + 14., a.center().y - l.size.y * 0.5), &l, WHITE);
++        // Only rows Spotify knows can be moved and removed.
++        let rows = self.selected_rows_in(list);
++        let own = !rows.is_empty() && rows.len() == tracks.len();
++        let liked_list = list.uri == LIKED || list.uri == LIKED_SONGS_URI;
++        let likes: Vec<Track> = tracks.iter().filter(|t| t.uri.starts_with("spotify:track:") && !self.saved(&t.uri)).cloned().collect();
+         let can = !tracks.is_empty();
+-        let mut x = a.right() - 8.;
+-        let cancel_w = 32.;
+-        let cancel = rect(x - cancel_w, a.top() + 6., cancel_w, 32.);
+-        let clear = icon(ui, "select-cancel", cancel, Icon::Close, tr("Cancel"), false);
+-        x -= cancel_w + 8.;
+-        let dl = tr("Download");
+-        let dl_w = (ui.ctx.measure(dl, 13.5, Weight::Semibold).x + 44.).max(94.);
+-        let dl_rect = rect(x - dl_w, a.top() + 6., dl_w, 32.);
+-        let old = ui.enabled;
+-        ui.enabled = old && can;
+-        let download = pill(ui, "select-download", dl_rect, dl, Some(Icon::Download), false);
+-        ui.enabled = old;
+-        x -= dl_w + 8.;
+-        let to_label = tr("Download to…");
+-        let to_w = (ui.ctx.measure(to_label, 13.5, Weight::Semibold).x + 44.).max(112.);
+-        let mut to_folder = false;
+-        if x - to_w > a.left() + 90. {
+-            let to_rect = rect(x - to_w, a.top() + 6., to_w, 32.);
+-            ui.enabled = old && can;
+-            to_folder = pill(ui, "select-download-to", to_rect, to_label, Some(Icon::Folder), false);
+-            ui.enabled = old;
+-        }
+-        if clear {
+-            self.clear_track_selection();
+-            ui.ctx.request_repaint();
+-        } else if can && download {
+-            let source = list.uri.to_string();
+-            self.clear_track_selection();
+-            self.start_export(ui.ctx, tracks, source, None);
+-        } else if can && to_folder {
+-            let source = list.uri.to_string();
+-            self.clear_track_selection();
+-            self.pick_download_folder(ui.ctx, Some(offline::ExportPick { tracks, source }));
++        let confirm = self.v.selection_confirm && can;
++        let mut buttons = Vec::new();
++        if !confirm {
++            buttons.push((Icon::Plus, tr("Add to playlist")));
++            buttons.push((Icon::Queue, tr("Add to queue")));
++            if !likes.is_empty() {
++                buttons.push((Icon::Heart, tr("Add to Liked Songs")))
++            }
++            if own && self.playlist_sort_for(list.uri, false).key == PlaylistSort::Custom {
++                buttons.push((Icon::ArrowUp, tr("Move to top")));
++                buttons.push((Icon::ArrowDown, tr("Move to bottom")))
++            }
++            buttons.push((Icon::Download, tr("Download")));
++            buttons.push((Icon::Folder, tr("Download to…")));
++            if own || can && liked_list {
++                buttons.push((Icon::Trash, if own { tr("Remove from playlist") } else { tr("Remove from Liked Songs") }))
++            }
++        }
++        let cancel = sub(a, a.width() - 40., 6., 32., 32.);
++        let ask = tf("Remove {songs}?", &[("songs", &i18n::tn("{count} song", "{count} songs", tracks.len() as u64))]);
++        let ask_w = if confirm { ui.ctx.measure(&ask, 13.5, Weight::Semibold).x + 34. } else { 0. };
++        let left = cancel.left() - 6. - ask_w - buttons.len() as f32 * 36.;
++        let label = if can { tf("{count} selected", &[("count", &tracks.len().to_string())]) } else { tr("Select tracks").to_string() };
++        let l = clamp(ui, &label, 13.5, Weight::Semibold, (left - a.left() - 20.).max(0.), 1);
++        ui.painter().text(vec2(a.left() + 14., a.center().y - l.size.y * 0.5), &l, WHITE);
++        let mut clicked = None;
++        let enabled = ui.enabled;
++        ui.enabled = enabled && can;
++        for (n, (glyph, label)) in buttons.iter().enumerate() {
++            let b = rect(left + n as f32 * 36., a.top() + 5., 34., 34.);
++            if icon(ui, ("select", *label), b, *glyph, label, false) {
++                clicked = Some((*glyph, b))
++            }
++        }
++        let remove = confirm && pill(ui, "select-remove", rect(left, a.top() + 6., ask_w, 32.), &ask, None, true);
++        ui.enabled = enabled;
++        if icon(ui, "select-cancel", cancel, Icon::Close, tr("Cancel"), false) {
++            return if confirm { self.v.selection_confirm = false } else { self.clear_track_selection() };
++        }
++        if remove {
++            let change = if own { Change::Remove(list.uri.into(), rows) } else { Change::Like(tracks, false) };
++            return self.change_selected(ui.ctx, change);
++        }
++        let Some((glyph, at)) = clicked else { return };
++        match glyph {
++            Icon::Plus => self.pick_playlist(ui.ctx, tracks, at),
++            Icon::Queue => {
++                for t in tracks.iter().filter(|t| !self.track_blocked(t)).cloned().collect::<Vec<_>>() {
++                    self.queue_track_active(&t, false)
++                }
++                self.clear_track_selection();
++                ui.ctx.toast(Some(Icon::Queue), tr("Added to queue"))
++            }
++            Icon::Heart => self.change_selected(ui.ctx, Change::Like(likes, true)),
++            Icon::ArrowUp => self.change_selected(ui.ctx, Change::Move(list.uri.into(), rows, Position::Top)),
++            Icon::ArrowDown => self.change_selected(ui.ctx, Change::Move(list.uri.into(), rows, Position::Bottom)),
++            Icon::Trash => self.v.selection_confirm = true,
++            Icon::Download => {
++                self.clear_track_selection();
++                self.start_export(ui.ctx, tracks, list.uri.to_string(), None)
++            }
++            _ => {
++                self.clear_track_selection();
++                self.pick_download_folder(ui.ctx, Some(offline::ExportPick { tracks, source: list.uri.to_string() }))
++            }
+         }
+     }
++    /// Starts a change of the selected songs. They stay selected while another one is running.
++    fn change_selected(&mut self, ctx: &mut Context, change: Change) {
++        if self.pending.is_none() {
++            self.clear_track_selection()
++        }
++        self.change(ctx, change)
++    }
+ 
+     pub fn rows(&mut self, ui: &mut Ui, list: Rows) {
+         let (w, h) = (ui.available_width(), self.look.row);
+@@ -1010,7 +1102,7 @@ impl Desk {
          }
          // Tempo and key take the place of how often a song was played.
          let tempo_w = if mix && w > 520. { 150. } else { 0. };
@@ -2864,7 +3101,16 @@ index 2cd41ec..6ed703a 100644
          let flat = css::spotify();
          if self.v.selecting && canonical_uri(list.uri) == self.v.selection_uri {
              self.track_selection_bar(ui, &list);
-@@ -1121,7 +1154,12 @@ impl Desk {
+@@ -1084,7 +1176,7 @@ impl Desk {
+             let hover = ui.ctx.animate_bool(id.with("inside"), inside, Tuning::SNAP);
+             let on = self.current(&t.uri);
+             let pickable = offline::can_download(t);
+-            let picked = choosing && pickable && self.v.selected_tracks.contains(&t.uri);
++            let picked = choosing && pickable && self.v.selected_tracks.contains(&list.key(src, t));
+             if flat {
+                 let base = Color::white(0.1 * hover);
+                 ui.painter().fill(b, 4., base.lerp(accent_color().fade(0.2), if picked { 1. } else { 0. }));
+@@ -1121,7 +1213,12 @@ impl Desk {
              let y = b.height() * 0.5;
              let title = sub(b, text_x, if artists { y - 20. } else { y - 11. }, title_w, 22.);
              let (size, weight) = if flat { (14.5, Weight::Regular) } else { (14.5, Weight::Semibold) };
@@ -2878,7 +3124,7 @@ index 2cd41ec..6ed703a 100644
              let (mut on_artist, mut on_album) = (false, false);
              if artists {
                  let mut artists_x = text_x;
-@@ -1168,7 +1206,7 @@ impl Desk {
+@@ -1168,7 +1265,7 @@ impl Desk {
              if let Some(n) = t.playcount.filter(|_| plays) {
                  right(ui, mid(plays_x, 92.), &format_count(n), 12.2, Weight::Regular, MUTED);
              }
@@ -2887,7 +3133,7 @@ index 2cd41ec..6ed703a 100644
              let time = if t.duration_ms == 0 {
                  "–".into()
              } else if flat && mix {
-@@ -1784,10 +1822,12 @@ impl Desk {
+@@ -1784,10 +1881,12 @@ impl Desk {
              self.extra.reduce ^= true;
              self.save()
          }
@@ -2900,7 +3146,7 @@ index 2cd41ec..6ed703a 100644
          #[cfg(windows)]
          {
              if !searching { group(ui, tr("Startup and window behavior")); }
-@@ -2294,8 +2334,12 @@ fn place_moved(ui: &mut Ui, a: Rect, round: f32, i: Icon, label: &'static str, o
+@@ -2294,8 +2393,12 @@ fn place_moved(ui: &mut Ui, a: Rect, round: f32, i: Icon, label: &'static str, o
              ui.mask = ui.painter().add_mask(a, round, false, rust_glass::paint::Feather { left: 12., ..Default::default() })
          }
          let b = a.translate(vec2(-gone, 0.));
@@ -3381,10 +3627,10 @@ index fe02678..30d7436 100644
                              }
                          }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index 53ec1b0..9bf4776 100644
+index 53ec1b0..b7388b5 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
-@@ -566,7 +566,18 @@ pub struct Extras {
+@@ -566,7 +566,20 @@ pub struct Extras {
      /// Width the listener gave the library. 0 is the usual one.
      pub library_width: f32,
      /// Width the listener gave the panel on the right. 0 is the usual one.
@@ -3393,6 +3639,8 @@ index 53ec1b0..9bf4776 100644
 +    /// Entries of the sidebar in their order; all of them when unset.
 +    pub side: Option<Vec<SideItem>>,
 +    pub no_saved: bool,
++    /// The list of saved items is folded to its name.
++    pub saved_closed: bool,
 +    /// Height the listener gave the player.
 +    pub bar_height: Option<f32>,
 +    /// Older versions of Monostar kept the width of the panel on the right here.
@@ -3403,7 +3651,7 @@ index 53ec1b0..9bf4776 100644
      /// Steps larger or smaller than usual, for [`zoom`].
      pub zoom: i8,
      pub eco: bool,
-@@ -589,8 +600,38 @@ pub struct Extras {
+@@ -589,8 +602,38 @@ pub struct Extras {
      /// Keys the listener gave to actions, in the window and in others.
      pub shortcuts: shortcuts::Shortcuts,
      /// Shortcuts that work in other windows too.
@@ -3443,7 +3691,7 @@ index 53ec1b0..9bf4776 100644
      pub no_connect: bool,
      pub custom_css: bool,
      /// The file name of the theme over the version. Without one the version is as it comes.
-@@ -745,9 +786,273 @@ impl Extras {
+@@ -745,9 +788,273 @@ impl Extras {
      }
  }
  pub type Pages = HashMap<Route, Arc<Page>>;
@@ -3717,7 +3965,16 @@ index 53ec1b0..9bf4776 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -874,7 +1179,7 @@ pub struct View {
+@@ -807,6 +1114,8 @@ pub struct View {
+     pub library_pull: f32,
+     /// How wide it was when its edge was pressed.
+     pub library_grabbed: f32,
++    /// Height of the player while its edge is held.
++    pub bar_pull: f32,
+     /// Lists and texts that were asked to show everything.
+     pub opened: HashSet<String>,
+     /// Home categories stay in place while the next one loads.
+@@ -874,7 +1183,7 @@ pub struct View {
      pub right_targets: Vec<(Rect, menus::Menu)>,
      /// How many of them belong to the page, and so lie under the player.
      pub page_targets: usize,
@@ -3726,7 +3983,7 @@ index 53ec1b0..9bf4776 100644
      pub sleep: Option<SleepTimer>,
      pub credits: Option<credits::Modal>,
      pub logout: bool,
-@@ -1113,7 +1418,7 @@ pub fn friendly(e: &str) -> &'static str {
+@@ -1113,7 +1422,7 @@ pub fn friendly(e: &str) -> &'static str {
  }
  /// Order of the places in the library column. Pages slide in from the side they are on.
  
@@ -4361,10 +4618,10 @@ index 0000000..ee34907
 +}
 diff --git a/crates/rustify/src/monostar_ui.rs b/crates/rustify/src/monostar_ui.rs
 new file mode 100644
-index 0000000..299cde4
+index 0000000..52ee2f7
 --- /dev/null
 +++ b/crates/rustify/src/monostar_ui.rs
-@@ -0,0 +1,356 @@
+@@ -0,0 +1,390 @@
 +//! Where Monostar hooks into the pages, the player and the settings of Rustify.
 +use super::*;
 +use library::{setting_row, Rows};
@@ -4422,6 +4679,31 @@ index 0000000..299cde4
 +            false => tr("Removed from Liked Songs"),
 +        };
 +        self.overlay.note(overlay::Note::Text(text.into()))
++    }
++    /// Sets the start of a loop, then its end, then ends it. Returns what happened.
++    pub fn loop_step(&mut self, ctx: &mut Context) -> String {
++        use rustify_player::{AbRepeat, AbRepeatAction as Do, MIN_AB_GAP_MS};
++        let now = self.audio.position_ms;
++        let step = match self.audio.ab_repeat {
++            _ if !self.ab_available() => None,
++            AbRepeat::Off if now + MIN_AB_GAP_MS > self.audio.duration_ms => None,
++            AbRepeat::Off => Some((Do::SetStart, tf("Loop starts at {time}", &[("time", &format_ms(now))]))),
++            AbRepeat::Start(from) if now < from + MIN_AB_GAP_MS => {
++                let text = tr("The end must be after the start");
++                ctx.toast(Some(Icon::Info), text);
++                return text.into();
++            }
++            AbRepeat::Start(from) => Some((Do::SetEnd, tf("Loop from {from} to {to}", &[("from", &format_ms(from)), ("to", &format_ms(now))]))),
++            AbRepeat::Active { .. } => Some((Do::Clear, tr("Loop off").into())),
++        };
++        let Some((step, text)) = step else {
++            let text = tr("Not possible right now");
++            ctx.toast(Some(Icon::Info), text);
++            return text.into();
++        };
++        self.ab_action(step);
++        ctx.toast(Some(Icon::Repeat), &text);
++        text
 +    }
 +    /// The chosen palette, and the accent moved towards the color of the cover.
 +    pub fn tint(&mut self, ctx: &mut Context, cover: Option<u32>) {
@@ -4614,6 +4896,15 @@ index 0000000..299cde4
 +                    self.v.look_changed = true
 +                }
 +            }
++            if let Some(b) = self.setting(ui, tr("Color theme as a file")) {
++                let half = (b.width() - 8.) / 2.;
++                if pill(ui, "save-theme", sub(b, 0., 0., half, 34.), tr("Save"), None, false) {
++                    self.jobs.save_theme(colors)
++                }
++                if pill(ui, "open-theme", sub(b, half + 8., 0., half, 34.), tr("Open"), None, false) {
++                    self.jobs.open_theme()
++                }
++            }
 +        }
 +        if self.setting_switch(ui, tr("Colors from the cover"), !self.extra.no_cover_colors) {
 +            self.extra.no_cover_colors ^= true;
@@ -4721,6 +5012,88 @@ index 0000000..299cde4
 +        }
 +    }
 +}
+diff --git a/crates/rustify/src/native.rs b/crates/rustify/src/native.rs
+index af0f201..8f8df09 100644
+--- a/crates/rustify/src/native.rs
++++ b/crates/rustify/src/native.rs
+@@ -152,14 +152,39 @@ pub fn pick_folder_over(owner: isize) -> Option<String> {
+ 
+ #[cfg(windows)]
+ pub fn pick_image() -> Option<String> {
+-    std::thread::spawn(|| unsafe {
++    pick(Dialog::Image)
++}
++#[cfg(windows)]
++pub fn pick_theme() -> Option<String> {
++    pick(Dialog::Theme)
++}
++#[cfg(windows)]
++pub fn save_theme() -> Option<String> {
++    pick(Dialog::SaveTheme)
++}
++#[cfg(windows)]
++#[derive(Clone, Copy, PartialEq)]
++enum Dialog {
++    Image,
++    Theme,
++    SaveTheme,
++}
++#[cfg(windows)]
++fn pick(what: Dialog) -> Option<String> {
++    use windows::{core::w, Win32::UI::Shell::Common::COMDLG_FILTERSPEC};
++    std::thread::spawn(move || unsafe {
+         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().ok()?;
+         let _apt = Apartment;
+-        let dialog: IFileOpenDialog =
+-            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+-        dialog
+-            .SetOptions(FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST)
+-            .ok()?;
++        let (class, kind) = if what == Dialog::SaveTheme { (&FileSaveDialog, FOS_OVERWRITEPROMPT) } else { (&FileOpenDialog, FOS_FILEMUSTEXIST) };
++        let dialog: IFileDialog = CoCreateInstance(class, None, CLSCTX_INPROC_SERVER).ok()?;
++        dialog.SetOptions(kind | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST).ok()?;
++        if what != Dialog::Image {
++            dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("JSON"), pszSpec: w!("*.json") }]).ok()?
++        }
++        if what == Dialog::SaveTheme {
++            dialog.SetFileName(w!("Rustify-theme.json")).ok()?;
++            dialog.SetDefaultExtension(w!("json")).ok()?
++        }
+         dialog.Show(None).ok()?;
+         let path = dialog
+             .GetResult()
+@@ -175,6 +200,31 @@ pub fn pick_image() -> Option<String> {
+     .flatten()
+ }
+ 
++#[cfg(all(not(windows), not(target_os = "macos")))]
++pub fn pick_theme() -> Option<String> {
++    dialog(&["--file-selection", "--file-filter=*.json"], &["--getopenfilename", ".", "*.json"])
++}
++#[cfg(all(not(windows), not(target_os = "macos")))]
++pub fn save_theme() -> Option<String> {
++    dialog(
++        &["--file-selection", "--save", "--confirm-overwrite", "--filename=Rustify-theme.json"],
++        &["--getsavefilename", "Rustify-theme.json", "*.json"],
++    )
++}
++#[cfg(target_os = "macos")]
++fn choose(script: &str) -> Option<String> {
++    let out = std::process::Command::new("osascript").args(["-e", script]).output().ok()?;
++    out.status.success().then(|| printed(&out.stdout))?
++}
++#[cfg(target_os = "macos")]
++pub fn pick_theme() -> Option<String> {
++    choose(r#"POSIX path of (choose file of type {"public.json"})"#)
++}
++#[cfg(target_os = "macos")]
++pub fn save_theme() -> Option<String> {
++    choose(r#"POSIX path of (choose file name default name "Rustify-theme.json")"#)
++}
++
+ #[cfg(all(not(windows), not(target_os = "macos")))]
+ pub fn pick_image() -> Option<String> {
+     dialog(
 diff --git a/crates/rustify/src/notes.rs b/crates/rustify/src/notes.rs
 new file mode 100644
 index 0000000..9471673
@@ -6378,7 +6751,7 @@ index 0000000..d36158f
 +    std::fs::remove_file(file).unwrap();
 +}
 diff --git a/crates/rustify/src/playback.rs b/crates/rustify/src/playback.rs
-index 542d9c3..d5140d4 100644
+index 542d9c3..ad04de6 100644
 --- a/crates/rustify/src/playback.rs
 +++ b/crates/rustify/src/playback.rs
 @@ -343,6 +343,8 @@ impl Tool {
@@ -6390,7 +6763,17 @@ index 542d9c3..d5140d4 100644
  impl Desk {
      pub fn progress(&mut self, ui: &mut Ui, a: Rect) {
          let duration = self.audio.duration_ms.max(1);
-@@ -580,7 +582,8 @@ impl Desk {
+@@ -492,6 +494,9 @@ impl Desk {
+                     )
+                 });
+                 ui.ctx.access_label(r.id, tr("Volume"));
++                if r.hovered() || r.held {
++                    tooltip(ui.ctx, r.id, b, &format!("{:.0} %", v * 100.))
++                }
+                 let mut changed = r.changed();
+                 if !locked {
+                     let wheel = ui.scroll_wheel(ui.make_id("volume-wheel"), b, false, true);
+@@ -580,7 +585,8 @@ impl Desk {
              && self.audio.now_playing.as_ref().is_some_and(|n| n.uri == t.uri))
          .then(|| quality_line(&self.audio.format_label))
          .flatten();
@@ -6400,7 +6783,7 @@ index 542d9c3..d5140d4 100644
          fn name(t: &Track) -> &str {
              if t.title.is_empty() {
                  tr("Untitled")
-@@ -595,6 +598,7 @@ impl Desk {
+@@ -595,6 +601,7 @@ impl Desk {
          let shift = self.transposed(&t.uri);
          let block = if with_tempo { tempo.and_then(|t| TempoBlock::new(ui, &self.key_color(transpose::moved(t, shift)), shift)) } else { None };
          let show_tempo = block.as_ref().filter(|b| tempo_fits(a.width(), b.width));
@@ -6408,7 +6791,7 @@ index 542d9c3..d5140d4 100644
          let natural = |ui: &mut Ui, t: &Track| {
              let title = ui.ctx.measure(name(t), size, Weight::Semibold).x;
              let artists = if t.artists.is_empty() {
-@@ -604,7 +608,13 @@ impl Desk {
+@@ -604,22 +611,31 @@ impl Desk {
                  t.artists.iter().map(|ar| ui.ctx.measure(&ar.name, by_size, Weight::Regular).x).sum::<f32>()
                      + sep * (t.artists.len() - 1) as f32
              };
@@ -6423,7 +6806,27 @@ index 542d9c3..d5140d4 100644
          };
          let can_like = !local_files::is_local_uri(&t.uri) && t.narration.is_none();
          let show_heart;
-@@ -644,7 +654,10 @@ impl Desk {
++        // The bar has a plus behind the heart where there is room for it.
++        let reserve = show_tempo.map_or(0., |b| TEMPO_GAP + b.width + GAP);
++        let plus = if with_tempo && can_like && !css::spotify() && a.width() >= 72. + GAP + reserve + 2. * HEART { HEART } else { 0. };
+         if let Some(b) = show_tempo {
+             // Tempo sits right after the text, with the heart after it as on Spotify's bar.
+             let reserve = TEMPO_GAP + b.width;
+             show_heart = can_like && a.width() >= 72. + GAP + reserve + GAP + HEART;
+-            let room = (a.width() - reserve - if show_heart { GAP + HEART } else { 0. }).max(0.);
++            let room = (a.width() - reserve - if show_heart { GAP + HEART + plus } else { 0. }).max(0.);
+             a.max.x = a.left() + natural(ui, &t).min(room);
+         } else {
+             show_heart = a.width() >= 72. + GAP + HEART && can_like;
+             if show_heart {
+                 // artist_links lays out each name and separator independently.
+                 let column = natural(ui, &t);
+-                a.max.x = (a.left() + column).min(a.right() - GAP - HEART);
++                a.max.x = (a.left() + column).min(a.right() - GAP - HEART - plus);
+             }
+         }
+         let tempo_at = show_tempo.map(|b| (b, a.right() + TEMPO_GAP + b.width));
+@@ -644,7 +660,10 @@ impl Desk {
                  };
                  text(ui, low.translate(by), i18n::label(&s.artist_names), size * 0.87, Weight::Regular, MUTED);
              }
@@ -6435,7 +6838,17 @@ index 542d9c3..d5140d4 100644
                  let format_color = |lossless: bool| if lossless { crate::ui_kit::SPOTIFY_GREEN } else { MUTED };
                  if let Some((line, lossless)) = old_format.as_ref() {
                      ui.opacity = base * (1. - x);
-@@ -695,7 +708,9 @@ impl Desk {
+@@ -678,6 +697,9 @@ impl Desk {
+             if show_heart {
+                 self.heart(ui, "like", heart, &t, 1.);
+             }
++            if plus > 0. {
++                self.bar_plus(ui, heart.translate(vec2(HEART, 0.)), &t)
++            }
+             return;
+         }
+         self.v.right_targets.push((a, Menu::track(t.clone(), None)));
+@@ -695,7 +717,9 @@ impl Desk {
          let clip = ui.clip;
          ui.clip = clip.intersect(a);
          let menu = self.artist_line(ui, ui.make_id("by"), low, &t, by_size);
@@ -6446,10 +6859,23 @@ index 542d9c3..d5140d4 100644
              text(
                  ui,
                  fr,
-@@ -730,6 +745,46 @@ impl Desk {
+@@ -726,10 +750,59 @@ impl Desk {
+         if show_heart {
+             self.heart(ui, "like", heart, &t, 1.);
+         }
++        if plus > 0. {
++            self.bar_plus(ui, heart.translate(vec2(HEART, 0.)), &t)
++        }
+         if r.secondary_clicked && !menu {
              self.popup(ui.ctx, Menu::track(t, None))
          }
      }
++    /// Adds the song that plays to a playlist.
++    fn bar_plus(&mut self, ui: &mut Ui, a: Rect, t: &Track) {
++        if icon(ui, "bar-add", a, Icon::Plus, tr("Add to playlist"), false) {
++            self.pick_playlist(ui.ctx, vec![t.clone()], a)
++        }
++    }
 +    /// Album and source of a song as name and uri. The source stays empty where it only repeats
 +    /// another line.
 +    fn bar_origin(audio: &PlayerState, t: &Track) -> [(String, String); 2] {
@@ -6493,7 +6919,7 @@ index 542d9c3..d5140d4 100644
      /// Shuffle, previous, play, next, repeat around `mid`. `k` scales the buttons.
      pub fn transport(&mut self, ui: &mut Ui, mid: Vec2, k: f32) {
          let a = self.audio.clone();
-@@ -770,6 +825,8 @@ impl Desk {
+@@ -770,6 +843,8 @@ impl Desk {
      }
      /// The player under the page. `small` puts the seek line on a row of its own.
      pub fn player_bar(&mut self, ui: &mut Ui, a: Rect, small: bool) {
@@ -6502,7 +6928,7 @@ index 542d9c3..d5140d4 100644
          let w = a.width();
          let speaking = self.audio.now_playing.as_ref().is_some_and(|t| t.narration.is_some());
          if speaking {
-@@ -812,11 +869,13 @@ impl Desk {
+@@ -812,11 +887,13 @@ impl Desk {
              }
              return;
          }
@@ -6518,7 +6944,7 @@ index 542d9c3..d5140d4 100644
          if !speaking {
              self.progress(ui, sub(a, mid - mid_w * 0.5, 47., mid_w, 32.));
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 725e1ec..419364a 100644
+index 725e1ec..c977e0f 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -221,19 +221,28 @@ impl Desk {
@@ -6641,11 +7067,19 @@ index 725e1ec..419364a 100644
          for _ in 0..10 {
              let Some(evt) = self.waiting.pop_front().or_else(|| self.rx.try_recv().ok()) else { break };
              match evt {
-@@ -1977,6 +2019,42 @@ impl Desk {
+@@ -1977,6 +2019,50 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
 +                Event::OverlayCover(u, img) => self.overlay.cover_loaded(&u, img),
++                Event::Theme(Some(colors)) => {
++                    self.extra.own_colors = Some(colors);
++                    self.extra.color_theme = css::OWN_THEME;
++                    self.save()
++                }
++                Event::Theme(None) => ctx.toast(Some(Icon::Warning), tr("This file is no color theme")),
++                Event::ThemeSaved(true) => ctx.toast(Some(Icon::Check), tr("Color theme saved")),
++                Event::ThemeSaved(false) => ctx.toast(Some(Icon::Warning), tr("Couldn’t save the color theme")),
 +                Event::PickedPicture(None) => (),
 +                Event::PickedPicture(Some(path)) => {
 +                    self.extra.picture = Some(path);
@@ -6684,7 +7118,7 @@ index 725e1ec..419364a 100644
                  Event::Forgotten(gone) => {
                      for list in [&mut self.prefs.local_folders, &mut self.prefs.local_files] {
                          list.retain(|p| !gone.contains(p))
-@@ -2160,6 +2238,8 @@ impl Desk {
+@@ -2160,6 +2246,8 @@ impl Desk {
              ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
          }
          self.sync_tray();
@@ -6693,7 +7127,7 @@ index 725e1ec..419364a 100644
          if ctx.time > 0.5 {
              self.v.snapshot_ready = true
          }
-@@ -2180,7 +2260,7 @@ impl Desk {
+@@ -2180,7 +2268,7 @@ impl Desk {
              20
          } else if busy {
              35
@@ -6702,7 +7136,7 @@ index 725e1ec..419364a 100644
              125
          } else {
              420
-@@ -2250,6 +2330,13 @@ impl Desk {
+@@ -2250,6 +2338,13 @@ impl Desk {
          if let Some(m) = &mut self.media {
              self.v.media_error = m.sync(&self.audio).is_err()
          }
@@ -6758,7 +7192,7 @@ index d275016..536f3a0 100644
 +    assert!(!is_download(Path::new(r"C:\Rustify-windows-x86_64\Rustify.exe")));
 +}
 diff --git a/crates/rustify/src/shell.rs b/crates/rustify/src/shell.rs
-index 6563256..2bcc0ae 100644
+index 6563256..432c94a 100644
 --- a/crates/rustify/src/shell.rs
 +++ b/crates/rustify/src/shell.rs
 @@ -6,7 +6,7 @@ use rust_glass::geometry::lerp;
@@ -6770,7 +7204,16 @@ index 6563256..2bcc0ae 100644
  /// Narrowest and widest the inspector may be dragged.
  const INSPECTOR_MIN: f32 = 280.;
  const INSPECTOR_MAX: f32 = 420.;
-@@ -207,20 +207,25 @@ impl Desk {
+@@ -73,6 +73,8 @@ impl Desk {
+             self.leave_search(ctx)
+         } else if self.v.editing {
+             ctx.set_focus(None)
++        } else if self.v.selecting {
++            self.clear_track_selection()
+         } else if self.ab_available() && self.audio.ab_repeat != rustify_player::AbRepeat::Off {
+             self.ab_action(rustify_player::AbRepeatAction::Clear);
+         } else if self.v.fullscreen {
+@@ -207,20 +209,25 @@ impl Desk {
                  _ => None,
              })
              // Without a picture there is nothing to wait for, so the last one must not stay.
@@ -6804,16 +7247,20 @@ index 6563256..2bcc0ae 100644
          let from = Some((skin, self.extra.glass, css::active().sizes()));
          if self.v.look_from != from {
              // The first one is there already.
-@@ -292,7 +297,7 @@ impl Desk {
+@@ -292,8 +299,11 @@ impl Desk {
  
          // The player lies under everything, so its buttons stay where they are when a panel opens.
          let small = s.width() - 2. * gap < playback::SMALL_BAR;
 -        let bar_h = if small { 104. } else { 84. };
 +        let bar_h = if small { 104. } else { self.extra.bar_height.unwrap_or(playback::BAR).clamp(80., 140.) };
          let bar = rect(gap, s.bottom() - gap - bar_h, s.width() - 2. * gap, bar_h);
++        if !small && expand < 0.001 {
++            self.pull_bar(ctx, bar)
++        }
          // The big player has controls of its own, and leaves that room to the panels.
          let h = lerp(bar.top(), s.bottom(), expand) - gap - top;
-@@ -309,6 +314,7 @@ impl Desk {
+         let w = lerp(self.library_width(room), RAIL, fold);
+@@ -309,6 +319,7 @@ impl Desk {
          if away < 0.999 && !alone {
              Panel::new("library", shelf).padding(0.).corner(t.radius).presence(1. - mix_full).show(ctx, |ui| {
                  ui.clip = ui.clip.intersect(shelf);
@@ -6821,7 +7268,7 @@ index 6563256..2bcc0ae 100644
                  let opacity = ui.opacity;
                  ui.opacity = opacity * lang_alpha;
                  if fold > 0.5 { self.rail(ui) } else { self.shelf(ui) }
-@@ -332,9 +338,16 @@ impl Desk {
+@@ -332,9 +343,16 @@ impl Desk {
          }
          if !alone {
              // The page ends below that line and dissolves there, so nothing runs into the search.
@@ -6841,7 +7288,7 @@ index 6563256..2bcc0ae 100644
          }
          self.v.page_targets = self.v.right_targets.len();
          self.dj.anchor = dj::NOWHERE;
-@@ -342,6 +355,7 @@ impl Desk {
+@@ -342,6 +360,7 @@ impl Desk {
              // Denser than other glass: bright covers scroll right below the times.
              let dense = Material { dark_range: (0.05, 0.2), ..ctx.theme.thick };
              Panel::new("player", bar).padding(0.).corner(t.radius).material(dense).presence(1. - expand).show(ctx, |ui| {
@@ -6849,7 +7296,7 @@ index 6563256..2bcc0ae 100644
                  let opacity = ui.opacity;
                  ui.opacity = opacity * lang_alpha;
                  self.player_bar(ui, bar, small);
-@@ -368,6 +382,7 @@ impl Desk {
+@@ -368,6 +387,7 @@ impl Desk {
          }
          if pane > 0.001 {
              Panel::new("inspector", inspector).padding(16.).corner(t.radius).show(ctx, |ui| {
@@ -6857,7 +7304,42 @@ index 6563256..2bcc0ae 100644
                  let opacity = ui.opacity;
                  ui.opacity = opacity * lang_alpha;
                  self.inspector(ui);
-@@ -707,6 +722,11 @@ impl Desk {
+@@ -458,6 +478,34 @@ impl Desk {
+         }
+         ui.focusable(r.id)
+     }
++    /// Changes the height of the player while its upper edge is held. A double click brings the usual one back.
++    fn pull_bar(&mut self, ctx: &mut Context, bar: Rect) {
++        let id = Id::new("bar-edge");
++        let a = rect(bar.left() + 30., bar.top() - self.look.gap, bar.width() - 60., self.look.gap + 2.);
++        let layer = ctx.layer(id, Order::Bar);
++        let r = ctx.interact(id, a, Rect::EVERYTHING, layer, Sense::Drag);
++        if r.pressed {
++            self.v.bar_pull = bar.height()
++        } else if r.held && r.delta.y != 0. {
++            self.v.bar_pull -= r.delta.y;
++            self.extra.bar_height = Some(self.v.bar_pull.round().clamp(80., 140.));
++            ctx.request_repaint()
++        }
++        if r.double_clicked {
++            self.extra.bar_height = None
++        }
++        if r.released || r.double_clicked {
++            self.save()
++        }
++        if r.hovered || r.held {
++            ctx.cursor = rust_glass::context::Cursor::ResizeVertical
++        }
++        let t = ctx.animate_bool(id.with("hover"), r.hovered || r.held, Tuning::SNAP);
++        if t > 0.01 {
++            let line = Rect::from_center_size(vec2(a.center().x, bar.top() - self.look.gap * 0.5), vec2(44., 3.));
++            Ui::new(ctx, layer, id, a).painter().fill(line, Corner::Capsule, Color::white(0.32 * t))
++        }
++    }
+     /// Resizes the library while its edge is held, or with the arrow keys. A press without a drag
+     /// folds it to covers and opens it again. The Spotify version has a button for the first.
+     fn pull_library(&mut self, ctx: &mut Context, room: f32) -> Response {
+@@ -707,6 +755,11 @@ impl Desk {
                  body
              };
              ui.clip = clip;
@@ -6869,7 +7351,7 @@ index 6563256..2bcc0ae 100644
              if slide.is_some_and(|s| s.2 >= 1.) {
                  self.v.prev_page = None;
                  self.v.prev_route = None;
-@@ -1000,7 +1020,7 @@ mod tests {
+@@ -1000,7 +1053,7 @@ mod tests {
      fn the_library_stops_at_its_limits_and_folds_below_them() {
          assert_eq!(shelf_at(350., 900.), Some(350.));
          assert_eq!(shelf_at(2000., 900.), Some(900.), "never up to the right side of the window");
@@ -6879,35 +7361,58 @@ index 6563256..2bcc0ae 100644
          assert_eq!(shelf_at(150., 900.), None);
          assert_eq!(shelf_at(-40., 900.), None);
 diff --git a/crates/rustify/src/shortcuts.rs b/crates/rustify/src/shortcuts.rs
-index 1a2848e..15e996c 100644
+index 1a2848e..ce66f7c 100644
 --- a/crates/rustify/src/shortcuts.rs
 +++ b/crates/rustify/src/shortcuts.rs
-@@ -37,9 +37,11 @@ pub enum Action {
+@@ -28,6 +28,7 @@ pub enum Action {
+     Larger,
+     Smaller,
+     UsualSize,
++    Loop,
+     // From here on they work in other windows too, and have keys of their own.
+     GlobalPlay,
+     GlobalPrevious,
+@@ -37,9 +38,12 @@ pub enum Action {
      GlobalMute,
      GlobalSeekBack,
      GlobalSeekAhead,
 +    GlobalLike,
 +    GlobalOverlay,
++    GlobalLoop,
  }
  /// Every action with its name and its usual keys.
 -const ACTIONS: [(Action, &str, &str); 28] = [
-+const ACTIONS: [(Action, &str, &str); 30] = [
++const ACTIONS: [(Action, &str, &str); 32] = [
      (Action::Play, "Play or pause", "Space"),
      (Action::Previous, "Previous track", "Ctrl+Left"),
      (Action::Next, "Next track", "Ctrl+Right"),
-@@ -68,6 +70,8 @@ const ACTIONS: [(Action, &str, &str); 28] = [
+@@ -60,6 +64,7 @@ const ACTIONS: [(Action, &str, &str); 28] = [
+     (Action::Larger, "Zoom in", "Ctrl++"),
+     (Action::Smaller, "Zoom out", "Ctrl+-"),
+     (Action::UsualSize, "Default size", "Ctrl+0"),
++    (Action::Loop, "Loop: start, end, off", "A"),
+     (Action::GlobalPlay, "Play or pause", "Ctrl+Alt+Shift+Space"),
+     (Action::GlobalPrevious, "Previous track", "Ctrl+Alt+Shift+Left"),
+     (Action::GlobalNext, "Next track", "Ctrl+Alt+Shift+Right"),
+@@ -68,6 +73,9 @@ const ACTIONS: [(Action, &str, &str); 28] = [
      (Action::GlobalMute, "Mute", ""),
      (Action::GlobalSeekBack, "5 seconds back", ""),
      (Action::GlobalSeekAhead, "5 seconds ahead", ""),
-+    (Action::GlobalLike, "Like or unlike the song", ""),
-+    (Action::GlobalOverlay, "Overlay on or off", ""),
++    (Action::GlobalLike, "Like song", ""),
++    (Action::GlobalOverlay, "Overlay on / off", ""),
++    (Action::GlobalLoop, "Loop: start, end, off", ""),
  ];
  impl Action {
      /// Those for the window, or those for other windows.
-@@ -344,6 +348,17 @@ impl Desk {
+@@ -344,6 +352,22 @@ impl Desk {
              Action::Larger => self.rescale(ctx, 1),
              Action::Smaller => self.rescale(ctx, -1),
              Action::UsualSize => self.rescale(ctx, 0),
++            Action::Loop => drop(self.loop_step(ctx)),
++            Action::GlobalLoop => {
++                let text = self.loop_step(ctx);
++                self.overlay.note(overlay::Note::Text(text))
++            }
 +            Action::GlobalLike => self.like_playing(ctx),
 +            Action::GlobalOverlay => {
 +                self.extra.overlay.on ^= true;
@@ -6923,10 +7428,10 @@ index 1a2848e..15e996c 100644
      }
      /// Does what was pressed in other windows, and asks the system for the keys again when they changed.
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 8c29b4d..4077c48 100644
+index 8c29b4d..85b30ce 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
-@@ -758,3 +758,121 @@ async fn live_search_scroll() {
+@@ -758,3 +758,196 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -7023,6 +7528,81 @@ index 8c29b4d..4077c48 100644
 +    host.settle(&mut app, 1.);
 +    save(&host, "list-duplicates.png");
 +    app.0.v.duplicates = false;
++    {
++        // Two copies of a song in an own playlist: only the marked one moves or goes.
++        let find = |h: &Headless, label: &str| {
++            let nodes = h.ctx.access_nodes();
++            nodes.iter().rev().find(|n| n.label == label).map(|n| n.rect.center()).unwrap_or_else(|| panic!("no widget named {label:?}"))
++        };
++        let click = |h: &mut Headless, app: &mut Scene, p: Vec2| {
++            for e in [E::PointerMoved(p), E::PointerDown, E::PointerUp] {
++                h.step(app, 0.04, &[e])
++            }
++            h.settle(app, 0.8)
++        };
++        use rust_glass::input::Modifiers;
++        host.ctx.set_accessibility(true);
++        let ctrl = Modifiers { ctrl: true, command: true, ..Default::default() };
++        let mut own = list.clone();
++        own.owner = "You".into();
++        own.tracks.truncate(4);
++        own.tracks[3].uri = own.tracks[1].uri.clone();
++        own.uids = ["a", "b", "c", "d"].map(String::from).into();
++        app.0.pages.insert(demo.clone(), Arc::new(Page::List(own.clone())));
++        host.settle(&mut app, 1.);
++        let uids = |app: &Scene| match app.0.pages[&demo].as_ref() {
++            Page::List(l) => l.uids.concat(),
++            _ => unreachable!(),
++        };
++        let first = find(&host, "Demo Song 1");
++        let row = |n: f32| first + vec2(-200., n * (app.0.look.row + 2.));
++        let rows = [row(0.), row(3.)];
++        host.step(&mut app, 0.04, &[E::Modifiers(ctrl)]);
++        click(&mut host, &mut app, rows[1]);
++        host.step(&mut app, 0.04, &[E::Modifiers(Modifiers::default())]);
++        assert_eq!(app.0.v.selected_tracks, HashSet::from(["d".to_owned()]));
++        save(&host, "marks.png");
++        let p = find(&host, tr("Move to top"));
++        click(&mut host, &mut app, p);
++        assert_eq!((uids(&app).as_str(), app.0.v.selecting), ("dabc", false));
++        app.0.pending = None;
++        host.step(&mut app, 0.04, &[E::Modifiers(ctrl)]);
++        click(&mut host, &mut app, rows[0]);
++        let p = find(&host, tr("Remove from playlist"));
++        host.step(&mut app, 0.04, &[E::Modifiers(Modifiers::default())]);
++        click(&mut host, &mut app, p);
++        assert_eq!(uids(&app), "dabc", "asks first");
++        save(&host, "marks-remove.png");
++        let p = find(&host, &tf("Remove {songs}?", &[("songs", &i18n::tn("{count} song", "{count} songs", 1))]));
++        click(&mut host, &mut app, p);
++        assert_eq!(uids(&app), "abc");
++        app.0.pending = None;
++        host.step(&mut app, 0.04, &[E::Modifiers(ctrl)]);
++        click(&mut host, &mut app, rows[0]);
++        host.step(&mut app, 0.04, &[E::Key(Key::Char('a'))]);
++        host.step(&mut app, 0.04, &[E::Modifiers(Modifiers::default())]);
++        assert_eq!(app.0.v.selected_tracks.len(), 3);
++        host.step(&mut app, 0.04, &[E::Key(Key::Escape)]);
++        assert!(!app.0.v.selecting);
++        // The upper edge of the player.
++        let bar = app.0.v.floating[0];
++        let edge = vec2(bar.center().x, bar.top() - 4.);
++        host.step(&mut app, 0.04, &[E::PointerMoved(edge)]);
++        host.step(&mut app, 0.04, &[E::PointerDown]);
++        host.step(&mut app, 0.04, &[E::PointerMoved(edge - vec2(0., 20.))]);
++        save(&host, "bar-edge.png");
++        host.step(&mut app, 0.04, &[E::PointerUp]);
++        assert_eq!(app.0.extra.bar_height, Some(bar.height() + 20.));
++        app.0.extra.bar_height = None;
++        for closed in [true, false] {
++            let p = find(&host, tr(if closed { "Hide saved items" } else { "Show saved items" }));
++            click(&mut host, &mut app, p);
++            assert_eq!(app.0.extra.saved_closed, closed);
++            if closed {
++                save(&host, "saved-closed.png")
++            }
++        }
++    }
 +    let mut mix = list.clone();
 +    mix.versions = ["", "Rustify", "Anime", "Art Pop", "Pop", "Tekno", "Trap Soul"]
 +        .map(|name| mixes::Version { id: name.into(), label: name.into(), on: name.is_empty() })
@@ -7794,15 +8374,18 @@ index cef5d37..98a6730 100644
      #[test]
      fn only_the_appimage_we_run_from_is_ours() {
 diff --git a/crates/rustify/src/worker.rs b/crates/rustify/src/worker.rs
-index ffe5998..78367c5 100644
+index ffe5998..29acd19 100644
 --- a/crates/rustify/src/worker.rs
 +++ b/crates/rustify/src/worker.rs
-@@ -38,6 +38,17 @@ pub enum Event {
+@@ -38,6 +38,20 @@ pub enum Event {
      Changed(Result<Option<String>, &'static str>),
      Picked(Option<String>),
      Scanned(bool),
 +    OverlayCover(String, Option<(u32, Vec<u8>)>),
 +    PickedPicture(Option<String>),
++    /// Colors from a file, `None` if it was no color theme.
++    Theme(Option<css::Colors>),
++    ThemeSaved(bool),
 +    /// A song and the playlists it is in.
 +    Containing(String, Vec<String>),
 +    Stats(Box<stats::Stats>),
@@ -7815,7 +8398,7 @@ index ffe5998..78367c5 100644
      /// The songs of these folders and files are off the list.
      Forgotten(Vec<String>),
      Cache(Option<u64>),
-@@ -101,6 +112,10 @@ impl Jobs {
+@@ -101,6 +115,10 @@ impl Jobs {
          });
      }
      pub fn load(&self, r: Route, id: u64) {
@@ -7826,7 +8409,7 @@ index ffe5998..78367c5 100644
          let j = self.clone();
          if r == Route::Profile {
              let profile = self.clone();
-@@ -111,13 +126,59 @@ impl Jobs {
+@@ -111,13 +129,59 @@ impl Jobs {
              });
          }
          tokio::spawn(async move {
@@ -7887,7 +8470,7 @@ index ffe5998..78367c5 100644
      pub fn search_more(&self, r: Route, query: String, group: SearchGroup, offset: u64) {
          let j = self.clone();
          tokio::spawn(async move {
-@@ -199,6 +260,17 @@ impl Jobs {
+@@ -199,6 +263,17 @@ impl Jobs {
                  Some("collection") if u == LIKED => {
                      Page::List(load_liked_songs_for(&sp, api, user).await?)
                  }
@@ -7905,7 +8488,7 @@ index ffe5998..78367c5 100644
                  _ => Page::List(load_playlist_for(&sp, api, u, user).await?),
              },
              Route::User(u) => {
-@@ -354,6 +426,78 @@ impl Jobs {
+@@ -354,6 +429,97 @@ impl Jobs {
              let _ = tx.send(mixer::Loaded::Grid(uri, grid));
          });
      }
@@ -7946,6 +8529,25 @@ index ffe5998..78367c5 100644
 +    pub fn pick_picture(&self) {
 +        let j = self.clone();
 +        tokio::task::spawn_blocking(move || j.send(Event::PickedPicture(native::pick_image())));
++    }
++    pub fn open_theme(&self) {
++        let j = self.clone();
++        tokio::task::spawn_blocking(move || {
++            use std::io::Read;
++            let Some(path) = native::pick_theme() else { return };
++            let mut text = String::new();
++            // Whatever was picked, a theme is tiny.
++            let read = std::fs::File::open(path).and_then(|f| f.take(1 << 16).read_to_string(&mut text));
++            j.send(Event::Theme(read.ok().and_then(|_| css::read_theme_file(&text))))
++        });
++    }
++    pub fn save_theme(&self, colors: css::Colors) {
++        let j = self.clone();
++        tokio::task::spawn_blocking(move || {
++            if let Some(path) = native::save_theme() {
++                j.send(Event::ThemeSaved(std::fs::write(path, css::theme_file(colors)).is_ok()))
++            }
++        });
 +    }
 +    pub fn stats(&self) {
 +        let j = self.clone();
@@ -8053,6 +8655,38 @@ index cc752ee..93979d3 100644
              }
              let (since, rested) = *self.away.get_or_insert((now, false));
              if !rested && now.duration_since(since) >= REST_AFTER {
+diff --git a/vendor/rust-glass/src/input.rs b/vendor/rust-glass/src/input.rs
+index 9621d28..7b672b3 100644
+--- a/vendor/rust-glass/src/input.rs
++++ b/vendor/rust-glass/src/input.rs
+@@ -254,7 +254,8 @@ impl Input {
+     fn waits(&self, e: &Event) -> bool {
+         let clicked = self.pressed || self.secondary_clicked || self.released && !self.canceled;
+         match e {
+-            Event::PointerMoved(_) | Event::PointerLeft => clicked,
++            // Letting go of Control right after a click leaves it a click with Control.
++            Event::PointerMoved(_) | Event::PointerLeft | Event::Modifiers(_) => clicked,
+             Event::PointerDown => clicked || self.released || !self.typed.is_empty(),
+             Event::PointerUp | Event::PointerCanceled | Event::Focus(false) => self.pressed,
+             Event::Key(Key::Tab) | Event::Repeat(Key::Tab) => self.typed.iter().any(|t| !matches!(t, Typed::Key(Key::Tab, _))),
+@@ -347,6 +348,17 @@ mod tests {
+         assert!(!i.pressed && !i.down && i.released);
+     }
+ 
++    #[test]
++    fn a_click_keeps_the_modifiers_it_was_made_with() {
++        let ctrl = Modifiers { ctrl: true, command: true, ..Default::default() };
++        let mut i = Input::new();
++        i.begin(&[Event::Modifiers(ctrl), Event::PointerDown, Event::PointerUp, Event::Modifiers(Modifiers::default())], 0.0);
++        i.begin(&[], 0.016);
++        assert!(i.released && i.modifiers == ctrl && i.unfinished());
++        i.begin(&[], 0.032);
++        assert!(i.modifiers == Modifiers::default());
++    }
++
+     #[test]
+     fn a_touch_keeps_its_place_until_the_click() {
+         let at = vec2(1.0, 1.0);
 diff --git a/vendor/rust-glass/src/lib.rs b/vendor/rust-glass/src/lib.rs
 index 2ec17e0..6251dcd 100644
 --- a/vendor/rust-glass/src/lib.rs
