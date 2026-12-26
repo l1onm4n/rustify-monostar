@@ -26,12 +26,10 @@
   /* Ab hier nur im Monostar-Umbau, das normale Rustify ignoriert diese Zeilen */
   --stars: 1;                            /* Stärke des Sternenhimmels, 0 = aus */
   --panel-bg: rgba(18, 18, 18, 0.8);     /* --ms-panel */
-  --panel-radius: 20px;
+  --radius: 20px;
   --cover-radius: 12px;
-  --lyrics-sweep: 1;                     /* gesungene Wörter füllen sich */
   --oneko: 1;                            /* Katze am Fortschrittsbalken */
   --hide-play-count: 1;
-  --hide-expand-button: 1;
 }
 
 button {
