@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 1278600..259f274 100644
+index 1278600..6bcc15c 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -3048,7 +3048,7 @@ dependencies = [
@@ -7,7 +7,7 @@ index 1278600..259f274 100644
  [[package]]
  name = "rustify"
 -version = "0.1.8"
-+version = "0.1.8-monostar.21"
++version = "0.1.8-monostar.22"
  dependencies = [
   "base64 0.22.1",
   "block2 0.6.2",
@@ -26,7 +26,7 @@ index 1278600..259f274 100644
  [[package]]
  name = "rustify-audio"
 -version = "0.1.8"
-+version = "0.1.8-monostar.21"
++version = "0.1.8-monostar.22"
  dependencies = [
   "claxon",
   "cpal",
@@ -38,7 +38,7 @@ index 1278600..259f274 100644
  [[package]]
  name = "rustify-cli"
 -version = "0.1.8"
-+version = "0.1.8-monostar.21"
++version = "0.1.8-monostar.22"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -47,7 +47,7 @@ index 1278600..259f274 100644
  [[package]]
  name = "rustify-core"
 -version = "0.1.8"
-+version = "0.1.8-monostar.21"
++version = "0.1.8-monostar.22"
  dependencies = [
   "base64 0.22.1",
   "flate2",
@@ -56,7 +56,7 @@ index 1278600..259f274 100644
  [[package]]
  name = "rustify-player"
 -version = "0.1.8"
-+version = "0.1.8-monostar.21"
++version = "0.1.8-monostar.22"
  dependencies = [
   "rustify-audio",
   "rustify-core",
@@ -65,12 +65,12 @@ index 1278600..259f274 100644
  [[package]]
  name = "rustify-proto"
 -version = "0.1.8"
-+version = "0.1.8-monostar.21"
++version = "0.1.8-monostar.22"
  dependencies = [
   "serde",
   "serde_json",
 diff --git a/Cargo.toml b/Cargo.toml
-index e6efcda..40ea3a7 100644
+index e6efcda..e66267f 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -10,7 +10,7 @@ members = [
@@ -78,7 +78,7 @@ index e6efcda..40ea3a7 100644
  
  [workspace.package]
 -version = "0.1.8"
-+version = "0.1.8-monostar.21"
++version = "0.1.8-monostar.22"
  edition = "2021"
  license = "MIT"
  
@@ -97,19 +97,20 @@ index 53cf141..f476837 100644
  - Widevine / MP4 video tracks are not supported;
  - CI packages are built on Ubuntu 24.04 (glibc ≥ 2.39); local builds require the glibc of the build distribution.
 diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
-index b8ca7d7..d079102 100644
+index b8ca7d7..fbeaf27 100644
 --- a/RELEASE_NOTES.md
 +++ b/RELEASE_NOTES.md
-@@ -1,14 +1,12 @@
+@@ -1,14 +1,13 @@
 -# Rustify 0.1.8
-+# Rustify 0.1.8-monostar.21
++# Rustify 0.1.8-monostar.22
  
  ## What’s new
  
 -- Localized interface in English, Русский, Polski, Deutsch and Español with a language picker, Custom CSS and theme settings, playlist sorting (title, artist, album, added date, duration and custom order), a localized date-added column in Liked Songs, explicit-content E badges, refined track rows and a drag-reorderable compact queue.
 -- Playback and search upgrades: official track relinking for explicit and clean editions while keeping the requested track in the UI, fresher auth-token handling with refresh/retry fixes, streaming-quality selection with lossless fallback, pinned search filters with infinite scroll, deduplicated search history, restored player state and complete loading of long albums.
 -- Platform and reliability fixes: the macOS tray build is repaired, Wayland now closes and quits cleanly, Linux returns large temporary decode buffers to the system, Windows gets its taskbar icon and GPU choice fixed, update restarts quit the old copy reliably, and equalizer controls, installer labels and remaining untranslated strings are cleaned up.
-+- Windows: the sound no longer stutters when other programs keep the processor busy.
++- Choose a version of Discover Weekly, Release Radar and the radios, for example by genre, with the buttons above the songs. “Your taste” is the usual list.
++- Discover Weekly also has a “Rustify” button: new songs that Rustify picks from what you play most.
  
  ## Updating from 0.1.7
  
@@ -985,10 +986,35 @@ index 52cdeda..448d1eb 100644
      fn list_changes_json_shape() {
          let body = list_changes(vec![json!({
 diff --git a/crates/rustify-core/src/catalog.rs b/crates/rustify-core/src/catalog.rs
-index 95f006e..2497d8e 100644
+index 95f006e..dc4bafd 100644
 --- a/crates/rustify-core/src/catalog.rs
 +++ b/crates/rustify-core/src/catalog.rs
-@@ -3136,6 +3136,44 @@ pub async fn load_user_profile(
+@@ -272,6 +272,8 @@ pub struct PlaylistPage {
+     /// Playlist item row ids (GraphQL `uid`), aligned with `tracks`. Used by
+     /// remove/move playlist item mutations. May be empty for fallback loads.
+     pub uids: Vec<String>,
++    /// Versions of a personal playlist to choose from; empty for others.
++    pub versions: Vec<crate::mixes::Version>,
+     pub total_tracks: u64,
+     pub total_ms: u64,
+ }
+@@ -1466,6 +1468,7 @@ pub fn parse_playlist_page(v: &Value, uri: &str) -> PlaylistPage {
+         color: None,
+         tracks: Vec::new(),
+         uids: Vec::new(),
++        versions: Vec::new(),
+         total_tracks,
+         total_ms: 0,
+     }
+@@ -2234,6 +2237,7 @@ fn graphql_playlist_meta(pl: &Value, uri: &str) -> PlaylistPage {
+         color: None,
+         tracks: Vec::new(),
+         uids: Vec::new(),
++        versions: Vec::new(),
+         total_tracks,
+         total_ms: 0,
+     }
+@@ -3136,6 +3140,44 @@ pub async fn load_user_profile(
      Ok(view)
  }
  
@@ -1033,6 +1059,194 @@ index 95f006e..2497d8e 100644
  pub fn parse_recent_search_item(wrapper: &Value) -> Option<RecentItem> {
      let w = wrapper.get("item").unwrap_or(wrapper);
      let mut entity = w
+diff --git a/crates/rustify-core/src/lib.rs b/crates/rustify-core/src/lib.rs
+index 67887c2..4fa45a1 100644
+--- a/crates/rustify-core/src/lib.rs
++++ b/crates/rustify-core/src/lib.rs
+@@ -13,6 +13,7 @@ pub mod error;
+ pub mod local_files;
+ pub mod login;
+ pub mod lyrics;
++pub mod mixes;
+ pub mod pathfinder;
+ pub mod playplay;
+ pub mod podcast;
+diff --git a/crates/rustify-core/src/mixes.rs b/crates/rustify-core/src/mixes.rs
+new file mode 100644
+index 0000000..7b7631c
+--- /dev/null
++++ b/crates/rustify-core/src/mixes.rs
+@@ -0,0 +1,170 @@
++//! The versions Spotify offers of a personal playlist, for example Discover
++//! Weekly by genre. Spotify remembers the chosen one for the account.
++use crate::{ApiClient, SpClient, SpotifyError};
++use rustify_proto::endpoints::{PATH_PLAYLIST_V2, SPCLIENT_BASE};
++use serde_json::{json, Value};
++
++const DISPLAY: &str = "session_control_display$";
++const RESET: &str = "session-control-reset";
++/// Songs that Rustify picks itself. Spotify does not know this version.
++pub const OWN: &str = "rustify";
++
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Version {
++    pub id: String,
++    /// Empty for the version without a choice.
++    pub label: String,
++    pub on: bool,
++}
++
++/// Whether Spotify made this playlist for one listener.
++pub fn personal(uri: &str) -> bool {
++    ["37i9dQZEV", "37i9dQZF1E"]
++        .iter()
++        .any(|id| uri.strip_prefix("spotify:playlist:").is_some_and(|u| u.starts_with(id)))
++}
++
++/// Offers Rustify's own songs beside the versions of Discover Weekly.
++pub fn add_own(uri: &str, versions: &mut Vec<Version>) {
++    if !uri.starts_with("spotify:playlist:37i9dQZEVXc") {
++        return;
++    }
++    if versions.is_empty() {
++        versions.push(Version { id: RESET.into(), label: String::new(), on: true });
++    }
++    versions.insert(1, Version { id: OWN.into(), label: "Rustify".into(), on: false });
++}
++
++/// "session_control_display$…$trap_soul:nl_genre" becomes "Trap Soul".
++fn genre(name: &str) -> Option<String> {
++    let name = name.strip_suffix(":nl_genre")?;
++    if name == "edm" {
++        return Some("EDM".into());
++    }
++    let mut start = true;
++    let name = name.replace('_', " ");
++    let title = name.chars().flat_map(|c| {
++        let up = std::mem::replace(&mut start, !c.is_alphanumeric());
++        if up { c.to_uppercase().collect::<Vec<_>>() } else { vec![c] }
++    });
++    Some(title.collect())
++}
++
++fn parse(v: &Value) -> Vec<Version> {
++    let attrs = v["attributes"]["formatAttributes"].as_array();
++    let attr = |key: &str| {
++        attrs?.iter().find(|a| a["key"] == key).and_then(|a| a["value"].as_str())
++    };
++    let chosen: Vec<&str> = attr("session_control.selected_signals")
++        .map(|s| s.split(',').map(str::trim).collect())
++        .unwrap_or_default();
++    let ids = v["contents"]["availableSignals"].as_array().into_iter().flatten();
++    let ids: Vec<&str> = ids.filter_map(|s| s["identifier"].as_str()).collect();
++    let mut found: Vec<Version> = ids
++        .iter()
++        .filter_map(|id| {
++            let name = id.strip_prefix(DISPLAY)?.rsplit('$').next()?;
++            // Music videos cannot be played here.
++            if name.starts_with("video") {
++                return None;
++            }
++            let label = genre(name).or_else(|| {
++                attr(&format!("session_control_display.displayName.{name}")).map(str::to_owned)
++            })?;
++            Some(Version { id: id.to_string(), label, on: chosen.contains(id) })
++        })
++        .collect();
++    // Spotify moves the chosen one to the front; a fixed order keeps the
++    // buttons where they were.
++    found.sort_by(|a, b| a.label.cmp(&b.label));
++    if !found.is_empty() && ids.contains(&RESET) {
++        let on = !found.iter().any(|x| x.on);
++        found.insert(0, Version { id: RESET.into(), label: String::new(), on });
++    }
++    found
++}
++
++async fn request(
++    api: &ApiClient,
++    uri: &str,
++    language: &str,
++    signal: Option<Value>,
++) -> Result<Value, SpotifyError> {
++    let token = SpClient::new(api.clone()).client_token_cached().await?;
++    let headers = [
++        ("client-token", token.as_str()),
++        ("Accept", "application/json"),
++        ("Content-Type", "application/json"),
++        ("Accept-Language", language),
++    ];
++    let id = uri.strip_prefix("spotify:playlist:").unwrap_or(uri);
++    let path = if signal.is_some() { "/signals" } else { "" };
++    let url = format!("{SPCLIENT_BASE}{PATH_PLAYLIST_V2}{id}{path}?format=json&product=0");
++    let bytes = match signal {
++        Some(body) => {
++            let body = body.to_string().into_bytes();
++            api.post_bytes_with_headers(&url, body, &headers).await?
++        }
++        None => api.get_with_headers(&url, &headers).await?,
++    };
++    serde_json::from_slice(&bytes).map_err(|e| SpotifyError::Status {
++        status: 200,
++        body: format!("playlist versions: {e}"),
++    })
++}
++
++/// `language` is a code such as "de" for the names that are not genres.
++pub async fn versions(
++    api: &ApiClient,
++    uri: &str,
++    language: &str,
++) -> Result<Vec<Version>, SpotifyError> {
++    Ok(parse(&request(api, uri, language, None).await?))
++}
++
++/// Switches the playlist to another version; load it again afterwards.
++pub async fn choose(api: &ApiClient, uri: &str, id: &str) -> Result<(), SpotifyError> {
++    let now = request(api, uri, "en", None).await?;
++    let known = now["contents"]["availableSignals"].as_array();
++    if !known.is_some_and(|list| list.iter().any(|s| s["identifier"] == id)) {
++        return Ok(());
++    }
++    let signal = json!({ "baseRevision": now["revision"], "emittedSignals": [{ "identifier": id }] });
++    request(api, uri, "en", Some(signal)).await.map(|_| ())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn versions_have_names_and_one_is_chosen() {
++        let signal = |name: &str| json!({ "identifier": format!("{DISPLAY}abc${name}") });
++        let mut v = json!({
++            "attributes": { "formatAttributes": [
++                { "key": "session_control.selected_signals", "value": format!("{DISPLAY}abc$trap_soul:nl_genre") },
++                { "key": "session_control_display.displayName.more_discovery", "value": "Mehr entdecken" }
++            ] },
++            "contents": { "availableSignals": [
++                signal("trap_soul:nl_genre"), signal("video_first_with_icon"),
++                signal("pop_r&b:nl_genre"), signal("more_discovery"), { "identifier": RESET }
++            ] }
++        });
++        let names = |v: &Value| parse(v).into_iter().map(|x| (x.label, x.on)).collect::<Vec<_>>();
++        let row = |s: &str, on| (s.to_owned(), on);
++        assert_eq!(
++            names(&v),
++            [row("", false), row("Mehr entdecken", false), row("Pop R&B", false), row("Trap Soul", true)]
++        );
++        v["attributes"]["formatAttributes"][0]["value"] = RESET.into();
++        assert!(names(&v)[0].1, "without a choice the normal version is on");
++        assert!(parse(&json!({ "contents": { "availableSignals": [{ "identifier": RESET }] } })).is_empty());
++        let mut plain = vec![];
++        add_own("spotify:playlist:37i9dQZEVXbDemo", &mut plain);
++        assert!(plain.is_empty(), "only Discover Weekly has own songs");
++        add_own("spotify:playlist:37i9dQZEVXcDemo", &mut plain);
++        assert_eq!(plain.iter().map(|x| (x.id.as_str(), x.on)).collect::<Vec<_>>(), [(RESET, true), (OWN, false)]);
++        assert!(personal("spotify:playlist:37i9dQZEVXcDemo"));
++        assert!(!personal("spotify:playlist:37i9dQZF1DWTwnEm1IYyoj"));
++    }
++}
 diff --git a/crates/rustify-core/src/pathfinder.rs b/crates/rustify-core/src/pathfinder.rs
 index a954a96..c190d31 100644
 --- a/crates/rustify-core/src/pathfinder.rs
@@ -2970,7 +3184,7 @@ index 8eae408..680d528 100644
   "Computer": "Computer",
   "Connect": "Verbinden",
 diff --git a/crates/rustify/src/i18n/de_b.json b/crates/rustify/src/i18n/de_b.json
-index 69ab775..aef74b1 100644
+index 69ab775..9797102 100644
 --- a/crates/rustify/src/i18n/de_b.json
 +++ b/crates/rustify/src/i18n/de_b.json
 @@ -92,7 +92,6 @@
@@ -2990,7 +3204,7 @@ index 69ab775..aef74b1 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Speichern",
    "Save as preset": "Als Preset speichern",
-@@ -341,5 +342,157 @@
+@@ -341,5 +342,158 @@
    "{count} week ago": "vor {count} Woche",
    "{count} weeks ago": "vor {count} Wochen",
    "{count} weeks few ago": "vor {count} Wochen",
@@ -3048,6 +3262,7 @@ index 69ab775..aef74b1 100644
 +  "Move with the mouse": "Mit der Maus verschieben",
 +  "Drag me with the mouse": "Zieh mich mit der Maus",
 +  "Done": "Fertig",
++  "Your taste": "Dein Geschmack",
 +  "Statistics": "Statistik",
 +  "7 days": "7 Tage",
 +  "30 days": "30 Tage",
@@ -3162,7 +3377,7 @@ index ef58ee4..27fcf7c 100644
   "Computer": "Ordenador",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/es_b.json b/crates/rustify/src/i18n/es_b.json
-index 56dacb0..e7ebb97 100644
+index 56dacb0..b3276a8 100644
 --- a/crates/rustify/src/i18n/es_b.json
 +++ b/crates/rustify/src/i18n/es_b.json
 @@ -92,7 +92,6 @@
@@ -3182,7 +3397,7 @@ index 56dacb0..e7ebb97 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Guardar",
    "Save as preset": "Guardar como preajuste",
-@@ -341,5 +342,157 @@
+@@ -341,5 +342,158 @@
    "{count} week ago": "hace {count} semana",
    "{count} weeks ago": "hace {count} semanas",
    "{count} weeks few ago": "hace {count} semanas",
@@ -3240,6 +3455,7 @@ index 56dacb0..e7ebb97 100644
 +  "Move with the mouse": "Mover con el ratón",
 +  "Drag me with the mouse": "Arrástrame con el ratón",
 +  "Done": "Listo",
++  "Your taste": "Tu gusto",
 +  "Statistics": "Estadísticas",
 +  "7 days": "7 días",
 +  "30 days": "30 días",
@@ -3341,6 +3557,21 @@ index 56dacb0..e7ebb97 100644
 +  "Lyrics beside the page": "Letra junto a la página",
 +  "The window is too narrow for this, so the lyrics open on top of the page.": "La ventana es demasiado estrecha, por eso la letra se abre sobre la página."
  }
+diff --git a/crates/rustify/src/i18n/mod.rs b/crates/rustify/src/i18n/mod.rs
+index 30fb665..5d06686 100644
+--- a/crates/rustify/src/i18n/mod.rs
++++ b/crates/rustify/src/i18n/mod.rs
+@@ -35,6 +35,10 @@ impl Language {
+         }
+     }
+ 
++    pub fn code(self) -> &'static str {
++        ["en", "ru", "pl", "de", "es"][self.index()]
++    }
++
+     pub fn index(self) -> usize {
+         match self {
+             Self::English => 0,
 diff --git a/crates/rustify/src/i18n/pl_a.json b/crates/rustify/src/i18n/pl_a.json
 index 2a0d41c..c4bd5f7 100644
 --- a/crates/rustify/src/i18n/pl_a.json
@@ -3354,7 +3585,7 @@ index 2a0d41c..c4bd5f7 100644
   "Computer": "Komputer",
   "Connect": "Połącz",
 diff --git a/crates/rustify/src/i18n/pl_b.json b/crates/rustify/src/i18n/pl_b.json
-index f396a4d..91afe3a 100644
+index f396a4d..e8a08cc 100644
 --- a/crates/rustify/src/i18n/pl_b.json
 +++ b/crates/rustify/src/i18n/pl_b.json
 @@ -92,7 +92,6 @@
@@ -3374,7 +3605,7 @@ index f396a4d..91afe3a 100644
    "SHA256SUMS.txt": "SHA256SUMS.txt",
    "Save": "Zapisz",
    "Save as preset": "Zapisz jako preset",
-@@ -341,5 +342,157 @@
+@@ -341,5 +342,158 @@
    "{count} week ago": "{count} tydzień temu",
    "{count} weeks ago": "{count} tygodni temu",
    "{count} weeks few ago": "{count} tygodnie temu",
@@ -3432,6 +3663,7 @@ index f396a4d..91afe3a 100644
 +  "Move with the mouse": "Przesuń myszą",
 +  "Drag me with the mouse": "Przeciągnij mnie myszą",
 +  "Done": "Gotowe",
++  "Your taste": "Twój gust",
 +  "Statistics": "Statystyki",
 +  "7 days": "7 dni",
 +  "30 days": "30 dni",
@@ -3546,7 +3778,7 @@ index c2adfce..cb9f74c 100644
   "Computer": "Компьютер",
   "Connect": "Connect",
 diff --git a/crates/rustify/src/i18n/ru_b.json b/crates/rustify/src/i18n/ru_b.json
-index 4d51c12..ffca691 100644
+index 4d51c12..062d5e1 100644
 --- a/crates/rustify/src/i18n/ru_b.json
 +++ b/crates/rustify/src/i18n/ru_b.json
 @@ -92,7 +92,6 @@
@@ -3566,7 +3798,7 @@ index 4d51c12..ffca691 100644
   "SHA256SUMS.txt": "SHA256SUMS.txt",
   "Save": "Сохранить",
   "Save as preset": "Сохранить как пресет",
-@@ -341,5 +342,157 @@
+@@ -341,5 +342,158 @@
   "{count} week ago": "{count} неделю назад",
   "{count} weeks ago": "{count} недель назад",
   "{count} weeks few ago": "{count} недели назад",
@@ -3624,6 +3856,7 @@ index 4d51c12..ffca691 100644
 +  "Move with the mouse": "Переместить мышью",
 +  "Drag me with the mouse": "Перетащите меня мышью",
 +  "Done": "Готово",
++  "Your taste": "Ваш вкус",
 +  "Statistics": "Статистика",
 +  "7 days": "7 дней",
 +  "30 days": "30 дней",
@@ -5028,7 +5261,7 @@ index 1a6d32c..3fa8329 100644
          (tr("Esc"), tr("Close")),
      ];
 diff --git a/crates/rustify/src/main.rs b/crates/rustify/src/main.rs
-index fcd2d86..0f42231 100644
+index fcd2d86..b3e4cab 100644
 --- a/crates/rustify/src/main.rs
 +++ b/crates/rustify/src/main.rs
 @@ -5,21 +5,30 @@ mod connect;
@@ -5062,6 +5295,15 @@ index fcd2d86..0f42231 100644
  mod playback;
  mod session;
  #[cfg(windows)]
+@@ -38,7 +47,7 @@ use rust_glass::{input::Key, prelude::*};
+ use rustify_core::{
+     actions, canvas,
+     catalog::*,
+-    discord, local_files, login, lyrics,
++    discord, local_files, login, lyrics, mixes,
+     podcast::{self, ShowPage},
+     user_data::{self, Preferences},
+     ApiClient, AudioCache, AuthSession, Pathfinder, SpClient, SpotifyError,
 @@ -73,15 +82,20 @@ struct Rustify {
      desk: Option<Desk>,
      glow: Option<ImageId>,
@@ -6332,7 +6574,7 @@ index c9281a6..b0c7f63 100644
                              }
                          }
 diff --git a/crates/rustify/src/model.rs b/crates/rustify/src/model.rs
-index ad2b6f4..31f4d17 100644
+index ad2b6f4..4b84d95 100644
 --- a/crates/rustify/src/model.rs
 +++ b/crates/rustify/src/model.rs
 @@ -304,6 +304,142 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
@@ -6591,19 +6833,23 @@ index ad2b6f4..31f4d17 100644
      pub eq: equalizer::Editor,
      pub plan: String,
      pub market: String,
-@@ -441,7 +660,11 @@ pub struct View {
+@@ -441,7 +660,15 @@ pub struct View {
      pub editing: bool,
      pub filter: usize,
      pub local_filter: String,
 +    pub playlist_filter: String,
 +    pub duplicates: bool,
++    /// Playlist and the version of it that is being loaded.
++    pub version_wanted: Option<(String, String)>,
++    /// Playlist whose songs play from a version that is no longer shown.
++    pub version_left: Option<String>,
      pub pane: Pane,
 +    /// The window has room for the lyrics beside the page.
 +    pub lyrics_fit: bool,
      pub last_pane: Pane,
      pub expanded: bool,
      pub video: usize,
-@@ -455,8 +678,11 @@ pub struct View {
+@@ -455,8 +682,11 @@ pub struct View {
      pub submenu_pos: Vec2,
      pub submenu_time: f64,
      pub right_targets: Vec<(Rect, menus::Menu)>,
@@ -6616,7 +6862,7 @@ index ad2b6f4..31f4d17 100644
      pub credits: Option<credits::Modal>,
      pub logout: bool,
      pub shelves: HashMap<Id, usize>,
-@@ -475,7 +701,27 @@ pub struct View {
+@@ -475,7 +705,27 @@ pub struct View {
      pub started: bool,
      pub outputs: Option<Vec<(String, String)>>,
      pub history_tab: usize,
@@ -6644,7 +6890,7 @@ index ad2b6f4..31f4d17 100644
      pub media_tried: bool,
      pub media_error: bool,
      pub stage: stage::Stage,
-@@ -508,7 +754,7 @@ pub struct View {
+@@ -508,7 +758,7 @@ pub struct View {
      pub side_index: usize,
      pub prev_route: Option<Route>,
      pub prev_page: Option<Arc<Page>>,
@@ -6653,7 +6899,7 @@ index ad2b6f4..31f4d17 100644
      pub home_prev: Option<HomeData>,
      pub home_dir: f32,
      pub home_at: f64,
-@@ -646,7 +892,7 @@ pub fn friendly(e: &str) -> &'static str {
+@@ -646,7 +896,7 @@ pub fn friendly(e: &str) -> &'static str {
          tr("Couldn’t load this item. Check your connection and try again.")
      }
  }
@@ -6662,7 +6908,7 @@ index ad2b6f4..31f4d17 100644
      let b = s.as_bytes();
      if b.len() < 19 {
          return None;
-@@ -740,16 +986,120 @@ pub fn format_added_at(iso: &str) -> String {
+@@ -740,16 +990,120 @@ pub fn format_added_at(iso: &str) -> String {
      tf(&ago_key(lang, n, unit), &[("count", &n.to_string())])
  }
  
@@ -6793,7 +7039,7 @@ index ad2b6f4..31f4d17 100644
      }
  }
  /// Name of a list or track, with Spotify's built-in ones translated.
-@@ -898,6 +1248,38 @@ mod tests {
+@@ -898,6 +1252,38 @@ mod tests {
          );
      }
      #[test]
@@ -6832,7 +7078,7 @@ index ad2b6f4..31f4d17 100644
      fn frame_rate_limit_defaults_to_adaptive() {
          let extras: Extras = serde_json::from_str("{}").unwrap();
          assert_eq!(extras.fps_limit, FpsLimit::Adaptive);
-@@ -926,3 +1308,33 @@ mod tests {
+@@ -926,3 +1312,33 @@ mod tests {
          assert_eq!(x.history[0], "12");
      }
  }
@@ -9142,7 +9388,7 @@ index 0000000..c8bcdc3
 +    }
 +}
 diff --git a/crates/rustify/src/pages.rs b/crates/rustify/src/pages.rs
-index 1e64890..fb39778 100644
+index 1e64890..435dd68 100644
 --- a/crates/rustify/src/pages.rs
 +++ b/crates/rustify/src/pages.rs
 @@ -17,7 +17,7 @@ const SEARCH_FILTERS: &[&str] = &[
@@ -9305,11 +9551,12 @@ index 1e64890..fb39778 100644
                              self.search_more(ui, route, s, SearchGroup::Tracks)
                          }
                      }
-@@ -353,12 +366,55 @@ impl Desk {
+@@ -353,12 +366,56 @@ impl Desk {
                      &l.art,
                      l.owner == "You",
                  );
 -                let picked = self.playlist_sort_control(ui, &l.uri, liked);
++                self.versions(ui, l);
 +                let bar = row(ui, 38.);
 +                let picked = self.playlist_sort_control(ui, bar, &l.uri, liked);
                  if picked != sort {
@@ -9363,7 +9610,7 @@ index 1e64890..fb39778 100644
                  self.tracks(
                      ui,
                      name,
-@@ -366,6 +422,7 @@ impl Desk {
+@@ -366,6 +423,7 @@ impl Desk {
                      &l.tracks,
                      (!liked && l.owner == "You").then_some(l),
                      Some(&order),
@@ -9371,7 +9618,7 @@ index 1e64890..fb39778 100644
                      None,
                  )
              }
-@@ -421,7 +478,7 @@ impl Desk {
+@@ -421,7 +479,7 @@ impl Desk {
                          }
                      }
                  }
@@ -9380,7 +9627,7 @@ index 1e64890..fb39778 100644
                  para(ui, &a.copyright)
              }
              Page::Artist(a) => {
-@@ -450,7 +507,7 @@ impl Desk {
+@@ -450,7 +508,7 @@ impl Desk {
                      false,
                  );
                  heading(ui, tr("Popular"));
@@ -9389,7 +9636,7 @@ index 1e64890..fb39778 100644
                  self.shelf(ui, tr("Albums"), &a.albums, 0);
                  self.shelf(ui, tr("Singles & EPs"), &a.singles, 1);
                  if !a.bio.is_empty() {
-@@ -479,7 +536,7 @@ impl Desk {
+@@ -479,7 +537,7 @@ impl Desk {
                      &t.art,
                      false,
                  );
@@ -9398,7 +9645,7 @@ index 1e64890..fb39778 100644
              }
              Page::Show(s, tracks) => {
                  let a = &s.show;
-@@ -623,7 +680,7 @@ impl Desk {
+@@ -623,7 +681,7 @@ impl Desk {
                      });
                      if self.current(&e.uri) {
                          let b = row(ui, 36.);
@@ -9407,7 +9654,7 @@ index 1e64890..fb39778 100644
                      }
                      if !e.playable {
                          para(
-@@ -636,6 +693,11 @@ impl Desk {
+@@ -636,6 +694,11 @@ impl Desk {
              }
              Page::Recent(s) => {
                  title(ui, tr("Recents"));
@@ -9419,7 +9666,7 @@ index 1e64890..fb39778 100644
                  for (n, item) in s.items.iter().enumerate() {
                      let a = row(ui, 63.);
                      if !a.intersects(&ui.clip) {
-@@ -709,6 +771,7 @@ impl Desk {
+@@ -709,6 +772,7 @@ impl Desk {
          }
      }
      fn user_page(&mut self, ui: &mut Ui, p: &UserProfileView) {
@@ -9427,7 +9674,7 @@ index 1e64890..fb39778 100644
          let w = ui.available_width();
          let z = (w * 0.17).clamp(118., 178.);
          let hero = row(ui, z + 16.);
-@@ -734,7 +797,7 @@ impl Desk {
+@@ -734,7 +798,7 @@ impl Desk {
                  tr("PROFILE"),
                  12.,
                  Weight::Bold,
@@ -9436,7 +9683,7 @@ index 1e64890..fb39778 100644
              );
              let name = if p.display_name.is_empty() {
                  p.username.as_str()
-@@ -786,7 +849,7 @@ impl Desk {
+@@ -786,7 +850,7 @@ impl Desk {
                      MUTED,
                  );
              }
@@ -9445,7 +9692,7 @@ index 1e64890..fb39778 100644
                  let on = p.is_following;
                  let follow_label = if on { tr("Following") } else { tr("Follow") };
                  let follow_w =
-@@ -817,6 +880,9 @@ impl Desk {
+@@ -817,6 +881,9 @@ impl Desk {
              ui.styled_text(&bio, TextStyle::new(14.).wrap(w.min(860.)), MUTED);
              ui.space(4.);
          }
@@ -9455,7 +9702,7 @@ index 1e64890..fb39778 100644
          if p.public_playlists.is_empty() {
              heading(ui, tr("Public playlists"));
              para(ui, tr("No public playlists to show."));
-@@ -951,7 +1017,7 @@ impl Desk {
+@@ -951,7 +1018,7 @@ impl Desk {
              &kind.to_uppercase(),
              12.,
              Weight::Bold,
@@ -9464,7 +9711,7 @@ index 1e64890..fb39778 100644
          );
          let fs = (b.width() / 13.)
              .clamp(26., 50.)
-@@ -986,6 +1052,7 @@ impl Desk {
+@@ -986,6 +1053,7 @@ impl Desk {
      fn playlist_sort_control(
          &mut self,
          ui: &mut Ui,
@@ -9472,7 +9719,7 @@ index 1e64890..fb39778 100644
          uri: &str,
          liked: bool,
      ) -> PlaylistSortSetting {
-@@ -1003,7 +1070,6 @@ impl Desk {
+@@ -1003,7 +1071,6 @@ impl Desk {
              .iter()
              .position(|k| *k == current.key)
              .unwrap_or(0);
@@ -9480,7 +9727,44 @@ index 1e64890..fb39778 100644
          let combo_w = 240.;
          let combo = sub(a, 0., 2., combo_w, 34.);
          let picked = ui.in_rect(("playlist-sort", uri), combo, |ui| {
-@@ -1381,7 +1447,7 @@ impl Desk {
+@@ -1046,6 +1113,26 @@ impl Desk {
+         }
+         next
+     }
++    /// Buttons for the versions of a personal playlist, in as many rows as needed.
++    fn versions(&mut self, ui: &mut Ui, l: &PlaylistPage) {
++        let wanted = self.v.version_wanted.clone().filter(|(uri, _)| *uri == l.uri);
++        let mut b = rect(0., 0., 0., 0.);
++        let mut x = f32::INFINITY;
++        for version in &l.versions {
++            let label = if version.label.is_empty() { tr("Your taste") } else { &version.label };
++            let w = ui.ctx.measure(label, 14., Weight::Semibold).x + 32.;
++            if x + w > b.right() {
++                b = row(ui, 34.);
++                x = b.left();
++            }
++            let on = wanted.as_ref().map_or(version.on, |(_, id)| *id == version.id);
++            let slot = rect(x, b.top(), w.min(b.width()), 34.);
++            if pill(ui, ("version", &version.id), slot, label, None, on) && !on {
++                self.choose_version(&l.uri, &version.id)
++            }
++            x += w + 8.;
++        }
++    }
+     fn controls(
+         &mut self,
+         ui: &mut Ui,
+@@ -1057,7 +1144,8 @@ impl Desk {
+         art: &ImageSet,
+         own: bool,
+     ) {
+-        let on = self.audio.is_context_active(u);
++        // The big button plays the version that is shown.
++        let on = self.audio.is_context_active(u) && self.v.version_left.as_deref() != Some(u);
+         let a = row(ui, 58.);
+         if !ts.is_empty() {
+             if play(
+@@ -1381,7 +1469,7 @@ impl Desk {
      }
      fn reveal_hero_rect(&self, ui: &mut Ui, a: Rect) -> Rect {
          if self.v.rendering_old
@@ -9489,7 +9773,7 @@ index 1e64890..fb39778 100644
              || !matches!(self.v.transition, Transition::Reveal)
              || self.v.entered < 0.
          {
-@@ -1404,7 +1470,7 @@ impl Desk {
+@@ -1404,7 +1492,7 @@ impl Desk {
          page_ready: bool,
          scroll_y: f32,
      ) {
@@ -9498,7 +9782,7 @@ index 1e64890..fb39778 100644
              self.v.cover_morph = None;
              return;
          }
-@@ -1499,7 +1565,7 @@ impl Desk {
+@@ -1499,7 +1587,7 @@ impl Desk {
          }
          let w = ui.available_width();
          let top = ui.next_pos().y;
@@ -9507,7 +9791,7 @@ index 1e64890..fb39778 100644
          let switching = self.v.home_prev.is_some();
          let fade_only = switching && self.v.home_fade_only;
          let t = if switching && !reduce {
-@@ -1596,7 +1662,7 @@ impl Desk {
+@@ -1596,7 +1684,7 @@ impl Desk {
          self.popup(ctx, menu)
      }
      fn reveal(&self, ui: &mut Ui, a: Rect) -> f32 {
@@ -9516,7 +9800,7 @@ index 1e64890..fb39778 100644
              return 1.;
          }
          let age = (ui.ctx.time - self.v.entered) as f32;
-@@ -1609,13 +1675,9 @@ impl Desk {
+@@ -1609,13 +1697,9 @@ impl Desk {
          }
          f
      }
@@ -9532,7 +9816,7 @@ index 1e64890..fb39778 100644
          let on = self.playing(u);
          let busy = self.v.pending_play.as_ref().is_some_and(|r| r.uri() == u);
          let old = ui.opacity;
-@@ -1683,7 +1745,7 @@ impl Desk {
+@@ -1683,7 +1767,7 @@ impl Desk {
              ui,
              r.id,
              sub(a, a.width() - 53., a.height() * 0.5 - 17., 34., 34.),
@@ -9541,7 +9825,7 @@ index 1e64890..fb39778 100644
              h.max(0.82),
          ) {
              self.choose(ui.ctx, c, true)
-@@ -1696,7 +1758,7 @@ impl Desk {
+@@ -1696,7 +1780,7 @@ impl Desk {
              self.card_menu(ui.ctx, c)
          }
      }
@@ -9550,7 +9834,7 @@ index 1e64890..fb39778 100644
          &mut self,
          ui: &mut Ui,
          label: &str,
-@@ -1885,7 +1947,7 @@ impl Desk {
+@@ -1885,7 +1969,7 @@ impl Desk {
              Weight::Medium,
              MUTED,
          );
@@ -9559,7 +9843,7 @@ index 1e64890..fb39778 100644
              self.choose(ui.ctx, c, true)
          }
          ui.opacity = opacity;
-@@ -1897,7 +1959,7 @@ impl Desk {
+@@ -1897,7 +1981,7 @@ impl Desk {
          }
      }
  }
@@ -10379,7 +10663,7 @@ index 90428e6..2e4d2e3 100644
              });
      }
 diff --git a/crates/rustify/src/session.rs b/crates/rustify/src/session.rs
-index 42ec3c9..000254d 100644
+index 42ec3c9..f5ebf5a 100644
 --- a/crates/rustify/src/session.rs
 +++ b/crates/rustify/src/session.rs
 @@ -3,6 +3,13 @@ fn extras_path() -> PathBuf {
@@ -10447,7 +10731,25 @@ index 42ec3c9..000254d 100644
          self.movie.clear(ctx);
          self.art.clear(ctx);
          self.extra.history.clear();
-@@ -486,7 +506,18 @@ impl Desk {
+@@ -464,6 +484,17 @@ impl Desk {
+         self.loading.insert(r.clone(), self.serial);
+         self.jobs.load(r, self.serial)
+     }
++    pub fn choose_version(&mut self, uri: &str, version: &str) {
++        let r = Route::item(uri);
++        if self.loading.contains_key(&r) {
++            return;
++        }
++        self.v.version_wanted = Some((uri.into(), version.into()));
++        self.serial += 1;
++        self.errors.remove(&r);
++        self.loading.insert(r.clone(), self.serial);
++        self.jobs.load_version(r, self.serial, Some(version.into()))
++    }
+     pub fn ensure(&mut self, r: &Route) {
+         if *r != Route::Settings
+             && !self.pages.contains_key(r)
+@@ -486,7 +517,18 @@ impl Desk {
              self.v.expanded = false
          }
      }
@@ -10466,7 +10768,7 @@ index 42ec3c9..000254d 100644
          self.v.loading_done = None;
          self.v.menu = None;
          self.v.search_history_open = false;
-@@ -495,6 +526,8 @@ impl Desk {
+@@ -495,6 +537,8 @@ impl Desk {
          self.v.video = 0;
          self.v.search_at = None;
          self.v.filter = 0;
@@ -10475,7 +10777,7 @@ index 42ec3c9..000254d 100644
          self.v.query = if let Route::Search(q) = &r {
              q.clone()
          } else {
-@@ -536,7 +569,7 @@ impl Desk {
+@@ -536,7 +580,7 @@ impl Desk {
          if matches!(transition, Transition::Reveal) {
              self.v.entered = -1.;
          }
@@ -10484,7 +10786,7 @@ index 42ec3c9..000254d 100644
              self.v.side_index = index;
          }
          if r == Route::Settings {
-@@ -633,7 +666,7 @@ impl Desk {
+@@ -633,7 +677,7 @@ impl Desk {
          };
          self.v.forward.push(self.route.clone());
          let old = self.v.side_index;
@@ -10493,7 +10795,7 @@ index 42ec3c9..000254d 100644
          if let Some(index) = target {
              self.v.side_index = index;
          }
-@@ -662,7 +695,7 @@ impl Desk {
+@@ -662,7 +706,7 @@ impl Desk {
          };
          self.v.past.push(self.route.clone());
          let old = self.v.side_index;
@@ -10502,7 +10804,7 @@ index 42ec3c9..000254d 100644
          if let Some(index) = target {
              self.v.side_index = index;
          }
-@@ -781,13 +814,95 @@ impl Desk {
+@@ -781,13 +825,95 @@ impl Desk {
          }
          cluster.active().map(|_| cluster.active_device_id.clone())
      }
@@ -10601,7 +10903,7 @@ index 42ec3c9..000254d 100644
      pub fn seek_active(&mut self, ms: u64) {
          if let Some(id) = self.remote_target().map(str::to_owned) {
              self.connect.seek(&id, ms);
-@@ -1052,7 +1167,7 @@ impl Desk {
+@@ -1052,7 +1178,7 @@ impl Desk {
              SleepTimer::Minutes { until, minutes } => {
                  if Instant::now() >= until {
                      if self.audio.is_playing() {
@@ -10610,7 +10912,7 @@ index 42ec3c9..000254d 100644
                      }
                      ended = true;
                  } else {
-@@ -1066,7 +1181,7 @@ impl Desk {
+@@ -1066,7 +1192,7 @@ impl Desk {
                          && self.audio.duration_ms > 0
                          && self.audio.position_ms + 900 >= self.audio.duration_ms
                      {
@@ -10619,7 +10921,15 @@ index 42ec3c9..000254d 100644
                          ended = true;
                      } else {
                          self.v.sleep = Some(SleepTimer::EndOfTrack { uri });
-@@ -1314,12 +1429,89 @@ impl Desk {
+@@ -1191,6 +1317,7 @@ impl Desk {
+         self.v.started = true;
+         self.v.pending_play = None;
+         self.v.restore = None;
++        self.v.version_left = None;
+         if tracks.is_empty() {
+             return;
+         }
+@@ -1314,12 +1441,89 @@ impl Desk {
              )
          }
      }
@@ -10709,7 +11019,7 @@ index 42ec3c9..000254d 100644
          self.sync_connect(ctx);
          let local = self.player.snapshot();
          self.local = local.clone();
-@@ -1336,14 +1528,23 @@ impl Desk {
+@@ -1336,14 +1540,23 @@ impl Desk {
          };
          self.track_transition(ctx, &display);
          self.audio = display;
@@ -10740,7 +11050,20 @@ index 42ec3c9..000254d 100644
          for _ in 0..10 {
              let Ok(evt) = self.rx.try_recv() else { break };
              match evt {
-@@ -1480,6 +1681,10 @@ impl Desk {
+@@ -1391,8 +1604,12 @@ impl Desk {
+                         continue;
+                     }
+                     self.loading.remove(&r);
++                    let switched = self.v.version_wanted.take_if(|(uri, _)| uri == r.uri());
+                     match result {
+                         Ok(p) => {
++                            if switched.is_some() && self.audio.is_context_active(r.uri()) {
++                                self.v.version_left = Some(r.uri().into())
++                            }
+                             if r == self.route
+                                 && self.pages.contains_key(&r)
+                                 && matches!(r, Route::Home(_))
+@@ -1480,6 +1697,10 @@ impl Desk {
                                  Vec::new()
                              };
                              self.pages.insert(r, p);
@@ -10751,7 +11074,7 @@ index 42ec3c9..000254d 100644
                              for facet in facets {
                                  if facet != self.route
                                      && !self.pages.contains_key(&facet)
-@@ -1511,6 +1716,7 @@ impl Desk {
+@@ -1511,6 +1732,7 @@ impl Desk {
                      }
                  }
                  Event::Art(u, img) => self.art.insert(ctx, u, img),
@@ -10759,7 +11082,7 @@ index 42ec3c9..000254d 100644
                  Event::Canvas(u, token, result) => {
                      if self.movie.uri == u
                          && self.movie.token == token
-@@ -1545,6 +1751,44 @@ impl Desk {
+@@ -1545,6 +1767,44 @@ impl Desk {
                  Event::Changed(result) => self.finish_change(ctx, result),
                  Event::Picked(Some(path)) => self.add_folder(path),
                  Event::Picked(None) => (),
@@ -10804,7 +11127,7 @@ index 42ec3c9..000254d 100644
                  Event::Scanned(ok) => {
                      self.v.scanning = false;
                      if std::mem::take(&mut self.v.rescan) {
-@@ -1601,6 +1845,14 @@ impl Desk {
+@@ -1601,6 +1861,14 @@ impl Desk {
                          }
                      }
                  }
@@ -10819,7 +11142,7 @@ index 42ec3c9..000254d 100644
                  Event::Credits(uri, result) => {
                      if let Some(m) = self.v.credits.as_mut().filter(|m| m.track.uri == uri) {
                          match result {
-@@ -1626,50 +1878,9 @@ impl Desk {
+@@ -1626,50 +1894,9 @@ impl Desk {
                  }
              }
          }
@@ -10871,7 +11194,7 @@ index 42ec3c9..000254d 100644
          let uri = self
              .audio
              .now_playing
-@@ -1679,12 +1890,13 @@ impl Desk {
+@@ -1679,12 +1906,13 @@ impl Desk {
          if uri != self.movie.uri {
              self.movie.clear(ctx);
              self.movie.uri = uri.to_owned();
@@ -10887,7 +11210,7 @@ index 42ec3c9..000254d 100644
          let panel = (self.v.pane == Pane::Details || self.v.expanded)
              && !ctx.software_renderer()
              && !uri.is_empty();
-@@ -1692,7 +1904,7 @@ impl Desk {
+@@ -1692,7 +1920,7 @@ impl Desk {
          // depend on the first request completing. Failures are retried instead of cached as
          // "unavailable", which used to last until the next track change.
          if can_canvas
@@ -10896,7 +11219,7 @@ index 42ec3c9..000254d 100644
              && self.movie.available.is_none()
              && self.movie.meta_task.is_none()
              && self.movie.meta_due(ctx.time)
-@@ -1701,9 +1913,9 @@ impl Desk {
+@@ -1701,9 +1929,9 @@ impl Desk {
              self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
          }
          let visible = panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0);
@@ -10908,7 +11231,7 @@ index 42ec3c9..000254d 100644
                  self.movie.release_video(ctx);
              }
              return;
-@@ -1729,8 +1941,10 @@ impl Desk {
+@@ -1729,8 +1957,10 @@ impl Desk {
              self.v.media_tried = true;
              self.media = media::Media::start(w, &self.player)
          }
@@ -11572,7 +11895,7 @@ index 384c3de..7968e45 100644
 +    (hit.delta != Vec2::ZERO || hit.released).then_some((Some(to), hit.released))
 +}
 diff --git a/crates/rustify/src/smoke.rs b/crates/rustify/src/smoke.rs
-index 1e2bf12..6e0fb57 100644
+index 1e2bf12..bca3d33 100644
 --- a/crates/rustify/src/smoke.rs
 +++ b/crates/rustify/src/smoke.rs
 @@ -22,6 +22,7 @@ fn login_screens() {
@@ -11709,7 +12032,7 @@ index 1e2bf12..6e0fb57 100644
  #[test]
  #[ignore = "requires an audio output, GPU and synthetic cache fixtures"]
  fn memory_playback() {
-@@ -687,3 +807,655 @@ async fn live_search_scroll() {
+@@ -687,3 +807,676 @@ async fn live_search_scroll() {
      assert!(cards(&app).starts_with(&all));
      assert!((offset(&app) - y).abs() < 1., "{} {y}", offset(&app));
  }
@@ -11811,6 +12134,27 @@ index 1e2bf12..6e0fb57 100644
 +    app.0.v.playlist_filter.clear();
 +    host.settle(&mut app, 1.);
 +    save(&host, "list-duplicates.png");
++    // Versions of a personal playlist; a click loads another one.
++    let demo = Route::item("spotify:playlist:demo");
++    let plain = app.0.pages.get(&demo).cloned().unwrap();
++    let Page::List(list) = plain.as_ref() else { unreachable!() };
++    let mut mix = list.clone();
++    mix.versions = ["", "Rustify", "Anime", "Art Pop", "Pop", "Tekno", "Trap Soul"]
++        .map(|name| mixes::Version { id: name.into(), label: name.into(), on: name.is_empty() })
++        .into();
++    app.0.v.duplicates = false;
++    app.0.pages.insert(demo.clone(), Arc::new(Page::List(mix)));
++    host.settle(&mut app, 1.);
++    save(&host, "versions.png");
++    host.step(&mut app, 0.02, &[E::PointerMoved(vec2(427., 453.))]);
++    host.step(&mut app, 0.02, &[E::PointerDown]);
++    host.step(&mut app, 0.02, &[E::PointerUp]);
++    assert_eq!(app.0.v.version_wanted.as_ref().map(|v| v.1.as_str()), Some("Rustify"));
++    save(&host, "versions-loading.png");
++    app.0.v.version_wanted = None;
++    app.0.loading.remove(&demo);
++    app.0.pages.insert(demo, plain);
++    app.0.v.duplicates = true;
 +    app.0.go(Route::Settings);
 +    assert!(!app.0.v.duplicates);
 +    app.0.go(Route::item("spotify:playlist:demo"));
@@ -12564,10 +12908,10 @@ index 01a0099..b0ad8e8 100644
                  if let Some(page) = self.pages.get(&Route::item(&ar.uri)).cloned() {
 diff --git a/crates/rustify/src/stats.rs b/crates/rustify/src/stats.rs
 new file mode 100644
-index 0000000..4f2d63f
+index 0000000..b69cc59
 --- /dev/null
 +++ b/crates/rustify/src/stats.rs
-@@ -0,0 +1,517 @@
+@@ -0,0 +1,610 @@
 +//! Most played songs and artists. The list of plays stays in a file on this
 +//! computer and starts with the first version that has this page. Spotify tells
 +//! how long the user listened only in files they request, see [`import`].
@@ -12761,6 +13105,72 @@ index 0000000..4f2d63f
 +    Stats { periods, imported }
 +}
 +
++fn song_key(title: &str, artists: &str) -> (String, String) {
++    (title.to_lowercase(), artists.to_lowercase())
++}
++/// What Rustify's own suggestions start from and what they leave out.
++#[derive(Default)]
++pub struct Taste {
++    /// The most played songs, each by another artist.
++    pub seeds: Vec<String>,
++    heard: HashSet<(String, String)>,
++}
++pub fn taste() -> Taste {
++    let list = merge(read(&imported_path()), read(&path()));
++    Taste::new(&list, now_ms() as i64 / 1000 - 30 * 86_400)
++}
++impl Taste {
++    fn new(list: &[Heard], since: i64) -> Self {
++        let mut songs: HashMap<_, (u64, &Heard)> = HashMap::new();
++        for h in list.iter().filter(|h| h.at >= since && h.uri.starts_with("spotify:track:")) {
++            songs.entry(song_key(&h.title, &h.artist_names)).or_insert((0, h)).0 += 1;
++        }
++        let mut songs: Vec<_> = songs.into_values().collect();
++        songs.sort_by(|a, b| (b.0, &a.1.title).cmp(&(a.0, &b.1.title)));
++        let seeds = songs.iter().map(|(_, h)| (h.uri.as_str(), h.artist_names.as_str()));
++        let heard = list.iter().map(|h| song_key(&h.title, &h.artist_names)).collect();
++        Self { seeds: one_per_artist(seeds), heard }
++    }
++    /// For users without plays in Rustify.
++    pub fn from_tracks(list: &[Track]) -> Self {
++        let seeds = list.iter().map(|t| (t.uri.as_str(), t.artist_names.as_str()));
++        let heard = list.iter().map(|t| song_key(&t.title, &t.artist_names)).collect();
++        Self { seeds: one_per_artist(seeds), heard }
++    }
++    /// Takes from each list in turn, new songs only and few by one artist.
++    pub fn pick(mut self, lists: Vec<Vec<Track>>) -> Vec<Track> {
++        const SONGS: usize = 30;
++        const PER_ARTIST: usize = 2;
++        let mut artists: HashMap<String, usize> = HashMap::new();
++        let mut out = vec![];
++        let mut lists: Vec<_> = lists.into_iter().map(Vec::into_iter).collect();
++        while out.len() < SONGS && !lists.is_empty() {
++            lists.retain_mut(|list| {
++                let next = list.find(|t| {
++                    let first = t.artist_names.split(", ").next().unwrap_or_default();
++                    let n = artists.entry(first.to_lowercase()).or_default();
++                    let new = *n < PER_ARTIST && self.heard.insert(song_key(&t.title, &t.artist_names));
++                    *n += new as usize;
++                    new
++                });
++                let more = next.is_some();
++                out.extend(next);
++                more
++            });
++        }
++        out.truncate(SONGS);
++        out
++    }
++}
++fn one_per_artist<'a>(songs: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<String> {
++    let mut seen = HashSet::new();
++    songs
++        .filter(|(_, artists)| seen.insert(artists.split(", ").next().unwrap_or_default().to_lowercase()))
++        .map(|(uri, _)| uri.to_owned())
++        .take(8)
++        .collect()
++}
++
 +#[derive(Clone, Debug, Default)]
 +struct Entry {
 +    uri: String,
@@ -12798,7 +13208,7 @@ index 0000000..4f2d63f
 +            e.plays += 1;
 +            e.ms += h.ms;
 +        };
-+        let key = (h.title.to_lowercase(), h.artist_names.to_lowercase());
++        let key = song_key(&h.title, &h.artist_names);
 +        add(songs.entry(key).or_default(), &h.uri, &h.title, &h.artist_names);
 +        if h.artists.is_empty() && !h.artist_names.is_empty() {
 +            add(artists.entry(h.artist_names.to_lowercase()).or_default(), "", &h.artist_names, "");
@@ -12992,6 +13402,33 @@ index 0000000..4f2d63f
 +            finished_serial: serial,
 +            ..Default::default()
 +        }
++    }
++
++    #[test]
++    fn own_suggestions_are_new_and_mixed() {
++        let heard = |at, title: &str, artist: &str| Heard {
++            at,
++            ms: 60_000,
++            uri: format!("spotify:track:{title}"),
++            title: title.into(),
++            artists: vec![],
++            artist_names: artist.into(),
++            art: ImageSet::default(),
++        };
++        let list = [heard(1, "Old", "Z"), heard(9, "B", "Y"), heard(9, "A", "X"), heard(9, "A", "X"), heard(9, "C", "x, Y")];
++        let taste = Taste::new(&list, 5);
++        assert_eq!(taste.seeds, ["spotify:track:A", "spotify:track:B"]);
++        let track = |title: &str, artist: &str| Track {
++            title: title.into(),
++            artist_names: artist.into(),
++            ..Default::default()
++        };
++        let one = ["a", "N1", "N2", "N3"].map(|t| track(t, "X")).to_vec();
++        let two = vec![track("Old", "Z"), track("n1", "x"), track("M", "W")];
++        let titles: Vec<_> = taste.pick(vec![one, two]).into_iter().map(|t| t.title).collect();
++        assert_eq!(titles, ["N1", "M", "N2"]);
++        let many = (0..99).map(|n| track("T", &n.to_string())).collect();
++        assert_eq!(Taste::default().pick(vec![many]).len(), 30);
 +    }
 +
 +    #[test]
@@ -13818,7 +14255,7 @@ index 7cdd666..77c1a2c 100644
                      }
                      ui.space(tail);
 diff --git a/crates/rustify/src/worker.rs b/crates/rustify/src/worker.rs
-index a10c7d0..5fd7369 100644
+index a10c7d0..c3a876f 100644
 --- a/crates/rustify/src/worker.rs
 +++ b/crates/rustify/src/worker.rs
 @@ -10,17 +10,31 @@ pub enum Event {
@@ -13853,7 +14290,97 @@ index a10c7d0..5fd7369 100644
      Credits(String, Result<TrackCredits, &'static str>),
      ConnectTracks(Vec<String>, Vec<Track>),
  }
-@@ -192,6 +206,32 @@ impl Jobs {
+@@ -52,6 +66,10 @@ impl Jobs {
+         });
+     }
+     pub fn load(&self, r: Route, id: u64) {
++        self.load_version(r, id, None)
++    }
++    /// Loads a page, after switching the playlist to another version if given.
++    pub fn load_version(&self, r: Route, id: u64, version: Option<String>) {
+         let j = self.clone();
+         if r == Route::Profile {
+             let profile = self.clone();
+@@ -62,13 +80,59 @@ impl Jobs {
+             });
+         }
+         tokio::spawn(async move {
+-            let data = tokio::time::timeout(Duration::from_secs(40), j.fetch(&r))
++            let fetch = async {
++                if version.as_deref() == Some(mixes::OWN) {
++                    return j.own_mix(&r).await;
++                }
++                if let Some(version) = version {
++                    mixes::choose(&j.api, r.uri(), &version).await?;
++                }
++                j.fetch(&r).await
++            };
++            let data = tokio::time::timeout(Duration::from_secs(40), fetch)
+                 .await
+                 .map_err(|_| tr("Request timed out. Try again."))
+                 .and_then(|x| x.map(Arc::new).map_err(|e| friendly(&e.to_string())));
+             j.send(Event::Page(r, id, data));
+         });
+     }
++    /// The page with songs like those the user plays most, but new to them.
++    async fn own_mix(&self, r: &Route) -> Result<Page, SpotifyError> {
++        let (page, taste) = tokio::join!(self.fetch(r), tokio::task::spawn_blocking(stats::taste));
++        let Page::List(mut list) = page? else { return self.fetch(r).await };
++        let mut taste = taste.unwrap_or_default();
++        if taste.seeds.is_empty() {
++            let pf = Pathfinder::new(self.api.clone());
++            taste = stats::Taste::from_tracks(&parse_top_content(&pf.top_content(stats::RANGES[0]).await?).tracks);
++        }
++        let jobs: Vec<_> = taste
++            .seeds
++            .iter()
++            .cloned()
++            .map(|seed| {
++                let api = self.api.clone();
++                tokio::spawn(async move {
++                    load_autoplay(&SpClient::new(api.clone()), &api, &seed, &seed).await
++                })
++            })
++            .collect();
++        let mut found = vec![];
++        for job in jobs {
++            // The other songs are enough if one has no radio.
++            found.extend(job.await.ok().and_then(Result::ok));
++        }
++        list.tracks = taste.pick(found);
++        if list.tracks.is_empty() {
++            return Err(SpotifyError::Status { status: 200, body: "no songs for the own mix".into() });
++        }
++        list.uids.clear();
++        list.total_tracks = list.tracks.len() as u64;
++        list.total_ms = list.tracks.iter().map(|t| t.duration_ms).sum();
++        for v in &mut list.versions {
++            v.on = v.id == mixes::OWN
++        }
++        Ok(Page::List(list))
++    }
+     pub fn search_more(&self, r: Route, query: String, group: SearchGroup, offset: u64) {
+         let j = self.clone();
+         tokio::spawn(async move {
+@@ -113,6 +177,17 @@ impl Jobs {
+                 Some("collection") if u == LIKED => {
+                     Page::List(load_liked_songs_for(&sp, api, user).await?)
+                 }
++                _ if mixes::personal(u) => {
++                    let (list, versions) = tokio::join!(
++                        load_playlist_for(&sp, api, u, user),
++                        mixes::versions(api, u, i18n::current().code())
++                    );
++                    let mut list = list?;
++                    // The playlist works without them, too.
++                    list.versions = versions.unwrap_or_default();
++                    mixes::add_own(u, &mut list.versions);
++                    Page::List(list)
++                }
+                 _ => Page::List(load_playlist_for(&sp, api, u, user).await?),
+             },
+             Route::User(u) => {
+@@ -192,6 +267,32 @@ impl Jobs {
              j.send(Event::Art(url, img));
          });
      }
@@ -13886,7 +14413,7 @@ index a10c7d0..5fd7369 100644
      pub fn outputs(&self) {
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Outputs(Player::outputs())));
-@@ -209,6 +249,68 @@ impl Jobs {
+@@ -209,6 +310,68 @@ impl Jobs {
          let j = self.clone();
          tokio::task::spawn_blocking(move || j.send(Event::Picked(native::pick_folder())));
      }
@@ -13955,7 +14482,7 @@ index a10c7d0..5fd7369 100644
      pub fn cache(&self, clear: bool) {
          let j = self.clone();
          tokio::task::spawn_blocking(move || {
-@@ -296,6 +398,15 @@ impl Jobs {
+@@ -296,6 +459,15 @@ impl Jobs {
              j.send(Event::LibraryFolder(folder, request, result));
          });
      }

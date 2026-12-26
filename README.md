@@ -26,6 +26,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - Lyrics that fill while they are sung, with a glow on the current line
 - Lyrics in a panel of their own beside the page: click the pin in the lyrics, or Settings → Lyrics. They stay open while you browse.
 - The player shows the album and where the song plays from, such as Liked Songs or a mix. Click one to open it.
+- Versions of Discover Weekly, Release Radar and the radios, for example by genre, with buttons above the songs. "Your taste" is the usual list. Spotify remembers the choice for your account.
+- Discover Weekly also has a "Rustify" button: 30 songs that Rustify picks from what you play most, without those it has already counted.
 - Flat dark cards, light grey accents and smaller corner radii
 - Stronger text that stays readable on the dark background
 - Your Library shows everything you saved as cover tiles; folders open like folders. The arrow next to "Saved" folds the list in the sidebar away, a click on "Saved" opens the tiles.
@@ -45,6 +47,8 @@ An unofficial edit of [Rustify](https://github.com/Davidonchik/rustify) 0.1.8 th
 - The same look for sign-in and the Windows setup window
 
 ![Lyrics beside a playlist, and the album and the mix in the player, with invented names](preview-lyrics.png)
+
+![Buttons for the versions of a mix, with invented songs](preview-versions.png)
 
 ![Saved items with invented names](preview-library.png)
 
@@ -84,7 +88,7 @@ Tested with KDE Plasma 6.3 on Wayland, not on other desktops.
 
 ## Download (Windows)
 
-**[Download Rustify Monostar](https://github.com/L1onm4n/rustify-monostar/releases/download/v0.1.8-monostar.21/Rustify-0.1.8-monostar.21-windows-x86_64.exe)** and open the file. It installs Rustify to the same place as the normal Rustify and replaces it. After that the app updates itself.
+**[Download Rustify Monostar](https://github.com/L1onm4n/rustify-monostar/releases/download/v0.1.8-monostar.22/Rustify-0.1.8-monostar.22-windows-x86_64.exe)** and open the file. It installs Rustify to the same place as the normal Rustify and replaces it. After that the app updates itself.
 
 The file is not signed, so Windows SmartScreen may show a warning. To use it without installing, rename it to `Rustify.exe` first.
 
